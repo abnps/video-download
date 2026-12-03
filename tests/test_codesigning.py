@@ -1,5 +1,6 @@
 """SignPath (besplatni potpis): „Code signing policy" se ne objavljuje prije odobrenja; podaci o verziji u .exe."""
 
+import importlib.util
 import sys
 import tempfile
 import unittest
@@ -38,12 +39,15 @@ class CodeSigningPolicyTest(unittest.TestCase):
 
 class VersionInfoTest(unittest.TestCase):
     def test_exe_version_info_names_the_product_and_version(self):
-        from PyInstaller.utils.win32.versioninfo import load_version_info_from_text_file
-
         with tempfile.TemporaryDirectory() as tmp:
             path = build_release.write_version_file(Path(tmp) / "v.txt", "VideoDownload.exe", "Video Download", "1.2.3")
             text = path.read_text(encoding="utf-8")
-            load_version_info_from_text_file(str(path))  # PyInstaller ga mora moći pročitati
+            # PyInstaller ga mora moći pročitati; njegov čitač traži pefile, koji postoji samo uz Windows build
+            # (Mac i Linux paket na GitHubu ga nemaju, 3.12.2026).
+            if importlib.util.find_spec("pefile") is not None:
+                from PyInstaller.utils.win32.versioninfo import load_version_info_from_text_file
+
+                load_version_info_from_text_file(str(path))
         self.assertIn("StringStruct('ProductName', 'Video Download')", text)
         self.assertIn("StringStruct('ProductVersion', '1.2.3')", text)
         self.assertIn("filevers=(1, 2, 3, 0)", text)
