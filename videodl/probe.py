@@ -10,6 +10,7 @@ from .ytdl import (
     is_web_url,
 )
 from .pacing import request_sleep
+from .sizes import estimate_sizes
 from .ytdlp_update import ensure_ready
 
 # yt-dlp se uvozi tek pri prvom čitanju linka (_ydl), da pokretanje programa ne čeka. Testovi mogu ovo
@@ -42,6 +43,9 @@ class Entry:
     duration: float | None = None
     adult: bool = False  # yt-dlp age_limit >= 18 (sajt ga označio kao sadržaj samo za odrasle)
     video_id: str | None = None  # ID videa na sajtu (ide u ime fajla): isti video preko dva linka = isti fajl
+    # Procijenjena veličina po formatu ((ključ, bajtova), …), samo za jedan video (sizes.py); plejlista je nema.
+    sizes: tuple[tuple[str, int], ...] = ()
+    channel: str | None = None  # kanal ili autor (Postavke → „Folder po kanalu")
 
 
 ADULT_AGE = 18
@@ -101,8 +105,8 @@ def probe(url: str, extract: Extractor | None = None, logger=None,
         if is_live(info):
             raise LiveStreamError("Live stream")
         check_media(info)
-        return ProbeResult(title, (_entry(info, info.get("webpage_url") or url),), is_playlist=False,
-                           cookie_warning=cookie_warning)
+        entry = _entry(info, info.get("webpage_url") or url, sizes=tuple(estimate_sizes(info).items()))
+        return ProbeResult(title, (entry,), is_playlist=False, cookie_warning=cookie_warning)
     skipped = []
     entries = tuple(_flatten(info, extract, depth=0, skipped=skipped))
     if skipped and not entries:
@@ -139,11 +143,20 @@ def _title(info: dict, fallback: str) -> str:
     return info.get("title") or info.get("id") or fallback
 
 
-def _entry(info: dict, url: str) -> Entry:
+def _entry(info: dict, url: str, sizes: tuple[tuple[str, int], ...] = ()) -> Entry:
     duration = info.get("duration")
     return Entry(url, _title(info, url), pick_thumbnail(info),
                  float(duration) if isinstance(duration, (int, float)) and duration > 0 else None,
-                 adult=is_adult(info, url), video_id=_video_id(info))
+                 adult=is_adult(info, url), video_id=_video_id(info), sizes=sizes, channel=_channel(info))
+
+
+def _channel(info: dict) -> str | None:
+    """Ime kanala ili autora za podfolder; sajtovi ga zovu različito, a neki ga nemaju."""
+    for key in ("channel", "uploader", "creator", "artist"):
+        value = info.get(key)
+        if isinstance(value, str) and value.strip():
+            return value.strip()
+    return None
 
 
 def _video_id(info: dict) -> str | None:

@@ -124,6 +124,15 @@ class ModelDownloadTest(unittest.TestCase):
         self.assertFalse(speech.model_ready())
         self.assertTrue((speech.model_dir() / "model.bin.part").is_file())
 
+    def test_existing_file_of_right_size_but_wrong_content_is_downloaded_again(self):
+        name, size, _digest = self.files[1]
+        folder = speech.model_dir()
+        folder.mkdir(parents=True)
+        (folder / name).write_bytes(b"\0" * size)  # ista veličina, pogrešan sadržaj (prekinut upis)
+        speech.download_model()
+        self.assertTrue(speech.model_ready())
+        self.assertEqual((folder / name).read_bytes(), (Path(self.served.name) / name).read_bytes())
+
     def test_full_disk_is_reported_before_downloading(self):
         usage = shutil.disk_usage(self.data.name)._replace(free=speech.SPACE_MARGIN)
         with mock.patch.object(shutil, "disk_usage", return_value=usage):
@@ -367,6 +376,35 @@ class DownloadWithSpeechTest(unittest.TestCase):
         self.assertTrue(os.path.isfile(result.filepath))
         result, _f, _p, _c = self.run_download(transcribe=speech.SpeechCancelled("x"), speech_subtitles=True)
         self.assertEqual(result.status, ItemStatus.CANCELLED)
+
+    def test_retry_after_cancelled_speech_makes_subtitle_from_the_existing_video(self):
+        """Prekid usred titla iz govora ostavi video; ponovni pokušaj s oznakom pravi titl, bez nje ne."""
+        output = tempfile.TemporaryDirectory()
+        self.addCleanup(output.cleanup)
+
+        def made(video, site_language=None, on_progress=None, cancel=None):
+            path = speech.subtitle_path(video, "bs")
+            speech.write_srt([speech.Line(0, 1, "Zdravo.")], path)
+            return path
+
+        def run(transcribe, **extra):
+            with mock.patch.object(speech, "engine_available", return_value=True), \
+                    mock.patch.object(speech, "model_ready", return_value=True), \
+                    mock.patch.object(speech, "transcribe", side_effect=transcribe) as called:
+                result = download(self.url, get_preset("best"), output.name, subtitles=True,
+                                  subtitle_langs=subtitle_languages("bs"), speech_subtitles=True, **extra)
+            return result, called
+
+        result, _called = run(speech.SpeechCancelled("x"))
+        self.assertEqual((result.status, result.speech_pending), (ItemStatus.CANCELLED, True))
+        result, called = run(made)  # bez oznake: postojeći video možda već ima titl, ne dira se
+        self.assertTrue(result.already_existed)
+        called.assert_not_called()
+        result, called = run(made, speech_pending=True)
+        self.assertEqual((result.status, result.message), (ItemStatus.DONE, MESSAGE_SPEECH))
+        self.assertTrue(result.already_existed and result.subtitles)
+        self.assertTrue(os.path.isfile(result.speech_subtitle))
+        called.assert_called_once()
 
     def test_texts_warn_about_mistakes_in_every_language(self):
         for code, word in (("bs", "grešaka"), ("en", "mistakes"), ("de", "Fehler"), ("es", "errores"),

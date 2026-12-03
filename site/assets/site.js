@@ -266,6 +266,11 @@
       short.setAttribute("aria-label", chosen.textContent.trim());
     }
     if (help) help.href = `#panel-${name}`;
+    // Android: na vrhu telefon i tri radnje umjesto demoa za računar, i koraci za telefon u „Kako radi".
+    const android = name === "android";
+    $$("[data-android-stage]").forEach((s) => { s.hidden = !android; });
+    $$(".stage .app, .stage .anim-toggle, .stage .stage-note").forEach((a) => { a.hidden = android; });
+    $$("[data-how]").forEach((s) => { s.hidden = (s.dataset.how === "android") !== android; });
   };
   const select = (tab) => {
     tabs.forEach((t) => {
@@ -295,8 +300,11 @@
   $$("[data-mac]").forEach((a) => a.addEventListener("click", () => tabs[1] && select(tabs[1])));
   $$("[data-android]").forEach((a) => a.addEventListener("click", () => tabs[2] && select(tabs[2])));
   $$("[data-linux]").forEach((a) => a.addEventListener("click", () => tabs[3] && select(tabs[3])));
+  // iPhone i iPad (iPadOS se predstavlja kao Mac s ekranom na dodir): aplikacije za njih nema.
+  const ios = /iPhone|iPad|iPod/.test(navigator.userAgent || "") ||
+    (/Mac/.test(navigator.platform || "") && navigator.maxTouchPoints > 1);
   // Mac posjetilac odmah vidi Mac uputstvo.
-  if (/Mac/.test(navigator.platform || navigator.userAgent) && tabs[1]) select(tabs[1]);
+  if (/Mac/.test(navigator.platform || navigator.userAgent) && !ios && tabs[1]) select(tabs[1]);
   // Linux računar (ne Android, i on se predstavlja kao Linux) odmah vidi Linux uputstvo.
   if (/Linux/.test(navigator.platform || navigator.userAgent) && !/Android/.test(navigator.userAgent) && tabs[3]) {
     select(tabs[3]);
@@ -308,6 +316,17 @@
     if (tab) select(tab);
   };
   selectHash();
+  // Na iPhoneu i iPadu poruka i „Pošalji link" (na računar ili Android telefon) umjesto tihe ponude paketa.
+  const iosNote = $("[data-ios-note]");
+  if (ios && iosNote) {
+    iosNote.hidden = false;
+    const send = $("[data-send-link]", iosNote), url = location.href.split("#")[0];
+    if (send) send.addEventListener("click", () => {
+      if (navigator.share) { navigator.share({ title: document.title, url }).catch(() => {}); return; }
+      const share = $(".share-btn");
+      if (share) share.click(); else prompt("", url);
+    });
+  }
   const choice = $(".platform-choice");
   if (choice && tabs.length && downloads.length) choice.hidden = false;
   addEventListener("hashchange", selectHash);

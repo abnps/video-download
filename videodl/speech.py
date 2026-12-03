@@ -125,6 +125,11 @@ def download_model(on_progress: Callable[[int, int, float | None], None] | None 
     folder = folder or model_dir()
     folder.mkdir(parents=True, exist_ok=True)
     (folder / READY_MARK).unlink(missing_ok=True)
+    # Fajl iste veličine nije dokaz da je ispravan (Codexov pregled 3.12.2026): oštećen se briše i preuzima ponovo.
+    for name, size, digest in MODEL_FILES:
+        target = folder / name
+        if target.is_file() and target.stat().st_size == size and _sha256(target) != digest:
+            target.unlink(missing_ok=True)
     left = remaining_bytes(folder)
     try:
         free = shutil.disk_usage(folder).free

@@ -28,6 +28,13 @@ def data_dir() -> Path:
     override = os.environ.get("VIDEODL_DATA_DIR")
     if override:
         return Path(override)
+    # Prenosiva verzija (runtime.portable_dir; ponovljeno jer host radi i sam): browser pokreće host bez
+    # VIDEODL_DATA_DIR, a bridge.json je u „Podaci" pored programa (host je u host\, oznaka je iznad).
+    if getattr(sys, "frozen", False) and sys.platform == "win32":
+        folder = Path(sys.executable).resolve().parent
+        for candidate in (folder, folder.parent):
+            if (candidate / "portable.txt").is_file():
+                return candidate / "Podaci"
     # Isto kao runtime.user_data_base(); ponovljeno jer ovaj fajl mora raditi i sam (bez paketa projekta).
     if sys.platform == "win32":
         base = Path(os.environ.get("LOCALAPPDATA") or Path.home() / "AppData" / "Local")
@@ -166,11 +173,12 @@ def saved_language() -> str | None:
 
 
 def _linux_saved_language(config: Path | None = None) -> str | None:
-    """QSettings("VideoDownload", "VideoDownload") na Linuxu piše INI u ~/.config/VideoDownload/VideoDownload.conf."""
-    from .runtime import user_config_base
-
+    """QSettings("VideoDownload", "VideoDownload") na Linuxu piše INI u ~/.config/VideoDownload/VideoDownload.conf.
+    Bez uvoza iz paketa: u instalaciji iz izvora host.py je samostalna kopija ovog fajla (isto kao
+    runtime.user_config_base: XDG_CONFIG_HOME ili ~/.config)."""
+    base = config or Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config")
     try:
-        text = ((config or user_config_base()) / "VideoDownload" / "VideoDownload.conf").read_text(encoding="utf-8")
+        text = (base / "VideoDownload" / "VideoDownload.conf").read_text(encoding="utf-8")
     except (OSError, UnicodeError):
         return None
     for line in text.splitlines():

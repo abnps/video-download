@@ -173,6 +173,9 @@ class SettingsDialog(QDialog):
                                      lambda on: window._set_option("_whole_playlist", on))
         self.number_playlist = self._switch(card, _plain("settings.number_playlist"), "settings.desc.number",
                                             window._number_playlist, lambda on: window._set_option("_number_playlist", on))
+        self.channel_folder = self._switch(card, _plain("settings.channel_folder"), "settings.desc.channel",
+                                           window._channel_folder,
+                                           lambda on: window._set_option("_channel_folder", on))
         self.precise_cut = self._switch(card, _plain("settings.precise_cut"), "settings.desc.precise", window._precise_cut,
                                         lambda on: window._set_option("_precise_cut", on), tip="settings.precise_cut_tip")
         self.split_chapters = self._switch(card, _plain("settings.split_chapters"), "settings.desc.split",

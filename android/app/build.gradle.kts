@@ -17,8 +17,8 @@ android {
         // Android 10+: čuvanje u Galeriju/Muziku preko MediaStore bez dozvole za pisanje (~95 % telefona).
         minSdk = 29
         targetSdk = 36
-        versionCode = 22
-        versionName = "1.0.10"
+        versionCode = 23
+        versionName = "1.0.11"
         ndk {
             // Samo telefoni (arm64). x86_64 (emulator, rijetki Chromebookovi) izbačen 8.10.2026: APK −13 MB.
             abiFilters += listOf("arm64-v8a")
@@ -86,7 +86,7 @@ chaquopy {
         // Isti Python kao desktop build (tools/build-lock.json); Chaquopy pip-om ubaci yt-dlp u APK.
         version = "3.14"
         pip {
-            install("yt-dlp==2026.8.19")
+            install("yt-dlp==2026.11.23")
         }
     }
 }

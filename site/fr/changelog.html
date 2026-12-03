@@ -20,7 +20,7 @@
 <link rel="apple-touch-icon" href="../assets/icon.png">
 <meta name="theme-color" content="#f7f9fc" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0b0e14" media="(prefers-color-scheme: dark)">
-<link rel="stylesheet" href="../assets/site.css?v=4a07b654cf">
+<link rel="stylesheet" href="../assets/site.css?v=f81bf6b5ef">
 <script>document.documentElement.classList.add("js")</script>
 <link rel="alternate" hreflang="en" href="https://abnps.github.io/video-download/changelog.html">
 <link rel="alternate" hreflang="bs" href="https://abnps.github.io/video-download/bs/changelog.html">
@@ -61,6 +61,17 @@
 <h1>Nouveautés</h1>
 <p class="lead">Toutes les versions, de la plus récente à la plus ancienne. La même liste que dans l'application (Aide → Nouveautés).</p>
 <p class="box"><a href="version-1.html"><b>Video Download 1.0 est là : découvrez les nouveautés</b></a></p>
+<h2 id="v1-0-11">1.0.11 <small>3.12.2026</small></h2>
+<ul>
+<li>Avant le téléchargement, tu vois la taille approximative du fichier pour le format choisi, et la nouvelle recherche dans la liste des téléchargements trouve les éléments par titre, lien ou nom de fichier (majuscules et accents n’ont pas d’importance).</li>
+<li>Version portable pour Windows : un .zip sans installation, par exemple pour un ordinateur d’école ou de travail ou une clé USB. Les réglages restent dans le dossier du programme.</li>
+<li>Nouvelle option dans les Paramètres : dossier par chaîne. Chaque vidéo va dans un sous-dossier au nom de la chaîne ou de l’auteur.</li>
+<li>Quand une partie d’une liste échoue, le programme indique « 18 sur 20 enregistrés » et réessaie seulement les échecs en un clic.</li>
+<li>Corrections : un MP3 n’est plus écarté quand un fichier vide du même nom se trouve à côté, « Réessayer » après l’arrêt des sous-titres à partir de la parole crée maintenant les sous-titres, et un extrait compte dans les statistiques avec sa propre durée.</li>
+<li>Extension du navigateur 1.0.5 : deux flux différents de la même page restent séparés, et une page de connexion n’est plus proposée comme vidéo.</li>
+<li>Sécurité : yt-dlp, curl_cffi, certifi, Node.js et Qt (PySide6) mis à jour.</li>
+<li>Android : recherche dans les Téléchargements, une vidéo terminée indique dans quel dossier elle a été enregistrée, le dossier choisi reste valable pendant qu’une tâche attend, l’échec des sous-titres est signalé, et quand Android 15 arrête les téléchargements après 6 heures en arrière-plan, ils attendent dans la liste avec « Réessayer ».</li>
+</ul>
 <h2 id="v1-0-10">1.0.10 <small>22.11.2026</small></h2>
 <ul>
 <li>Sécurité : bibliothèques mises à jour pour les connexions sécurisées et la décompression des données (certifi, urllib3, brotli), avec des corrections de failles graves. Nous recommandons cette mise à jour à tous.</li>
@@ -321,6 +332,6 @@
   </div>
 </footer>
 
-<script src="../assets/site.js?v=6ef77b6976" defer></script>
+<script src="../assets/site.js?v=8a9aa8b162" defer></script>
 </body>
 </html>

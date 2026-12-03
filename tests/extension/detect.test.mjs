@@ -75,6 +75,22 @@ test("isti tok sa drugim potpisom zamjenjuje stari, a lista ima granicu", () => 
   assert.equal(list.length, MAX_MEDIA_PER_TAB);
 });
 
+test("dva snimka iste putanje s različitim ?id= ostaju dvije stavke", () => {
+  const one = { kind: "hls", url: "https://cdn.a.ba/v/stream.m3u8?id=one&token=1", size: null, label: "1" };
+  const two = { kind: "hls", url: "https://cdn.a.ba/v/stream.m3u8?id=two&token=1", size: null, label: "2" };
+  let list = addMedia(addMedia([], one), two);
+  assert.deepEqual(list.map((m) => m.label), ["1", "2"]);
+  // Isti snimak s novim potpisom i rokom (redoslijed parametara nije bitan) zamjenjuje stari.
+  list = addMedia(list, { ...one, url: "https://cdn.a.ba/v/stream.m3u8?Expires=9&token=2&id=one", label: "1b" });
+  assert.deepEqual(list.map((m) => m.label), ["1b", "2"]);
+});
+
+test("HTML stranica na .m3u8 adresi nije video, a pogrešno označen manifest jeste", () => {
+  assert.equal(classifyResponse(response("https://a.ba/v/index.m3u8", "text/html")), null);
+  assert.equal(classifyResponse(response("https://a.ba/v/index.m3u8", "text/html; charset=utf-8")), null);
+  assert.equal(classifyResponse(response("https://a.ba/v/index.m3u8", "text/plain")).kind, "hls");
+});
+
 test("oznake i veličine za prikaz", () => {
   assert.equal(kindLabel({ kind: "hls", url: "https://a.ba/x.m3u8" }), "HLS");
   assert.equal(kindLabel({ kind: "file", url: "https://a.ba/x.webm" }), "WEBM");

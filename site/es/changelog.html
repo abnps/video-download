@@ -20,7 +20,7 @@
 <link rel="apple-touch-icon" href="../assets/icon.png">
 <meta name="theme-color" content="#f7f9fc" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0b0e14" media="(prefers-color-scheme: dark)">
-<link rel="stylesheet" href="../assets/site.css?v=4a07b654cf">
+<link rel="stylesheet" href="../assets/site.css?v=f81bf6b5ef">
 <script>document.documentElement.classList.add("js")</script>
 <link rel="alternate" hreflang="en" href="https://abnps.github.io/video-download/changelog.html">
 <link rel="alternate" hreflang="bs" href="https://abnps.github.io/video-download/bs/changelog.html">
@@ -61,6 +61,17 @@
 <h1>Novedades</h1>
 <p class="lead">Todas las versiones, de la más reciente a la más antigua. La misma lista que en la aplicación (Ayuda → Novedades).</p>
 <p class="box"><a href="version-1.html"><b>Ya está aquí Video Download 1.0: mira las novedades</b></a></p>
+<h2 id="v1-0-11">1.0.11 <small>3.12.2026</small></h2>
+<ul>
+<li>Antes de descargar ves el tamaño aproximado del archivo para el formato elegido, y la nueva búsqueda en la lista de descargas encuentra elementos por título, enlace o nombre de archivo (no importan las mayúsculas ni los acentos).</li>
+<li>Versión portátil para Windows: un .zip sin instalación, por ejemplo para un ordenador del colegio o del trabajo o una memoria USB. Los ajustes quedan en la carpeta del programa.</li>
+<li>Nueva opción en Ajustes: carpeta por canal. Cada vídeo va a una subcarpeta con el nombre del canal o del autor.</li>
+<li>Cuando falla parte de una lista, el programa dice «Guardados 18 de 20» y reintenta solo los fallidos con un clic.</li>
+<li>Correcciones: un MP3 ya no se descarta cuando hay al lado un archivo vacío con el mismo nombre, «Reintentar» tras detener los subtítulos a partir del habla ahora crea los subtítulos, y un recorte cuenta en las estadísticas con su propia duración.</li>
+<li>Extensión del navegador 1.0.5: dos transmisiones distintas de la misma página quedan separadas, y una página de inicio de sesión ya no se ofrece como vídeo.</li>
+<li>Seguridad: yt-dlp, curl_cffi, certifi, Node.js y Qt (PySide6) actualizados.</li>
+<li>Android: búsqueda en Descargas, un vídeo terminado muestra en qué carpeta se guardó, la carpeta elegida se mantiene mientras una tarea espera, se avisa si fallan los subtítulos, y cuando Android 15 detiene las descargas tras 6 horas en segundo plano, esperan en la lista con «Reintentar».</li>
+</ul>
 <h2 id="v1-0-10">1.0.10 <small>22.11.2026</small></h2>
 <ul>
 <li>Seguridad: bibliotecas actualizadas para conexiones seguras y descompresión de datos (certifi, urllib3, brotli), con correcciones de vulnerabilidades graves. Recomendamos esta actualización a todos.</li>
@@ -321,6 +332,6 @@
   </div>
 </footer>
 
-<script src="../assets/site.js?v=6ef77b6976" defer></script>
+<script src="../assets/site.js?v=8a9aa8b162" defer></script>
 </body>
 </html>

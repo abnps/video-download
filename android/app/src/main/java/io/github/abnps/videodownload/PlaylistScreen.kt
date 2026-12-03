@@ -143,7 +143,7 @@ fun PlaylistScreen(playlist: PlaylistInfo, defaultHeight: Int, onBack: () -> Uni
                 val e = playlist.entries[index]
                 Job(now + order, e.url, e.title, e.thumbnail, e.duration, audio, if (audio) 0 else defaultHeight, label,
                     adult = e.adult, subtitles = !audio && Settings.subtitles(context),
-                    burnSubtitles = Settings.burnSubtitles(context))
+                    burnSubtitles = Settings.burnSubtitles(context), location = Settings.location(context).name)
             }
             // Videe koje je sajt već u spisku označio kao 18+ potvrđuješ odmah, jednim prozorom; ostale
             // (oznaka se vidi tek pri čitanju) pita lista Preuzimanja.

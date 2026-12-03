@@ -8,6 +8,11 @@
     <string name="status_downloading">Descargando %1$d%%</string>
     <string name="status_saving">Guardando…</string>
     <string name="status_done">Terminado: %1$s</string>
+    <string name="subtitles_clip_note">No con una parte del vídeo: los subtítulos siguen el vídeo completo</string>
+    <string name="subtitles_not_saved">El vídeo se guardó, pero los subtítulos no</string>
+    <string name="status_done_no_subtitles">Terminado, sin subtítulos: %1$s</string>
+    <string name="status_time_limit">Android detuvo las descargas tras 6 horas en segundo plano. Abre la app y toca Reintentar.</string>
+    <string name="phase_time_limit">Detenida por Android tras 6 horas en segundo plano</string>
     <string name="status_failed">Error: %1$s</string>
     <string name="nav_home">Inicio</string>
     <string name="nav_downloads">Descargas</string>
@@ -42,6 +47,8 @@
     <string name="save_to">Guardar en</string>
     <string name="loc_downloads">Descargas (Download)</string>
     <string name="loc_gallery">Galería y Música</string>
+    <string name="location_subtitles_note">Con subtítulos, el vídeo también va a %1$s para que el reproductor los encuentre juntos</string>
+    <string name="saved_in">Guardado en: %1$s</string>
     <string name="download_btn_video">Descargar vídeo</string>
     <string name="download_btn_audio">Descargar audio</string>
     <string name="tab_active">Activas (%1$d)</string>
@@ -218,6 +225,10 @@
     <string name="failed_label">Ha fallado</string>
     <string name="link_copied">Enlace copiado</string>
     <string name="filter_all">Todo</string>
+    <string name="search_list">Buscar en la lista…</string>
+    <string name="hint_search_list">Busca por título o enlace. No importan las mayúsculas ni los acentos.</string>
+    <string name="search_no_match">Nada en la lista coincide con «%1$s».</string>
+    <string name="search_clear">Borrar búsqueda</string>
     <string name="quick_audio">Descargar audio ahora</string>
     <string name="quick_video">Descargar vídeo ahora</string>
     <string name="set_support_kofi">Con tarjeta, sin cuenta de PayPal</string>

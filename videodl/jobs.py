@@ -52,6 +52,19 @@ class QueueItem:
     video_id: str | None = None
     # Redni broj u plejlisti za ime fajla („03 - Naslov"); None = bez broja.
     number: str | None = None
+    # Procijenjena veličina po formatu (sizes.py): red pokazuje „Čeka · ~156 MB" za izabrani format.
+    size_estimates: dict[str, int] = field(default_factory=dict)
+    # Podfolder je ime kanala (Postavke → „Folder po kanalu"), ne plejliste: ne računa se kao lista.
+    channel_folder: bool = False
+    # Titl iz govora je prekinut usred rada: „Pokušaj ponovo" ga pravi iz već preuzetog videa (download.py).
+    speech_pending: bool = False
+
+    @property
+    def played_duration(self) -> float | None:
+        """Trajanje sačuvanog fajla: isječak traje koliko je izrezano, ne koliko cijeli video."""
+        if self.section:
+            return max(0.0, self.section[1] - self.section[0])
+        return self.duration
 
 
 class DownloadQueue:
@@ -63,11 +76,11 @@ class DownloadQueue:
             subfolder: str | None = None, *, http_headers: dict[str, str] | None = None,
             filename_title: str | None = None, thumbnail: str | None = None,
             duration: float | None = None, cookies: tuple = (), adult: bool = False,
-            video_id: str | None = None) -> QueueItem:
+            video_id: str | None = None, size_estimates: dict[str, int] | None = None) -> QueueItem:
         item = QueueItem(self._next_id, url, title, preset_key, output_dir, subfolder,
                          http_headers=dict(http_headers or {}), filename_title=filename_title,
                          thumbnail=thumbnail, duration=duration, cookies=tuple(cookies), adult=adult,
-                         video_id=video_id)
+                         video_id=video_id, size_estimates=dict(size_estimates or {}))
         self._next_id += 1
         self._items.append(item)
         return item

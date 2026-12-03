@@ -8,6 +8,11 @@
     <string name="status_downloading">Preuzimanje %1$d%%</string>
     <string name="status_saving">Čuvam…</string>
     <string name="status_done">Završeno: %1$s</string>
+    <string name="subtitles_clip_note">Ne ide uz dio videa: titl prati ceo video</string>
+    <string name="subtitles_not_saved">Video je sačuvan, ali titl nije</string>
+    <string name="status_done_no_subtitles">Završeno, bez titla: %1$s</string>
+    <string name="status_time_limit">Android je zaustavio preuzimanja posle 6 sati u pozadini. Otvori aplikaciju i dodirni „Pokušaj ponovo“.</string>
+    <string name="phase_time_limit">Android je zaustavio posle 6 sati u pozadini</string>
     <string name="status_failed">Greška: %1$s</string>
     <string name="nav_home">Početna</string>
     <string name="nav_downloads">Preuzimanja</string>
@@ -42,6 +47,8 @@
     <string name="save_to">Sačuvaj u</string>
     <string name="loc_downloads">Downloads</string>
     <string name="loc_gallery">Galerija i Muzika</string>
+    <string name="location_subtitles_note">Uz titl i video ide u %1$s, da ih plejer nađe zajedno</string>
+    <string name="saved_in">Sačuvano u: %1$s</string>
     <string name="download_btn_video">Preuzmi video</string>
     <string name="download_btn_audio">Preuzmi zvuk</string>
     <string name="tab_active">Aktivno (%1$d)</string>
@@ -218,6 +225,10 @@
     <string name="failed_label">Nije uspelo</string>
     <string name="link_copied">Link je kopiran</string>
     <string name="filter_all">Sve</string>
+    <string name="search_list">Traži u listi…</string>
+    <string name="hint_search_list">Traži po naslovu ili linku. Velika slova i kvačice nisu bitni.</string>
+    <string name="search_no_match">Ništa na listi ne odgovara „%1$s“.</string>
+    <string name="search_clear">Obriši pretragu</string>
     <string name="quick_audio">Preuzmi zvuk odmah</string>
     <string name="quick_video">Preuzmi video odmah</string>
     <string name="set_support_kofi">Karticom, bez PayPal naloga</string>

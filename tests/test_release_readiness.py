@@ -268,5 +268,26 @@ class OwnDownloadsTest(unittest.TestCase):
             vlastita.record(["VideoDownload-Setup-1.0.0.exe"])  # bez putanje u testu: ništa se ne upisuje
 
 
+    def test_tools_folder_found_above_worktree(self):
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            (root / "Alati" / "jdk-21").mkdir(parents=True)
+            worktree = root / "Projekat" / ".claude" / "worktrees" / "proba"
+            worktree.mkdir(parents=True)
+            self.assertEqual(publish_release.tools_folder(worktree), root / "Alati")
+            self.assertEqual(publish_release.tools_folder(root / "Projekat"), root / "Alati")
+
+    def test_tools_folder_falls_back_next_to_project(self):
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as temp:
+            project = Path(temp) / "nema" / "Projekat"
+            project.mkdir(parents=True)
+            found = publish_release.tools_folder(project)
+            self.assertTrue(found == project.parent / "Alati" or found.is_dir())
+
+
 if __name__ == "__main__":
     unittest.main()

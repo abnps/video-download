@@ -89,6 +89,11 @@ def is_installed_app() -> bool:
     return bool(getattr(sys, "frozen", False))
 
 
+# Prenosiva verzija se ne instalira: nova verzija je isti .zip (stalni link na posljednje izdanje).
+PORTABLE_ZIP = "VideoDownload-Windows-portable.zip"
+PORTABLE_URL = f"https://github.com/{RELEASES_REPO}/releases/latest/download/{PORTABLE_ZIP}"
+
+
 def can_self_install(release: "Release | None" = None, platform: str | None = None,
                      bundle: Path | None = None, appimage: Path | None = None) -> bool:
     """Windows uvijek sam instalira. Mac samo kad je .dmg potpisan (izdanja od 0.9.8) i kad se aplikacija
@@ -96,7 +101,7 @@ def can_self_install(release: "Release | None" = None, platform: str | None = No
     Translocation). Inače se otvara link za preuzimanje."""
     platform = platform or PLATFORM
     if platform == "win32":
-        return True
+        return runtime.portable_dir() is None  # prenosiva verzija: .zip se preuzima u browseru
     if platform.startswith("linux") and release is not None and release.manifest_url:
         # Linux: samo AppImage u folderu u koji smijemo pisati (zamjena je preimenovanje u istom folderu).
         appimage = appimage or runtime.linux_appimage()

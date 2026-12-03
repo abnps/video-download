@@ -20,7 +20,7 @@
 <link rel="apple-touch-icon" href="../assets/icon.png">
 <meta name="theme-color" content="#f7f9fc" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0b0e14" media="(prefers-color-scheme: dark)">
-<link rel="stylesheet" href="../assets/site.css?v=4a07b654cf">
+<link rel="stylesheet" href="../assets/site.css?v=f81bf6b5ef">
 <script>document.documentElement.classList.add("js")</script>
 <link rel="alternate" hreflang="en" href="https://abnps.github.io/video-download/changelog.html">
 <link rel="alternate" hreflang="bs" href="https://abnps.github.io/video-download/bs/changelog.html">
@@ -61,6 +61,17 @@
 <h1>Šta je novo</h1>
 <p class="lead">Sve verzije programa, od najnovije. Ista lista kao u programu (Pomoć → Šta je novo).</p>
 <p class="box"><a href="version-1.html"><b>Stigao je Video Download 1.0 — pogledaj šta je novo</b></a></p>
+<h2 id="v1-0-11">1.0.11 <small>3.12.2026</small></h2>
+<ul>
+<li>Prije preuzimanja vidiš približnu veličinu fajla za izabrani format, a nova pretraga u listi preuzimanja traži po naslovu, linku ili imenu fajla (velika slova i kvačice nisu bitni).</li>
+<li>Prenosiva verzija za Windows: .zip bez instalacije, npr. za školski ili poslovni računar ili USB. Podešavanja ostaju u folderu programa.</li>
+<li>Nova opcija u Postavkama: folder po kanalu. Svaki video ide u podfolder s imenom kanala ili autora.</li>
+<li>Kad dio liste ne uspije, program kaže „Sačuvano 18 od 20“ i jednim klikom ponavlja samo neuspjele.</li>
+<li>Ispravke: MP3 se više ne odbacuje kad pored njega stoji prazan fajl istog imena, „Pokušaj ponovo“ poslije zaustavljenog titla iz govora sada pravi titl, a isječak se u statistici računa svojim trajanjem.</li>
+<li>Dodatak za browser 1.0.5: dva različita snimka s iste stranice ostaju odvojena, a stranica za prijavu se više ne nudi kao video.</li>
+<li>Sigurnost: ažurirani yt-dlp, curl_cffi, certifi, Node.js i Qt (PySide6).</li>
+<li>Android: pretraga u Preuzimanjima, gotov video pokazuje u koji je folder sačuvan, izbor foldera važi i dok posao čeka, neuspio titl se javlja, a kad Android 15 poslije 6 sati u pozadini zaustavi preuzimanja, ona čekaju na listi s „Pokušaj ponovo“.</li>
+</ul>
 <h2 id="v1-0-10">1.0.10 <small>22.11.2026</small></h2>
 <ul>
 <li>Sigurnost: ažurirane biblioteke za sigurne veze i raspakivanje podataka (certifi, urllib3, brotli), s ispravkama ozbiljnih propusta. Zato ovo ažuriranje preporučujemo svima.</li>
@@ -321,6 +332,6 @@
   </div>
 </footer>
 
-<script src="../assets/site.js?v=6ef77b6976" defer></script>
+<script src="../assets/site.js?v=8a9aa8b162" defer></script>
 </body>
 </html>

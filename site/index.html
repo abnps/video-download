@@ -26,7 +26,7 @@
  "inLanguage": "en",
  "applicationCategory": "MultimediaApplication",
  "operatingSystem": "Windows 10, Windows 11, macOS 13, Android 10",
- "softwareVersion": "1.0.10",
+ "softwareVersion": "1.0.11",
  "downloadUrl": "https://github.com/abnps/video-download/releases/latest/download/VideoDownload-Setup.exe",
  "isAccessibleForFree": true,
  "offers": {
@@ -49,7 +49,7 @@
 <link rel="apple-touch-icon" href="assets/icon.png">
 <meta name="theme-color" content="#f7f9fc" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0b0e14" media="(prefers-color-scheme: dark)">
-<link rel="stylesheet" href="assets/site.css?v=4a07b654cf">
+<link rel="stylesheet" href="assets/site.css?v=f81bf6b5ef">
 <script>document.documentElement.classList.add("js")</script>
 <link rel="alternate" hreflang="en" href="https://abnps.github.io/video-download/">
 <link rel="alternate" hreflang="bs" href="https://abnps.github.io/video-download/bs/">
@@ -104,17 +104,18 @@
           <a class="btn" href="https://apps.microsoft.com/detail/9NT46S6L7KGN" rel="noopener" data-platform-download="win">Microsoft Store · Windows 11</a>
           <a class="btn ghost" href="https://github.com/abnps/video-download/releases/latest/download/VideoDownload-Setup.exe" data-platform-download="win">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19h14"/></svg>
-            Download for Windows
+            Download .exe for Windows 10 and 11
           </a>
           <a class="btn" href="https://github.com/abnps/video-download/releases/latest/download/VideoDownload-macOS-arm64.dmg" data-platform-download="mac" data-mac><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19h14"/></svg>Download for macOS</a>
           <a class="btn" href="https://github.com/abnps/video-download/releases/latest/download/VideoDownload-android.apk" data-platform-download="android" data-android><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19h14"/></svg>Download for Android</a>
           <a class="btn" href="https://github.com/abnps/video-download/releases/latest/download/VideoDownload-linux-x86_64.AppImage" data-platform-download="linux" data-linux><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19h14"/></svg>Download for Linux</a>
         </div>
-        <ul class="promise"><li>No account</li><li>No daily limit</li><li>Your links never reach us</li></ul>
-        <div class="meta"><span data-platform-requirements="win"><!-- version -->Version 1.0.10 · 144 MB<!-- /version --> · Windows 10 and 11 (64-bit)</span>
-          <span data-platform-requirements="mac" hidden>Version 1.0.10 · macOS 13+ · Apple M1 or newer · Beta</span>
-          <span data-platform-requirements="android" hidden>Version 1.0.10 · Android 10+ · ARM64 · Beta</span>
-          <span data-platform-requirements="linux" hidden>Version 1.0.10 · Ubuntu 22.04+ or similar · x86_64 · Beta</span>
+        <p class="ios-note" data-ios-note hidden>Video Download has no iPhone or iPad version. Send yourself this page and download it on a computer or an Android phone. <button type="button" data-send-link>Send link</button></p>
+        <ul class="promise"><li>No account</li><li>No daily limit</li><li>Everything free</li><li>Your links never reach us</li></ul>
+        <div class="meta"><span data-platform-requirements="win"><!-- version -->Version 1.0.11 · 145 MB<!-- /version --> · Windows 10 and 11 (64-bit)</span>
+          <span data-platform-requirements="mac" hidden>Version 1.0.11 · macOS 13+ · Apple M1 or newer · Beta</span>
+          <span data-platform-requirements="android" hidden>Version 1.0.11 · Android 10+ · ARM64 · Beta</span>
+          <span data-platform-requirements="linux" hidden>Version 1.0.11 · Ubuntu 22.04+ or similar · x86_64 · Beta</span>
           · <a href="#install" data-install-help>installation help</a></div>
         <p class="note">The app is meant for your own videos, content you have the author's permission for, and content under a free license. By downloading you accept the <a href="terms.html">Terms of use</a>. DRM-protected content is not downloaded.</p>
       </div>
@@ -137,6 +138,7 @@
           <p class="sr" role="status" aria-live="polite" data-announce></p>
           <div class="app-foot" aria-hidden="true"><span></span><span data-summary>finished: 2</span><span>Folder: <b>Video Download</b></span><span class="heart">♥ Support the project</span></div>
         </div>
+        <figure class="phone-stage" data-android-stage hidden><picture><source srcset="assets/platform-android-dark-en.webp" media="(prefers-color-scheme: dark)"><img src="assets/platform-android-light-en.webp" alt="Video Download on an Android phone" width="411" height="891" loading="lazy" decoding="async"></picture><ol class="phone-actions"><li>Share</li><li>Video Download</li><li>Choose quality</li></ol></figure>
         <p class="stage-note">Try it: click <b>+ Paste</b>.</p>
       </div>
     </div>
@@ -168,6 +170,7 @@
           <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg></div>
           <h3>Audio only: MP3 or M4A</h3>
           <p>For lectures, podcasts and music. A finished MP4 turns into an MP3 with one button.</p>
+          <p class="tile-link"><a href="video-to-mp3.html">How to save as MP3 →</a></p>
         </div>
         <div class="tile" data-reveal style="--d:.1s">
           <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="3" width="8" height="4" rx="1"/><path d="M8 5H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/></svg></div>
@@ -178,11 +181,12 @@
           <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg></div>
           <h3>Playlists, several at once</h3>
           <p>Whole playlists, up to 4 downloads at the same time, automatic retry when the connection drops.</p>
+          <p class="tile-link"><a href="playlist.html">How to download a playlist →</a></p>
         </div>
         <div class="tile" data-reveal style="--d:.05s">
           <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4 8.1 15.9M14.5 14.5 20 20M8.1 8.1 12 12"/></svg></div>
           <h3>Clips, subtitles, cover art</h3>
-          <p>Just a part of a video, subtitles in the MP4 and the thumbnail as the file's cover.</p>
+          <p>Just a part of a video, subtitles in the MP4 and the thumbnail as the file's cover. No subtitles? The app can create them from speech on your computer, also in Bosnian, Croatian and Serbian.</p>
         </div>
         <div class="tile" data-reveal style="--d:.1s">
           <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></div>
@@ -292,11 +296,17 @@
     <div class="wrap center">
       <div class="kicker" data-reveal>How it works</div>
       <h2 data-reveal>Your first file in a few minutes.</h2>
-      <p class="sub" data-reveal>Install once, then just copy links.</p>
-      <div class="steps">
+      <p class="sub" data-reveal data-how="desktop">Install once, then just copy links.</p>
+      <p class="sub" data-how="android" hidden>Install once, then just share links.</p>
+      <div class="steps" data-how="desktop">
         <div class="step"><div class="n">1</div><h3>Install</h3><p>No administrator needed, adds nothing else to your computer.</p></div>
         <div class="step"><div class="n">2</div><h3>Add a link</h3><p>Copy a link, click “Paste”, or use the extension.</p></div>
         <div class="step"><div class="n">3</div><h3>Download</h3><p>MP4 or MP3, then “Download”. The file waits in the Video&nbsp;Download folder.</p></div>
+      </div>
+      <div class="steps" data-how="android" hidden>
+        <div class="step"><div class="n">1</div><h3>Install the APK</h3><p>Download the APK from this site and allow installing from your browser.</p></div>
+        <div class="step"><div class="n">2</div><h3>Share a link</h3><p>In the video app or your browser tap Share and choose Video Download.</p></div>
+        <div class="step"><div class="n">3</div><h3>Choose quality</h3><p>Video or MP3: the file goes to the Gallery or Downloads.</p></div>
       </div>
     </div>
   </section>
@@ -322,7 +332,9 @@
           <div class="arrow">→</div>
           <div class="dlg"><div class="h">Windows protected your PC</div><div>App: VideoDownload-Setup.exe<br>Publisher: Unknown publisher</div><div class="btns"><span class="hl">Run anyway</span><span>Don't run</span></div></div>
         </div>
-        <p style="margin-top:22px"><a class="btn ghost" href="https://github.com/abnps/video-download/releases/latest/download/VideoDownload-Setup.exe">Download for Windows</a></p>
+        <p style="margin-top:22px"><a class="btn ghost" href="https://github.com/abnps/video-download/releases/latest/download/VideoDownload-Setup.exe">Download .exe for Windows 10 and 11</a></p>
+        <p class="meta verify"><a href="https://github.com/abnps/video-download/releases/download/v1.0.11/VideoDownload-Setup-1.0.11.exe.sha256" title="Check that the file is genuine">SHA-256 checksum</a></p>
+        <p class="meta portable"><a href="https://github.com/abnps/video-download/releases/latest/download/VideoDownload-Windows-portable.zip" title="For computers where you can't install programs, or on a USB stick. Settings stay in the program folder.">No installation: portable version (.zip)</a> · <a href="https://github.com/abnps/video-download/releases/download/v1.0.11/VideoDownload-Windows-portable-1.0.11.zip.sha256" title="Check that the file is genuine">SHA-256 checksum</a></p>
         
       </div>
       <div class="panel" id="panel-mac" role="tabpanel" aria-labelledby="tab-mac">
@@ -335,10 +347,12 @@
           <li>Open the app again and confirm <b>Open</b>. This is needed only once.</li>
         </ol>
         <p style="margin-top:22px"><a class="btn" href="https://github.com/abnps/video-download/releases/latest/download/VideoDownload-macOS-arm64.dmg">Download for Mac (beta)</a></p>
+        <p class="meta verify"><a href="https://github.com/abnps/video-download/releases/download/v1.0.11/VideoDownload-macOS-arm64-1.0.11.dmg.sha256" title="Check that the file is genuine">SHA-256 checksum</a></p>
       </div>
       <div class="panel" id="panel-android" role="tabpanel" aria-labelledby="tab-android">
         <p><span class="badge">Beta</span> <b>New: Video Download for Android.</b> For phones with Android 10 or later. Share a video from any app and pick the quality. It works, but only a few people have tried it so far: please <a href="https://github.com/abnps/video-download/issues/new?template=problem.yml">report anything that doesn't work</a>.</p>
         <p style="margin-top:22px"><a class="btn" href="https://github.com/abnps/video-download/releases/latest/download/VideoDownload-android.apk">Download for Android (beta)</a></p>
+        <p class="meta verify"><a href="https://github.com/abnps/video-download/releases/download/v1.0.11/VideoDownload-android-1.0.11.apk.sha256" title="Check that the file is genuine">SHA-256 checksum</a></p>
         <p>The app isn't in Google Play, so the first install takes a few extra taps:</p>
         <ol>
           <li>Open the downloaded file (Downloads or the browser's download list).</li>
@@ -361,7 +375,9 @@
           <li>The browser extension works with Chrome, Edge and Firefox from your distribution or the browser's website; browsers installed as Flatpak can't connect to the app yet.</li>
         </ol>
         <p style="margin-top:22px"><a class="btn" href="https://github.com/abnps/video-download/releases/latest/download/VideoDownload-linux-x86_64.AppImage">Download for Linux (beta)</a></p>
+        <p class="meta verify"><a href="https://github.com/abnps/video-download/releases/download/v1.0.11/VideoDownload-linux-x86_64-1.0.11.AppImage.sha256" title="Check that the file is genuine">SHA-256 checksum</a></p>
       </div>
+      <p class="note official">Official downloads are only on this site, in the Microsoft Store and on <a href="https://github.com/abnps/video-download/releases">GitHub</a>. Other sites offering Video Download are not ours.</p>
     </div>
   </section>
 
@@ -371,19 +387,25 @@
       <h2 data-reveal>Better every week.</h2>
       <p class="sub" data-reveal>The same list as in the app (Help → What's new).</p>
       <div class="news">
-        <div class="card" data-reveal><h3>1.0.10 <span>22.11.2026</span></h3><ul>
+        <div class="card" data-reveal><h3>1.0.11 <span>3.12.2026</span></h3><ul>
+          <li>Before downloading you see the approximate file size for the chosen format, and the new search in the download list finds items by title, link or file name (letter case and accents don&#x27;t matter).</li>
+          <li>Portable version for Windows: a .zip without installation, e.g. for a school or work computer or a USB stick. Settings stay in the program folder.</li>
+          <li>New option in Settings: folder per channel. Each video goes into a subfolder named after its channel or author.</li>
+          <li>When part of a list fails, the app says “Saved 18 of 20” and retries only the failed ones with one click.</li>
+          <li>Fixes: an MP3 is no longer thrown away when an empty file with the same name is next to it, “Retry” after stopped subtitles from speech now makes the subtitles, and a clip counts with its own length in the statistics.</li>
+          <li>Browser extension 1.0.5: two different streams on the same page stay separate, and a sign-in page is no longer offered as a video.</li>
+          <li>Security: updated yt-dlp, curl_cffi, certifi, Node.js and Qt (PySide6).</li>
+          <li>Android: search in Downloads, a finished video shows which folder it was saved in, the chosen folder holds while a job waits, failed subtitles are reported, and when Android 15 stops downloads after 6 hours in the background they wait in the list with “Retry”.</li></ul></div>
+        <div class="card" data-reveal style="--d:0.05s"><h3>1.0.10 <span>22.11.2026</span></h3><ul>
           <li>Security: updated libraries for secure connections and data decompression (certifi, urllib3, brotli), with fixes for serious vulnerabilities. We recommend this update to everyone.</li>
           <li>The privacy policy in the app and installer now also covers downloading the model for subtitles from speech (Hugging Face, only when you turn it on) and where the model is stored.</li></ul></div>
-        <div class="card" data-reveal style="--d:0.05s"><h3>1.0.9 <span>15.11.2026</span></h3><ul>
+        <div class="card" data-reveal style="--d:0.10s"><h3>1.0.9 <span>15.11.2026</span></h3><ul>
           <li>A new look for the main window in the colours of the site: the “Downloading now” card shows the video being downloaded, with a big progress bar, speed, time left and a speed graph; below is the queue of what comes next.</li>
           <li>Subtitles from speech: if a video has no subtitles, the app can create them from speech, on your computer. The model is downloaded once (1.5 GB), and you can review and fix the subtitles before they&#x27;re added to the picture, because they may contain mistakes.</li>
           <li>Subtitles: a new “Burn subtitles into the picture” option (the subtitles become part of the picture and show in every player), and if there are none in the app&#x27;s language or in English, subtitles in the video&#x27;s own language are used.</li>
           <li>Block protection: a link added during a pause shows right away how long the wait is, turning protection off ends the pause immediately, and when a site asks you to confirm you&#x27;re not a robot while reading a link, the link waits and downloads on its own.</li>
           <li>Video Download is now free, open-source software (GNU GPL-3.0).</li>
           <li>Android: a new “Subtitles with the video” setting — subtitles in the app&#x27;s language and in English with every video, as on the computer, and subtitles burned into the picture.</li></ul></div>
-        <div class="card" data-reveal style="--d:0.10s"><h3>1.0.8 <span>8.11.2026</span></h3><ul>
-          <li>Settings on the computer have a new look: pages on the left, and every option has a short explanation and a switch.</li>
-          <li>The browser extension connects to the app right away, even after the app or computer was shut down abruptly.</li></ul></div>
       </div>
       <p class="more" data-reveal><a href="changelog.html">All versions →</a></p>
     </div>
@@ -458,6 +480,6 @@
 </footer>
 
 <script>window.VD_TEXT = {"progress": "Downloading · {p}% · {v} MB/s · {s} s left", "done": "Finished · {m} MB", "decimal": ".", "finished": [{"title": "Lecture: photography basics", "len": "45:10", "mb": 28.4, "speed": 8.1, "c1": "#3d5c7a", "c2": "#5b3fd1", "fmt": "MP4 720p", "audio": false}, {"title": "Podcast #12 – a talk about travel", "len": "1:13:08", "mb": 7.1, "speed": 2.8, "c1": "#7a6a3d", "c2": "#7a3d5c", "fmt": "MP3", "audio": true}], "demos": [{"title": "Mountain hike – Prokosko lake (4K)", "len": "12:34", "mb": 46.0, "speed": 9.6, "c1": "#3d7a5a", "c2": "#2b5a82", "fmt": "MP4 best", "audio": false}, {"title": "My live concert – filmed from the crowd", "len": "52:01", "mb": 38.2, "speed": 11.2, "c1": "#7a3d5c", "c2": "#a0306d", "fmt": "MP4 1080p", "audio": false}, {"title": "Lecture: photography basics", "len": "45:10", "mb": 28.4, "speed": 8.1, "c1": "#3d5c7a", "c2": "#5b3fd1", "fmt": "MP4 720p", "audio": false}, {"title": "Podcast #12 – a talk about travel", "len": "1:13:08", "mb": 7.1, "speed": 2.8, "c1": "#7a6a3d", "c2": "#7a3d5c", "fmt": "MP3", "audio": true}], "added": "Added: {t}", "ended": "Finished: {t}", "filters": {"all": "All ({count})", "active": "Downloading ({count})", "waiting": "Waiting ({count})", "done": "Finished ({count})", "failed": "Failed ({count})"}, "summary_done": "finished: {count}"};</script>
-<script src="assets/site.js?v=6ef77b6976" defer></script>
+<script src="assets/site.js?v=8a9aa8b162" defer></script>
 </body>
 </html>

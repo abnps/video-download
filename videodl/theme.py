@@ -117,6 +117,9 @@ QToolButton#filterTab {{ border: none; border-radius: 13px; padding: 4px 12px; b
 QToolButton#filterTab:hover {{ background: {k['row_hover']}; color: {k['text']}; }}
 QToolButton#filterTab:checked {{ background: {k['tab_active_bg']}; color: {k['tab_active_fg']}; font-weight: 600; }}
 QToolButton#filterTab:disabled {{ color: {k['hint']}; }}
+QLineEdit#listSearch {{ border: 1px solid {k['combo_border']}; border-radius: 13px; padding: 3px 10px;
+    background: {k['card']}; color: {k['text']}; }}
+QLineEdit#listSearch:focus {{ border-color: {k['accent']}; }}
 QLabel#rowStatus[state="done"] {{ color: {k['done']}; }}
 QLabel#rowStatus[state="failed"] {{ color: {k['failed']}; }}
 QToolButton#rowAction {{ border: none; border-radius: 17px; background: transparent; }}

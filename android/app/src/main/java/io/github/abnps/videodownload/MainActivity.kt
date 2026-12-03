@@ -224,7 +224,8 @@ class MainActivity : ComponentActivity() {
         val wanted = Settings.quality(this)
         val label = if (wanted > 0) "${wanted}p" else "MP4"
         DownloadService.start(this, Job(System.currentTimeMillis(), url, url, "", 0, false, wanted, label,
-            subtitles = Settings.subtitles(this), burnSubtitles = Settings.burnSubtitles(this), blockedOnRead = true))
+            subtitles = Settings.subtitles(this), burnSubtitles = Settings.burnSubtitles(this), blockedOnRead = true,
+            location = Settings.location(this).name))
         val site = Pacing.NAMES[family] ?: family
         Toast.makeText(this, getString(R.string.read_blocked, site), Toast.LENGTH_LONG).show()
         tab.intValue = TAB_DOWNLOADS // tamo je kartica s odbrojavanjem
@@ -239,7 +240,7 @@ class MainActivity : ComponentActivity() {
         val label = chosen?.label?.takeIf { it > 0 }?.let { "${it}p" } ?: "MP4"
         DownloadService.start(this, Job(System.currentTimeMillis(), video.url, video.title, video.thumbnail, video.duration,
             false, chosen?.height ?: 0, label, subtitles = Settings.subtitles(this),
-            burnSubtitles = Settings.burnSubtitles(this)))
+            burnSubtitles = Settings.burnSubtitles(this), location = Settings.location(this).name))
         link.value = ""
         Toast.makeText(this, getString(R.string.quick_started, video.title), Toast.LENGTH_SHORT).show()
         moveTaskToBack(true)
@@ -283,8 +284,8 @@ class MainActivity : ComponentActivity() {
         remove = { item -> History.remove(item.id) }, // uklanja samo s liste; fajl ostaje u folderu
         delete = { item -> deleteFromDevice(item) },
         retry = { item ->
-            // Isti link ponovo kroz Početnu (svjež izbor kvaliteta); stara crvena kartica nestaje.
-            History.remove(item.id)
+            // Isti link ponovo kroz Početnu (svjež izbor kvaliteta). Crvena kartica ostaje dok novi pokušaj ne
+            // završi (History.addReplacingFailed): ako čitanje linka ne uspije, kartica se ne gubi.
             link.value = item.url
             findError.value = null
             info.value = null

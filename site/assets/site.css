@@ -145,6 +145,25 @@ section .more { text-align: center; margin-top: 26px; font-weight: 600; }
 .doc h2 small { font-size: 15px; font-weight: 400; color: var(--muted); margin-left: 8px; }
 .meta a { color: var(--muted); text-decoration: underline; text-underline-offset: 3px; }
 .note { font-size: 13px; color: var(--muted); max-width: 540px; margin: 16px 0 0; }
+.ios-note { font-size: 14.5px; max-width: 540px; margin: 14px 0 0; padding: 12px 14px; border-radius: 14px;
+  background: var(--card); border: 1px solid var(--line); }
+.ios-note[hidden] { display: none; }
+.tile-link { margin: 10px 0 0; font-size: 14px; font-weight: 600; }
+.tile-link a { color: var(--blue); text-decoration: none; }
+.tile-link a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.phone-stage { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 16px; }
+.phone-stage[hidden], .stage .app[hidden], .stage .anim-toggle[hidden], .stage-note[hidden], [data-how][hidden] { display: none; }
+.phone-stage img { width: min(250px, 64vw); height: auto; border-radius: 28px; box-shadow: var(--shadow-2);
+  border: 1px solid var(--line); }
+.phone-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; list-style: none; padding: 0;
+  margin: 0; font-size: 14px; font-weight: 600; counter-reset: phone; }
+.phone-actions li { counter-increment: phone; padding: 6px 12px; border-radius: 999px; background: var(--card);
+  border: 1px solid var(--line); }
+.phone-actions li::before { content: counter(phone) ". "; color: var(--blue); }
+.phone-actions li + li::after { content: none; }
+.ios-note button { font: inherit; font-weight: 600; color: var(--blue); background: none; border: 0; padding: 0;
+  cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.ios-note button:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
 
 /* ---------- živi demo programa ---------- */
 .stage { perspective: 1400px; }

@@ -9,6 +9,11 @@
     <string name="status_downloading">Downloading %1$d%%</string>
     <string name="status_saving">Saving…</string>
     <string name="status_done">Done: %1$s</string>
+    <string name="subtitles_clip_note">Not with part of a video: subtitles follow the whole video</string>
+    <string name="subtitles_not_saved">The video is saved, but the subtitles could not be saved</string>
+    <string name="status_done_no_subtitles">Done, without subtitles: %1$s</string>
+    <string name="status_time_limit">Android stopped the downloads after 6 hours in the background. Open the app and tap Retry.</string>
+    <string name="phase_time_limit">Stopped by Android after 6 hours in the background</string>
     <string name="status_failed">Failed: %1$s</string>
     <string name="nav_home">Home</string>
     <string name="nav_downloads">Downloads</string>
@@ -43,6 +48,8 @@
     <string name="save_to">Save to</string>
     <string name="loc_downloads">Downloads</string>
     <string name="loc_gallery">Gallery and Music</string>
+    <string name="location_subtitles_note">With subtitles the video also goes to %1$s, so the player finds them together</string>
+    <string name="saved_in">Saved in: %1$s</string>
     <string name="download_btn_video">Download video</string>
     <string name="download_btn_audio">Download audio</string>
     <string name="tab_active">Active (%1$d)</string>
@@ -216,6 +223,10 @@
     <string name="failed_label">Failed</string>
     <string name="link_copied">Link copied</string>
     <string name="filter_all">All</string>
+    <string name="search_list">Search the list…</string>
+    <string name="hint_search_list">Search by title or link. Letter case and accents don\'t matter.</string>
+    <string name="search_no_match">Nothing in the list matches “%1$s”.</string>
+    <string name="search_clear">Clear search</string>
     <string name="quick_audio">Download audio now</string>
     <string name="quick_video">Download video now</string>
     <string name="set_support_kofi">By card, without a PayPal account</string>

@@ -68,6 +68,7 @@ jobs:
           name: VideoDownload-windows-x64
           path: |
             ${{ runner.temp }}/build/installer/*.exe
+            ${{ runner.temp }}/build/installer/VideoDownload-Windows-portable-*.zip
             ${{ runner.temp }}/build/installer/*.sha256
             ${{ runner.temp }}/build/installer/release-notes.md
             ${{ runner.temp }}/build/msix/*.msix
@@ -84,5 +85,8 @@ jobs:
           $exe = "VideoDownload-Setup-$($env:TAG.Substring(1)).exe"
           $expected = (Get-Content "$exe.sha256").Split(" ")[0]
           if ((Get-FileHash $exe -Algorithm SHA256).Hash.ToLower() -ne $expected) { throw "SHA-256 se ne slaže" }
-          gh release upload $env:TAG $exe "$exe.sha256" VideoDownload-Setup.exe --clobber --repo $env:GITHUB_REPOSITORY
+          $zip = "VideoDownload-Windows-portable-$($env:TAG.Substring(1)).zip"
+          $expectedZip = (Get-Content "$zip.sha256").Split(" ")[0]
+          if ((Get-FileHash $zip -Algorithm SHA256).Hash.ToLower() -ne $expectedZip) { throw "SHA-256 prenosive verzije se ne slaže" }
+          gh release upload $env:TAG $exe "$exe.sha256" VideoDownload-Setup.exe $zip "$zip.sha256" VideoDownload-Windows-portable.zip --clobber --repo $env:GITHUB_REPOSITORY
           gh release edit $env:TAG --notes-file release-notes.md --repo $env:GITHUB_REPOSITORY

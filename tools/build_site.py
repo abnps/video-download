@@ -24,6 +24,7 @@ import site_guides  # noqa: E402  (vodiči: MP3, isječak, plejlista…)
 import site_home  # noqa: E402  (početna stranica: šablon i tekstovi)
 import site_android  # noqa: E402  (Android tutorijal)
 import site_impressum  # noqa: E402  (Impressum, tek kad ima podataka)
+import site_codesigning  # noqa: E402  (Code signing policy, tek kad SignPath odobri)
 import site_winget  # noqa: E402  (winget vodič, tek kad Microsoft prihvati paket)
 import site_release  # noqa: E402  (stranica „1.0", sama se uključi od verzije 1.0.0)
 
@@ -38,6 +39,22 @@ OG_LOCALES = {"en": "en_US", "bs": "bs_BA", "de": "de_DE", "es": "es_ES", "fr": 
 # Mac (beta): stalna kopija .dmg-a uz posljednje izdanje (kao VideoDownload-Setup.exe za Windows).
 MAC_DMG_URL = f"{REPO}/releases/latest/download/VideoDownload-macOS-arm64.dmg"
 LINUX_APPIMAGE_URL = f"{REPO}/releases/latest/download/VideoDownload-linux-x86_64.AppImage"
+PORTABLE_ZIP_URL = f"{REPO}/releases/latest/download/VideoDownload-Windows-portable.zip"  # prenosiva verzija
+
+
+def checksum_urls(version: str, android_name: str) -> dict:
+    """.sha256 tačne verzije za svako preuzimanje (stalni linkovi .sha256 nemaju; sajt ide uz izdanje)."""
+    base = f"{REPO}/releases/download/v{version}"
+    return {"win": f"{base}/VideoDownload-Setup-{version}.exe.sha256",
+            "win_portable": f"{base}/VideoDownload-Windows-portable-{version}.zip.sha256",
+            "mac": f"{base}/VideoDownload-macOS-arm64-{version}.dmg.sha256",
+            "linux": f"{base}/VideoDownload-linux-x86_64-{version}.AppImage.sha256",
+            "android": f"{base}/VideoDownload-android-{android_name}.apk.sha256"}
+
+
+def android_version_name() -> str:
+    text = (ROOT / "android" / "app" / "build.gradle.kts").read_text(encoding="utf-8")
+    return re.search(r'versionName\s*=\s*"([^"]+)"', text).group(1)
 
 # Android (beta, Ahmed 27.9.2026: „kao Mac beta, na GitHubu"): APK je u posljednjem izdanju (stalno ime), a nove
 # verzije aplikacija sama nađe preko android.json iz istog izdanja. (uvod, dugme, napomena, koraci)
@@ -490,7 +507,8 @@ def software_jsonld(lang: str) -> str:
 
 SITEMAP_PAGES = ("index.html", "guides.html", site_android.PAGE, *(f"{slug}.html" for slug in site_guides.GUIDES), "changelog.html",
                  "extension.html", "terms.html", "privacy.html", "licenses.html",
-                 *((site_impressum.PAGE,) if site_impressum.enabled() else ()))
+                 *((site_impressum.PAGE,) if site_impressum.enabled() else ()),
+                 *((site_codesigning.PAGE,) if site_codesigning.enabled() else ()))
 
 
 def sitemap_xml() -> str:
@@ -523,7 +541,7 @@ def footer_html(lang: str) -> str:
     <span>© 2026 Video Download</span>
     <div class="links">
       <a href="guides.html">{site_guides.HUB[lang][0]}</a><a href="changelog.html">{site_home.HOME[lang]["nav"][3]}</a>
-      <a href="terms.html">{terms}</a><a href="privacy.html">{privacy}</a><a href="licenses.html">{licenses}</a>{site_impressum.footer_link(lang)}
+      <a href="terms.html">{terms}</a><a href="privacy.html">{privacy}</a><a href="licenses.html">{licenses}</a>{site_impressum.footer_link(lang)}{site_codesigning.footer_link(lang)}
       <a href="{REPO}">GitHub</a><a href="{site_home.DISCORD_URL}">Discord</a><a href="mailto:{CONTACT_EMAIL}">{CONTACT_EMAIL}</a>
     </div>
   </div>
@@ -751,17 +769,39 @@ FIREFOX_TEXT = {
 }
 
 
-def firefox_section(lang: str) -> str:
-    title, lead, button, steps = FIREFOX_TEXT[lang]
-    items = "\n".join(f"<li>{step}</li>" for step in steps)
+# Dva jasna koraka (prijedlog iz pregleda 3.12.2026): prvo program s direktnim linkom, pa dodatak; ko već ima
+# program ide odmah na korak 2.
+STORE_STEPS = {
+    "en": ("1. Install Video Download", "Download the app", "Already have it? Go to step 2.", "2. Add to {browser}"),
+    "bs": ("1. Instaliraj Video Download", "Preuzmi program", "Već ga imaš? Pređi na korak 2.", "2. Dodaj u {browser}"),
+    "de": ("1. Video Download installieren", "Programm herunterladen", "Schon installiert? Weiter mit Schritt 2.",
+           "2. Zu {browser} hinzufügen"),
+    "es": ("1. Instala Video Download", "Descargar el programa", "¿Ya lo tienes? Pasa al paso 2.", "2. Añadir a {browser}"),
+    "fr": ("1. Installer Video Download", "Télécharger le programme", "Vous l’avez déjà ? Passez à l’étape 2.",
+           "2. Ajouter à {browser}"),
+}
+
+
+def store_section(lang: str, browser: str, title: str, lead: str, button: str, url: str, steps) -> str:
+    first, download, have, second = STORE_STEPS[lang]
+    # steps[0] („prvo instaliraj program") i steps[1] („klikni dugme ispod") zamjenjuju dva koraka.
+    rest = "\n".join(f"<li>{step}</li>" for step in steps[2:])
     return f"""<div class="box">
 <h2 style="margin-top:0">{title}</h2>
 <p>{html.escape(lead)}</p>
-<p><a class="btn" href="{FIREFOX_AMO}" rel="noopener">{html.escape(button)}</a></p>
+<h3>{html.escape(first)}</h3>
+<p><a class="btn ghost" href="index.html">{html.escape(download)}</a> {html.escape(have)}</p>
+<h3>{html.escape(second.format(browser=browser))}</h3>
+<p><a class="btn" href="{url}" rel="noopener">{html.escape(button)}</a></p>
 <ol>
-{items}
+{rest}
 </ol>
 </div>"""
+
+
+def firefox_section(lang: str) -> str:
+    title, lead, button, steps = FIREFOX_TEXT[lang]
+    return store_section(lang, "Firefox", title, lead, button, FIREFOX_AMO, steps)
 
 
 # Od 27.10.2026 dodatak je javno i u Microsoft Edge Add-ons: jedan klik, Microsoft isporučuje ažuriranja.
@@ -802,15 +842,7 @@ EDGE_TEXT = {
 
 def edge_section(lang: str) -> str:
     title, lead, button, steps = EDGE_TEXT[lang]
-    items = "\n".join(f"<li>{step}</li>" for step in steps)
-    return f"""<div class="box">
-<h2 style="margin-top:0">{title}</h2>
-<p>{html.escape(lead)}</p>
-<p><a class="btn" href="{EDGE_ADDON}" rel="noopener">{html.escape(button)}</a></p>
-<ol>
-{items}
-</ol>
-</div>"""
+    return store_section(lang, "Edge", title, lead, button, EDGE_ADDON, steps)
 
 
 # Mac (beta): folder dodatka je unutar programa, pa se putanja kopira iz programa i lijepi s ⌘⇧G.
@@ -1062,6 +1094,7 @@ def build(size_mb: int | None = None) -> dict[str, str]:
             installer_url=INSTALLER_URL, mac_url=MAC_DMG_URL, issue_url=ISSUE_URL, mac_text=MAC_TEXT[lang],
             android_url=ANDROID_APK_URL, android_text=ANDROID_TEXT[lang],
             linux_url=LINUX_APPIMAGE_URL, linux_text=LINUX_TEXT[lang],
+            checksums=checksum_urls(__version__, android_version_name()), portable_url=PORTABLE_ZIP_URL,
             obtainium=(OBTAINIUM_URL, *OBTAINIUM_TEXT[lang]),
             android_guide_label=site_android.TEXT[lang]["dev_guide_title"],
             meta=meta_tags(lang, "index.html", site_home.HOME[lang]["title"], site_home.HOME[lang]["description"])
@@ -1088,6 +1121,8 @@ def build(size_mb: int | None = None) -> dict[str, str]:
         if site_impressum.enabled():
             pages[f"{prefix}{site_impressum.PAGE}"] = _page(lang, site_impressum.PAGE,
                                                             *site_impressum.body(lang, CONTACT_EMAIL))
+        if site_codesigning.enabled():
+            pages[f"{prefix}{site_codesigning.PAGE}"] = _page(lang, site_codesigning.PAGE, *site_codesigning.body(lang))
     pages["sitemap.xml"] = sitemap_xml()
     pages["404.html"] = page_not_found()
     return pages

@@ -8,6 +8,11 @@
     <string name="status_downloading">Wird geladen: %1$d%%</string>
     <string name="status_saving">Wird gespeichert…</string>
     <string name="status_done">Fertig: %1$s</string>
+    <string name="subtitles_clip_note">Nicht mit einem Teil des Videos: Untertitel passen zum ganzen Video</string>
+    <string name="subtitles_not_saved">Das Video ist gespeichert, die Untertitel aber nicht</string>
+    <string name="status_done_no_subtitles">Fertig, ohne Untertitel: %1$s</string>
+    <string name="status_time_limit">Android hat die Downloads nach 6 Stunden im Hintergrund gestoppt. Öffne die App und tippe auf „Erneut versuchen“.</string>
+    <string name="phase_time_limit">Von Android nach 6 Stunden im Hintergrund gestoppt</string>
     <string name="status_failed">Fehler: %1$s</string>
     <string name="nav_home">Start</string>
     <string name="nav_downloads">Downloads</string>
@@ -42,6 +47,8 @@
     <string name="save_to">Speichern in</string>
     <string name="loc_downloads">Downloads</string>
     <string name="loc_gallery">Galerie und Musik</string>
+    <string name="location_subtitles_note">Mit Untertiteln kommt auch das Video nach %1$s, damit der Player beides zusammen findet</string>
+    <string name="saved_in">Gespeichert in: %1$s</string>
     <string name="download_btn_video">Video herunterladen</string>
     <string name="download_btn_audio">Ton herunterladen</string>
     <string name="tab_active">Aktiv (%1$d)</string>
@@ -215,6 +222,10 @@
     <string name="failed_label">Fehlgeschlagen</string>
     <string name="link_copied">Link kopiert</string>
     <string name="filter_all">Alle</string>
+    <string name="search_list">Liste durchsuchen…</string>
+    <string name="hint_search_list">Nach Titel oder Link suchen. Groß-/Kleinschreibung und Akzente spielen keine Rolle.</string>
+    <string name="search_no_match">Nichts in der Liste passt zu „%1$s“.</string>
+    <string name="search_clear">Suche löschen</string>
     <string name="quick_audio">Ton jetzt laden</string>
     <string name="quick_video">Video jetzt laden</string>
     <string name="set_support_kofi">Per Karte, ohne PayPal-Konto</string>

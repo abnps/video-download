@@ -25,6 +25,8 @@ class DownloadService : Service() {
     private val worker = Executors.newSingleThreadExecutor()
     private val cancelled: MutableSet<Long> = ConcurrentHashMap.newKeySet()
     @Volatile private var running: Long? = null
+    // Poslovi koje je zaustavio Android 15 rok (onTimeout): ostaju na listi kao prekinuti, s „Pokušaj ponovo".
+    private val timedOut: MutableSet<Long> = ConcurrentHashMap.newKeySet()
     private var pending = 0
     // Grupa poslova dok usluga radi, za „Gotovo: 50/50 videa" (Ahmed 2.11.2026); mijenja ih samo radna nit.
     private var batchDone = 0
@@ -49,15 +51,40 @@ class DownloadService : Service() {
             return START_NOT_STICKY
         }
         val job = intent?.getBundleExtra(EXTRA_JOB)?.let(Job::fromBundle) ?: return START_NOT_STICKY
-        startForeground(NOTIFICATION_ID, progressNotification(job.title, null), ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
+        try {
+            startForeground(NOTIFICATION_ID, progressNotification(job.title, null), ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
+        } catch (error: Exception) {
+            // Android 15+: rok od 6 sati za preuzimanja u pozadini je potrošen (ForegroundServiceStartNotAllowedException).
+            // Posao čeka na listi; otvaranje aplikacije vraća rok, pa „Pokušaj ponovo" tada radi.
+            Downloads.add(job)
+            Downloads.interrupt(job.id, timeLimit = true)
+            notifyFinished(getString(R.string.status_time_limit), null)
+            synchronized(this) { if (pending == 0) stopSelf() }
+            return START_NOT_STICKY
+        }
         synchronized(this) { pending++ }
         Downloads.add(job)
         worker.execute { run(job) }
         return START_NOT_STICKY
     }
 
+    /** Android 15+: preuzimanja u pozadini (dataSync) smiju ukupno 6 sati u 24 sata. Kad rok istekne, servis se mora
+     *  zaustaviti za par sekundi, inače Android sruši aplikaciju. Poslovi ostaju na listi s „Pokušaj ponovo". */
+    override fun onTimeout(startId: Int, fgsType: Int) {
+        val waiting = setOf(Phase.DONE, Phase.INTERRUPTED, Phase.NEEDS_ADULT)
+        Downloads.active.value.filter { it.phase !in waiting }.forEach {
+            timedOut += it.job.id
+            cancelled += it.job.id
+            Downloads.interrupt(it.job.id, timeLimit = true)
+        }
+        notifyFinished(getString(R.string.status_time_limit), null)
+        stopForeground(STOP_FOREGROUND_REMOVE)
+        stopSelf()
+    }
+
     private fun run(job: Job) {
         var waitsForAdult = false
+        var finished = false
         running = job.id
         val family = Pacing.familyOf(job.url)
         val work = File(cacheDir, "preuzimanje-${job.id}-${System.nanoTime()}").apply { mkdirs() }
@@ -129,6 +156,7 @@ class DownloadService : Service() {
             val height = if (job.isAudio) 0 else videoHeight(file) // stvarna visina (za dostignuće „4K")
             var subtitleFiles = result.getOrNull(4)?.toString().orEmpty().split("|").filter { it.isNotEmpty() }.map(::File)
                 .filter { it.isFile }
+            var burnedSubtitles = false
             if (job.burnSubtitles && subtitleFiles.isNotEmpty() && !job.isAudio) {
                 // Titl upisan u sliku (SubtitleBurner): jedan jezik, video se kodira ponovo. Ne uspije li, titl ostaje
                 // pored videa kao do sada.
@@ -155,42 +183,59 @@ class DownloadService : Service() {
                         check(burned.renameTo(file)) { "Privremeni fajl nije premješten" }
                         subtitleFiles.forEach { it.delete() }
                         subtitleFiles = emptyList()
+                        burnedSubtitles = true
                     }
                     Downloads.update(job.id) { it.copy(phase = Phase.SAVING) }
                     notify(progressNotification(getString(R.string.status_saving), null))
                 }
             }
             if (job.id in cancelled) throw CancelledHere()
-            // Titlovi su tekst: MediaStore ih prima samo u Download/, pa tada i video ide tamo (plejer ih nađe zajedno).
-            val location = if (subtitleFiles.isNotEmpty()) SaveLocation.DOWNLOADS else Settings.location(this)
+            // Odredište s početka posla; uz titl Preuzimanja (saveLocation, DownloadState.kt).
+            val location = saveLocation(job, Settings.location(this), subtitleFiles.isNotEmpty())
             val uri = MediaSaver.save(this, file, job.isAudio, location) { job.id in cancelled }
+            // Svaki titl posebno: neuspio upis se ne prešućuje (Codexov pregled 3.12.2026), a prekid briše i titlove.
+            val subtitleUris = mutableListOf<Uri>()
+            var subtitlesLost = false
             subtitleFiles.forEach { sub ->
                 // „dio0.en.srt" → „Naslov [id].en.srt" (isto ime kao video, da ga plejer učita sam)
                 val renamed = File(work, file.nameWithoutExtension + "." + sub.name.substringAfter("."))
-                if (sub.renameTo(renamed)) runCatching { MediaSaver.save(this, renamed, false, SaveLocation.DOWNLOADS) }
+                val saved = if (sub.renameTo(renamed)) {
+                    runCatching { MediaSaver.save(this, renamed, false, SaveLocation.DOWNLOADS) }.getOrNull()
+                } else null
+                if (saved != null) subtitleUris += saved else subtitlesLost = true
             }
             if (job.id in cancelled) {
-                contentResolver.delete(uri, null, null)
+                (subtitleUris + uri).forEach { runCatching { contentResolver.delete(it, null, null) } }
                 throw CancelledHere()
             }
+            // Isječak: u istoriji, pregledu mjeseca i dostignućima važi njegovo trajanje, ne trajanje cijelog videa.
+            val length = if (job.hasClip) job.clipEnd - job.clipStart else job.duration
             // Isti link je ranije pao, a sada je uspio (dostignuće „Ne odustaje se").
             val retried = History.items.value.any { it.failed && it.url == job.url }
-            History.add(HistoryItem(job.id, job.title.ifBlank { result[0].toString() }, uri.toString(), job.isAudio,
-                formatLabel(job, file.extension), size, job.duration, job.thumbnail, System.currentTimeMillis(),
-                adult = job.adult))
+            History.addReplacingFailed(HistoryItem(job.id, job.title.ifBlank { result[0].toString() }, uri.toString(),
+                job.isAudio, formatLabel(job, file.extension), size, length, job.thumbnail, System.currentTimeMillis(),
+                adult = job.adult, error = if (subtitlesLost) getString(R.string.subtitles_not_saved) else "",
+                location = location.name), job.url)
+            finished = true
             Achievements.recordDownload(FinishedDownload(job.url, job.isAudio, job.hasClip, height, size,
-                job.subtitles && subtitleFiles.isNotEmpty(), job.duration, retried, job.playlistKey, job.playlistSize))
+                job.subtitles && (burnedSubtitles || subtitleUris.isNotEmpty()), length, retried, job.playlistKey,
+                job.playlistSize))
             Support.countDownload()
-            Recap.record(job.url, size, job.duration)
+            Recap.record(job.url, size, length)
             batchDone++
             batchBytes += size
-            notifyFinished(getString(R.string.status_done, job.title), openIntent(uri, job.isAudio), shareIntent(uri, job.isAudio))
+            // Uz naslov i stvarni folder, da korisnik zna gdje da traži (npr. Downloads umjesto Galerije zbog titla).
+            val folder = getString(if (location == SaveLocation.DOWNLOADS) R.string.loc_downloads else R.string.loc_gallery)
+            notifyFinished(getString(if (subtitlesLost) R.string.status_done_no_subtitles else R.string.status_done, job.title) +
+                "\n" + getString(R.string.saved_in, folder), openIntent(uri, job.isAudio), shareIntent(uri, job.isAudio))
             // Kao na računaru: traka zazeleni, kratko pulsira, pa kartica nestane.
             Downloads.update(job.id) { it.copy(phase = Phase.DONE, fraction = 1f) }
             Thread.sleep(1100)
         } catch (error: Exception) {
             batchOther++
-            if (job.id in cancelled || error is CancelledHere || error is InterruptedException) {
+            if (job.id in timedOut) {
+                // Android 15 rok: poruka je već poslata u onTimeout, posao čeka na listi.
+            } else if (job.id in cancelled || error is CancelledHere || error is InterruptedException) {
                 notifyFinished(getString(R.string.status_cancelled), null)
             } else if ("ADULT_CONFIRM" in error.message.orEmpty()) {
                 // Video za odrasle bez potvrde: čeka na listi (dugme „Imam 18+"), ostali poslovi idu dalje.
@@ -202,9 +247,9 @@ class DownloadService : Service() {
                 Downloads.lastError.value = message
                 // U sistemski dnevnik smije samo poznata kategorija, bez linka i sirove poruke sajta.
                 android.util.Log.w("VideoDownload", "Preuzimanje nije uspjelo: $message")
-                History.add(HistoryItem(job.id, job.title.ifBlank { job.url }, "", job.isAudio, job.label, 0, job.duration,
-                    job.thumbnail, System.currentTimeMillis(), adult = job.adult, failed = true, url = job.url,
-                    error = message))
+                History.addReplacingFailed(HistoryItem(job.id, job.title.ifBlank { job.url }, "", job.isAudio, job.label, 0,
+                    job.duration, job.thumbnail, System.currentTimeMillis(), adult = job.adult, failed = true,
+                    url = job.url, error = message), job.url)
                 notifyFinished(getString(R.string.status_failed, message), null)
             }
         } finally {
@@ -212,7 +257,9 @@ class DownloadService : Service() {
             if (job.id !in cancelled) Pacing.finished(family) // razmak ili predah prije sljedećeg s istog sajta
             cancelled -= job.id
             running = null
-            if (!waitsForAdult) Downloads.remove(job.id)
+            if (job.id in timedOut && !finished) Downloads.interrupt(job.id, timeLimit = true)
+            else if (!waitsForAdult) Downloads.remove(job.id)
+            timedOut -= job.id
             synchronized(this) {
                 pending--
                 if (pending == 0) {

@@ -2,6 +2,7 @@
 
 import os
 import re
+import unicodedata
 import zlib
 
 from PySide6.QtCore import (
@@ -9,7 +10,7 @@ from PySide6.QtCore import (
 )
 from PySide6.QtGui import QColor, QFont, QLinearGradient, QPainter, QPainterPath, QPen, QPixmap
 from PySide6.QtWidgets import (
-    QFrame, QHBoxLayout, QLabel, QSizePolicy, QToolButton, QVBoxLayout, QWidget,
+    QFrame, QHBoxLayout, QLabel, QLineEdit, QSizePolicy, QToolButton, QVBoxLayout, QWidget,
 )
 
 from . import theme
@@ -33,6 +34,19 @@ def format_duration(seconds: float | None) -> str:
     minutes, secs = divmod(int(round(seconds)), 60)
     hours, minutes = divmod(minutes, 60)
     return f"{hours}:{minutes:02d}:{secs:02d}" if hours else f"{minutes}:{secs:02d}"
+
+
+def estimated_size(item) -> int | None:
+    """Procjena za izabrani format (sizes.py); za isječak srazmjerno njegovoj dužini."""
+    size = item.size_estimates.get(item.preset_key) if item.size_estimates else None
+    if not size:
+        return None
+    if item.section:
+        if not item.duration:
+            return None
+        start, end = item.section
+        return int(size * max(0.0, min(end, item.duration) - start) / item.duration) or None
+    return size
 
 
 def format_size(size: int | None) -> str:
@@ -581,7 +595,11 @@ class QueueRow(QFrame):
         self.play_button.setIcon(icon("play", theme.c("icon")))
         self.remove_button.setIcon(icon("close", theme.c("icon_soft")))
         if item.status == ItemStatus.WAITING:
-            self._set_status(tr("row.paused") if item.message == MESSAGE_PAUSE else tr("row.waiting"), "muted")
+            text = tr("row.paused") if item.message == MESSAGE_PAUSE else tr("row.waiting")
+            estimate = estimated_size(item)
+            if estimate:
+                text += " · " + tr("row.size_estimate", size=format_size(estimate))
+            self._set_status(text, "muted")
             self._set_action("download-solid", theme.c("icon"), tr("row.download_tip"))
         elif active:
             self._set_status(tr("row.starting"), "muted")
@@ -632,7 +650,9 @@ class QueueRow(QFrame):
                                        and item.convert_state not in ("running", "done"))
         self.play_button.setToolTip(tr("row.play_audio") if get_preset(item.preset_key).is_audio else tr("row.play_video"))
         self.remove_button.setToolTip(tr("row.cancel_remove_tip") if active else tr("row.remove_tip"))
+        waiting_estimate = item.status == ItemStatus.WAITING and estimated_size(item)
         self.status_label.setToolTip("\n".join(p for p in (item.filepath, item.convert_path) if p)
+                                     or (tr("row.size_estimate_tip") if waiting_estimate else "")
                                      or display_message(item.message, friendly=False))  # original greške
 
     def show_progress(self, text: str, fraction: float | None, phase: str = "video") -> None:
@@ -654,6 +674,21 @@ class QueueRow(QFrame):
 FILTERS = ("all", "active", "waiting", "done", "failed")
 
 
+def fold_text(text: str) -> str:
+    """Za pretragu: bez velikih slova i kvačica („Džamija" = „dzamija"); đ nema rastav u Unicodeu, pa ručno."""
+    folded = unicodedata.normalize("NFKD", (text or "").casefold().replace("đ", "d"))
+    return "".join(ch for ch in folded if not unicodedata.combining(ch))
+
+
+def search_matches(item, text: str) -> bool:
+    """Sve riječi iz pretrage moraju biti u naslovu, linku ili imenu fajla (kao u Istoriji)."""
+    words = fold_text(text).split()
+    if not words:
+        return True
+    haystack = fold_text(f"{item.title} {item.url} {os.path.basename(item.filepath or '')}")
+    return all(word in haystack for word in words)
+
+
 def filter_matches(key: str, status: ItemStatus) -> bool:
     """Kartica za filter iznad liste: kojoj kartici pripada stanje stavke (prekinuto ide uz neuspjelo)."""
     return {"all": True, "active": status == ItemStatus.ACTIVE, "waiting": status == ItemStatus.WAITING,
@@ -666,6 +701,7 @@ class FilterBar(QWidget):
     Prazne kartice su isključene, osim izabrane i „Sve"."""
 
     changed = Signal(str)
+    search_changed = Signal(str)
 
     def __init__(self, parent: QWidget | None = None):
         super().__init__(parent)
@@ -684,8 +720,19 @@ class FilterBar(QWidget):
             layout.addWidget(button)
             self.buttons[key] = button
         layout.addStretch(1)
+        # Pretraga po naslovu, linku ili imenu fajla (ideja iz analize VidBee/XT, Ahmed 22.11.2026).
+        self.search = QLineEdit()
+        self.search.setObjectName("listSearch")
+        self.search.setClearButtonEnabled(True)
+        self.search.setMaximumWidth(240)
+        self.search.textChanged.connect(self.search_changed.emit)
+        layout.addWidget(self.search)
         self.buttons["all"].setChecked(True)
         self.retranslate()
+
+    @property
+    def search_text(self) -> str:
+        return self.search.text()
 
     def select(self, key: str) -> None:
         self.current = key
@@ -705,5 +752,7 @@ class FilterBar(QWidget):
     def retranslate(self) -> None:
         for key, button in self.buttons.items():
             button.setText(tr(f"filter.{key}", count=self._counts[key]))
+        self.search.setPlaceholderText(tr("filter.search"))
+        self.search.setToolTip(tr("filter.search_tip"))
         self._apply_enabled()
 

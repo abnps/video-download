@@ -19,7 +19,7 @@ from videodl.download import DOWNLOADING, PROCESSING, DownloadResult, Progress  
 from videodl.gui import (  # noqa: E402
     MainWindow, apply_theme, extract_urls, format_eta, format_progress, format_speed,
 )
-from videodl.i18n import get_language, set_language  # noqa: E402
+from videodl.i18n import get_language, set_language, tr  # noqa: E402
 from videodl.jobs import ItemStatus, QueueItem  # noqa: E402
 from videodl.probe import Entry, ProbeResult  # noqa: E402
 from videodl.widgets import format_duration, format_size  # noqa: E402
@@ -202,6 +202,28 @@ class MainWindowTest(unittest.TestCase):
         self.assertIn(">MP4<", row.ext_pill.text())  # stvarni format fajla, ne izbor „MP4 najbolji"
         self.assertFalse(row.ext_pill.isHidden())
         self.assertTrue(row.format_link.isHidden())
+
+    def test_partly_failed_list_offers_retry_of_just_the_failed_items(self):
+        calls = []
+
+        def flaky(url, preset, output_dir, subfolder, on_progress, cancel_event, **extra):
+            calls.append(url)
+            if url.endswith("/2"):
+                return DownloadResult(ItemStatus.FAILED, message="ERROR: Unsupported URL")
+            return self.quick_download(url, preset, output_dir, subfolder, on_progress, cancel_event, **extra)
+
+        window = self.make_window(flaky)
+        window.add_links_from_text("https://v/lista")
+        self.assertTrue(wait_until(lambda: len(window._queue.items()) == 2))
+        good, bad = window._queue.items()
+        window._start_all()
+        self.assertTrue(wait_until(lambda: window._card_mode == "partial"))
+        self.assertEqual(window.pause_title.text(), tr("partial.title", done=1, total=2))
+        self.assertEqual(window.pause_primary.text(), tr("partial.retry", count=1))
+        window.pause_primary.click()  # ponavlja samo neuspjelu stavku, gotova se ne preuzima ponovo
+        self.assertTrue(wait_until(lambda: calls.count("https://v/2") == 2 and bad.status == ItemStatus.FAILED))
+        self.assertEqual(calls.count("https://v/1"), 1)
+        self.assertEqual(good.status, ItemStatus.DONE)
 
     def test_filter_tabs_count_and_hide_other_rows(self):
         window = self.make_window(lambda *args, **kwargs: DownloadResult(ItemStatus.FAILED, message="x"))
@@ -706,6 +728,47 @@ class MainWindowTest(unittest.TestCase):
         window.add_links_from_text("https://v/lista2")
         self.assertTrue(wait_until(lambda: len(window._queue.items()) == 4))
         self.assertIsNone(window._queue.items()[2].number)
+
+    def test_cancelled_speech_subtitle_is_made_on_retry(self):
+        from videodl.i18n import MESSAGE_SPEECH
+
+        window = self.make_window(self.quick_download)
+        window._subtitles = window._subtitles_speech = True
+        item = window._queue.add("https://v/titl", "Titl", "best", self.tmp.name)
+        with mock.patch("videodl.speech.model_ready", return_value=True):
+            self.assertNotIn("speech_pending", window._download_options(item))
+            window._on_download_finished(item.id, DownloadResult(ItemStatus.CANCELLED, speech_pending=True))
+            self.assertTrue(item.speech_pending)
+            self.assertTrue(window._download_options(item)["speech_pending"])
+            # Prekid prije titla ne briše oznaku; tek gotov pokušaj je skida.
+            window._on_download_finished(item.id, DownloadResult(ItemStatus.CANCELLED))
+            self.assertTrue(item.speech_pending)
+            path = os.path.join(self.tmp.name, "Titl.mp4")
+            window._on_download_finished(item.id, DownloadResult(ItemStatus.DONE, path, MESSAGE_SPEECH,
+                                                                 already_existed=True))
+        self.assertFalse(item.speech_pending)
+        self.assertEqual(item.message, MESSAGE_SPEECH)  # ne „Već preuzeto": titl je tek sada napravljen
+
+    def test_channel_folder_puts_single_video_in_channel_subfolder(self):
+        def probe(url, http_headers=None):
+            if "lista" in url:
+                return fake_probe(url)
+            return ProbeResult("Jedan", (Entry(url, "Jedan", None, 61, channel="Kanal X"),), False)
+
+        window = self.make_window(self.quick_download, probe_fn=probe)
+        self.assertFalse(window._channel_folder)  # isključeno dok se ne uključi u Postavkama
+        window.add_links_from_text("https://v/a")
+        self.assertTrue(wait_until(lambda: len(window._queue.items()) == 1))
+        self.assertIsNone(window._queue.items()[0].subfolder)
+        window._channel_folder = True
+        window.add_links_from_text("https://v/b")
+        self.assertTrue(wait_until(lambda: len(window._queue.items()) == 2))
+        item = window._queue.items()[1]
+        self.assertEqual((item.subfolder, item.channel_folder), ("Kanal X", True))
+        window.add_links_from_text("https://v/lista")  # plejlista ostaje u svom folderu
+        self.assertTrue(wait_until(lambda: len(window._queue.items()) == 4))
+        self.assertEqual({i.subfolder for i in window._queue.items()[2:]}, {"Moja lista"})
+        self.assertFalse(any(i.channel_folder for i in window._queue.items()[2:]))
 
     def test_text_without_link_in_clipboard_is_ignored(self):
         window = self.make_window(self.quick_download)

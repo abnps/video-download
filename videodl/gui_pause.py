@@ -33,7 +33,8 @@ class PauseMixin:
         self._pacer = pacing.Pacer()
         self._recap = recap.RecapState()
         self._recap_enabled = True
-        self._card_mode = ""  # "", "pause", "resume", "success"
+        self._card_mode = ""  # "", "pause", "resume", "success", "partial"
+        self._partial_retry: list[int] = []  # neuspjele stavke grupe za dugme „Ponovi neuspjele"
         self._card_pause: pacing.Pause | None = None
         self._card_patient = True  # pauza odbrojana do kraja (dostignuće „Strpljivi")
         self._tip_index = 0
@@ -135,6 +136,10 @@ class PauseMixin:
         elif mode == "resume":
             self._hide_card()
             self._start_all()
+        elif mode == "partial":
+            retry, self._partial_retry = self._partial_retry, []
+            self._hide_card()
+            self._retry_items(retry)
         else:
             self._hide_card()
 
@@ -363,6 +368,18 @@ class PauseMixin:
                         tr("success.text"), support_line=self._support_line("success"),
                         primary=tr("card.close"))
 
+    def _note_batch_partial(self, items: list) -> None:
+        """Grupa (npr. plejlista) s neuspjelim stavkama: „Sačuvano 18 od 20" i dugme koje ponavlja samo njih
+        (prijedlog iz pregleda 3.12.2026). Jedna stavka ima svoj crveni red, pa za nju nema kartice."""
+        present = [item for item in items if item is not None]
+        failed = [item.id for item in present if item.status == ItemStatus.FAILED]
+        if not failed or len(present) < 2 or self._card_mode == "pause":
+            return
+        done = sum(item.status == ItemStatus.DONE for item in present)
+        self._partial_retry = failed
+        self._show_card("partial", tr("partial.title", done=done, total=len(present)), tr("partial.text"),
+                        primary=tr("partial.retry", count=len(failed)), secondary=tr("card.close"))
+
     def _note_batch_success(self, done: list, items: list) -> None:
         if len(done) >= SUCCESS_MIN and len(done) == len(items):
             self._show_success(len(done), len(items), sum(self._sizes.get(item.id, 0) for item in done))
@@ -370,7 +387,7 @@ class PauseMixin:
     # ---------- mjesečni pregled ----------
 
     def _record_recap(self, item) -> None:
-        self._recap.record(item.url, self._sizes.get(item.id, 0), item.duration)
+        self._recap.record(item.url, self._sizes.get(item.id, 0), item.played_duration)
 
     def _maybe_show_recap(self, today: date | None = None) -> None:
         if not self._recap_enabled:

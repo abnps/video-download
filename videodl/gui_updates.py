@@ -96,6 +96,11 @@ class UpdatesMixin:
             QMessageBox.information(self, tr("update.available_title"), tr("update.dev_only", new=release.version))
             return
         if not updater.can_self_install(release):
+            if runtime.portable_dir() is not None:
+                # Prenosiva verzija: novi .zip u browseru; raspakuje se preko starog foldera (Podaci ostaju).
+                QDesktopServices.openUrl(QUrl(updater.PORTABLE_URL))
+                QMessageBox.information(self, tr("update.available_title"), tr("update.portable", new=release.version))
+                return
             # Mac bez potpisanog .dmg-a ili bez prava zamjene: .dmg se preuzima u browseru i prevuče u Applications.
             QDesktopServices.openUrl(QUrl(release.installer_url))
             QMessageBox.information(self, tr("update.available_title"), tr("update.open_download", new=release.version))

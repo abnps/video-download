@@ -33,7 +33,9 @@ from .i18n import LANGUAGES, MESSAGE_BURN_FAILED, MESSAGE_EXISTS, decimal, MESSA
 from .icons import icon
 from .jobs import DownloadQueue, ItemStatus, QueueItem
 from .native_host import call_app, data_dir, find_running_app
-from .native_messaging import TemporaryLocationError, install_native_host, uninstall_native_host
+from .native_messaging import (
+    TemporaryLocationError, install_native_host, portable_may_register, uninstall_native_host,
+)
 from .runtime import bundled_tool, extension_dir, find_tool, mark_running
 from .presets import (
     DEFAULT_NAME_TEMPLATE, DEFAULT_PRESET_KEY, NAME_TEMPLATES, PRESETS, format_section, get_preset, parse_section, safe_folder_name,
@@ -42,7 +44,9 @@ from .presets import (
 from .probe import ProbeResult, probe
 from . import achievements, convert, diagnostics, release_signing, runtime, scheduler, store, support, theme, winshell
 from . import speech, updater, ytdlp_update
-from .widgets import FILTERS, DropZone, FilterBar, QueueRow, display_message, filter_matches, format_size, set_state
+from .widgets import (
+    FILTERS, DropZone, FilterBar, QueueRow, display_message, filter_matches, format_size, search_matches, set_state,
+)
 from .now_panel import COMPACT_BELOW, BloomBackground, NowPanel, PageStack
 from .desktop import play_file, reveal
 from .dialogs import (  # noqa: F401 - i dalje dostupno kao videodl.gui.*
@@ -174,6 +178,7 @@ class MainWindow(PauseMixin, SupportMixin, ClipboardMixin, UpdatesMixin, QMainWi
         self._speech_reviews: list[tuple[int, str]] = []  # (stavka, titl iz govora) čekaju pregled prije upisa
         self._speech_reviewing = False
         self._number_playlist = False
+        self._channel_folder = False  # jedan video u podfolder s imenom kanala (Postavke)
         self._split_chapters = False
         self._cookie_browser = ""  # „", firefox, edge, chrome, brave (Postavke → Prijava na sajtove)
         self._cookie_txt = ""  # putanja do korisnikovog cookies.txt (samo putanja, nikad sadržaj)
@@ -505,6 +510,7 @@ class MainWindow(PauseMixin, SupportMixin, ClipboardMixin, UpdatesMixin, QMainWi
 
         self.filter_bar = FilterBar()
         self.filter_bar.changed.connect(lambda _key: self._update_controls())
+        self.filter_bar.search_changed.connect(lambda _text: self._update_controls())
         self.filter_bar.hide()
         layout.addWidget(self.filter_bar)
 
@@ -520,6 +526,13 @@ class MainWindow(PauseMixin, SupportMixin, ClipboardMixin, UpdatesMixin, QMainWi
         self.rows_layout = QVBoxLayout(rows)
         self.rows_layout.setContentsMargins(0, 0, 0, 0)
         self.rows_layout.setSpacing(0)
+        # Pretraga bez pogotka: kratka poruka umjesto prazne liste.
+        self.no_match = QLabel()
+        self.no_match.setObjectName("queueHint")
+        self.no_match.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.no_match.setWordWrap(True)
+        self.no_match.hide()
+        self.rows_layout.addWidget(self.no_match)
         self.rows_layout.addStretch(1)
         self.scroll.setWidget(rows)
         self.scroll.setMinimumHeight(96)  # bar jedan red liste ostaje vidljiv
@@ -592,6 +605,7 @@ class MainWindow(PauseMixin, SupportMixin, ClipboardMixin, UpdatesMixin, QMainWi
         self._subtitles_burn = self._settings.value("subtitles_burn", False, type=bool)
         self._subtitles_speech = self._settings.value("subtitles_speech", False, type=bool)
         self._number_playlist = self._settings.value("number_playlist", False, type=bool)
+        self._channel_folder = self._settings.value("channel_folder", False, type=bool)
         self._split_chapters = self._settings.value("split_chapters", False, type=bool)
         browser = self._settings.value("cookie_browser", "", type=str)
         self._cookie_browser = browser if browser in COOKIE_BROWSERS else ""
@@ -632,6 +646,7 @@ class MainWindow(PauseMixin, SupportMixin, ClipboardMixin, UpdatesMixin, QMainWi
         self._settings.setValue("subtitles_burn", self._subtitles_burn)
         self._settings.setValue("subtitles_speech", self._subtitles_speech)
         self._settings.setValue("number_playlist", self._number_playlist)
+        self._settings.setValue("channel_folder", self._channel_folder)
         self._settings.setValue("split_chapters", self._split_chapters)
         self._settings.setValue("cookie_browser", self._cookie_browser)
         self._settings.setValue("cookie_txt", self._cookie_txt)
@@ -656,9 +671,10 @@ class MainWindow(PauseMixin, SupportMixin, ClipboardMixin, UpdatesMixin, QMainWi
                                    http_headers=row.get("http_headers") or {},
                                    filename_title=row.get("filename_title"), thumbnail=row.get("thumbnail"),
                                    duration=row.get("duration"), adult=bool(row.get("adult")),
-                                   video_id=row.get("video_id"))
+                                   video_id=row.get("video_id"), size_estimates=row.get("size_estimates"))
             item.custom_format = bool(row.get("custom_format"))
             item.number = row.get("number")
+            item.channel_folder = bool(row.get("channel_folder"))
             section = row.get("section")
             if isinstance(section, (list, tuple)) and len(section) == 2:
                 item.section = (float(section[0]), float(section[1]))
@@ -697,6 +713,8 @@ class MainWindow(PauseMixin, SupportMixin, ClipboardMixin, UpdatesMixin, QMainWi
                 options["burn_subtitles"] = True
             if self._subtitles_speech and speech.model_ready():
                 options["speech_subtitles"] = True  # samo kad video nema titl (download.py)
+                if item.speech_pending:
+                    options["speech_pending"] = True  # prošli pokušaj je prekinut usred titla iz govora
         if self._thumbnail_cover:
             options["thumbnail"] = True
         if self._chapters:
@@ -942,12 +960,16 @@ class MainWindow(PauseMixin, SupportMixin, ClipboardMixin, UpdatesMixin, QMainWi
         added = []
         numbered = result.is_playlist and self._number_playlist
         for index, entry in enumerate(result.entries, 1):
-            item = self._queue.add(entry.url, entry.title, preset_key, output_dir, subfolder,
+            # Folder po kanalu (Postavke): jedan video ide u podfolder kanala; plejlista već ima svoj folder.
+            by_channel = subfolder is None and self._channel_folder and bool(entry.channel)
+            item = self._queue.add(entry.url, entry.title, preset_key, output_dir,
+                                   entry.channel if by_channel else subfolder,
                                    thumbnail=entry.thumbnail, duration=entry.duration, adult=entry.adult,
-                                   video_id=entry.video_id, **access)
+                                   video_id=entry.video_id, size_estimates=dict(entry.sizes), **access)
             if numbered:
                 item.number = playlist_number(index, len(result.entries))
             item.custom_format = bool(preset)  # format tražen iz dodatka ostaje na toj stavci
+            item.channel_folder = by_channel
             item.from_browser = auto_start  # auto_start dolazi samo iz dodatka za browser
             self._append_row(item)
             added.append(item)
@@ -1078,9 +1100,13 @@ class MainWindow(PauseMixin, SupportMixin, ClipboardMixin, UpdatesMixin, QMainWi
             return
         if item is not None:
             item.adult_ok = False  # preuzimanje je gotovo: sljedeće (npr. „Pokušaj ponovo") opet traži potvrdu 18+
+            was_pending = item.speech_pending
+            # Titl iz govora prekinut usred rada ostaje „na čekanju" dok neki pokušaj ne završi.
+            item.speech_pending = result.speech_pending or (was_pending and result.status != ItemStatus.DONE)
             item.status = result.status
             item.filepath = result.filepath
-            item.message = MESSAGE_EXISTS if result.already_existed else result.message
+            # Video je postojao, ali je titl iz govora tek sada napravljen: poruka o titlu, ne „Već preuzeto".
+            item.message = MESSAGE_EXISTS if result.already_existed and not was_pending else result.message
             if result.status == ItemStatus.FAILED:
                 self._note_error(result.message or "")
             if result.filepath and os.path.isfile(result.filepath):
@@ -1161,7 +1187,7 @@ class MainWindow(PauseMixin, SupportMixin, ClipboardMixin, UpdatesMixin, QMainWi
         stopped = self._batch_stopped
         playlists = {}  # podfolder liste -> [uspjelo, ukupno]; stavke iste liste dijele podfolder s njenim imenom
         for item in items:
-            if item is not None and item.subfolder:
+            if item is not None and item.subfolder and not item.channel_folder:
                 counts = playlists.setdefault(item.subfolder, [0, 0])
                 counts[0] += item.status == ItemStatus.DONE
                 counts[1] += 1
@@ -1169,6 +1195,7 @@ class MainWindow(PauseMixin, SupportMixin, ClipboardMixin, UpdatesMixin, QMainWi
             for ok, total in playlists.values():
                 self._achievements.record_playlist(ok, total)
             self._note_batch_success(done, items)  # „Gotovo: 50/50 videa" (gui_pause.py)
+            self._note_batch_partial(items)  # „Sačuvano 18 od 20" i „Ponovi neuspjele (2)" (gui_pause.py)
         self._batch.clear()
         self._taskbar.clear()
         if stopped or not self._notify_done or not (done or failed):
@@ -1442,11 +1469,16 @@ class MainWindow(PauseMixin, SupportMixin, ClipboardMixin, UpdatesMixin, QMainWi
 
     @Slot()
     def _retry_failed(self) -> None:
+        self._retry_items([item.id for item in self._queue.items()])
+
+    def _retry_items(self, item_ids) -> None:
+        """Ponovo u red samo navedene stavke koje nisu uspjele ili su zaustavljene (ostale se ne diraju)."""
         retried = []
-        for item in self._queue.items():
-            if self._queue.retry(item.id):
+        for item_id in item_ids:
+            item = self._queue.get(item_id)
+            if item is not None and self._queue.retry(item_id):
                 self._refresh_row(item)
-                self._manual.append(item.id)
+                self._manual.append(item_id)
                 retried.append(item)
         self._confirm_adult(retried)
         self._start_next()
@@ -1578,14 +1610,22 @@ class MainWindow(PauseMixin, SupportMixin, ClipboardMixin, UpdatesMixin, QMainWi
         busy = bool(self._download_jobs) or self._running or bool(self._probe_jobs) or bool(self._convert_jobs)
 
         self.stack.setCurrentIndex(1 if items else 0)
-        # Kartice za filter: broj po stanju, a redovi van izabrane kartice se sakriju.
-        counts = {key: sum(filter_matches(key, item.status) for item in items) for key in FILTERS}
+        # Kartice za filter: broj po stanju (samo stavke koje odgovaraju pretrazi), a ostali redovi se sakriju.
+        query = self.filter_bar.search_text
+        found = [item for item in items if search_matches(item, query)]
+        counts = {key: sum(filter_matches(key, item.status) for item in found) for key in FILTERS}
         self.filter_bar.set_counts(counts)
         self.filter_bar.setVisible(bool(items))
+        shown = 0
         for item in items:
             row = self._rows.get(item.id)
             if row is not None:
-                row.setVisible(filter_matches(self.filter_bar.current, item.status))
+                visible = item in found and filter_matches(self.filter_bar.current, item.status)
+                row.setVisible(visible)
+                shown += visible
+        searching = bool(query.strip()) and shown == 0
+        self.no_match.setText(tr("filter.no_match", text=query.strip()) if searching else "")
+        self.no_match.setVisible(searching)
         if busy:
             self.download_button.setText(tr("toolbar.stop"))
             self.download_button.setIcon(icon("stop"))
@@ -1851,7 +1891,10 @@ def main() -> int:
     except OSError as exc:
         problems.append(tr("startup.bridge", error=exc))
     try:
-        install_native_host()
+        # Prenosiva verzija ne preuzima vezu s browserom od instaliranog Video Downloada.
+        portable = runtime.portable_dir()
+        if portable is None or portable_may_register(portable):
+            install_native_host()
     except TemporaryLocationError:
         # Mac: pokrenut iz .dmg-a ili iz Downloads — veza s pretraživačem bi nestala kad se program zatvori.
         problems.append(tr("mac.move_to_applications"))

@@ -77,6 +77,29 @@ def default_install_dir(platform: str = sys.platform) -> Path:
     return user_data_base(platform) / "VideoDownload" / "native-host"
 
 
+def registered_host(install_dir: Path | None = None, platform: str = sys.platform) -> Path | None:
+    """Program koji je trenutno upisan kao host za browser (iz našeg manifesta), ili None."""
+    manifest = Path(install_dir or default_install_dir(platform)) / f"{native_host.HOST_NAME}.json"
+    try:
+        path = json.loads(manifest.read_text(encoding="utf-8")).get("path")
+    except (OSError, ValueError, AttributeError):
+        return None
+    return Path(path) if isinstance(path, str) and path else None
+
+
+def portable_may_register(portable: Path, install_dir: Path | None = None, platform: str = sys.platform) -> bool:
+    """Prenosiva verzija se upisuje kao host samo kad na računaru nema drugog ispravnog (proba 26.11.2026: probni
+    .zip je preuzeo vezu od instalirane Store verzije). Smije kad veze nema, kad je zastarjela (program obrisan,
+    USB izvađen) ili kad već pokazuje na ovaj isti prenosivi folder."""
+    current = registered_host(install_dir, platform)
+    if current is None or not current.exists():
+        return True
+    try:
+        return current.resolve().is_relative_to(Path(portable).resolve())
+    except OSError:
+        return False
+
+
 def install_native_host(install_dir: Path | None = None, python_exe: str | None = None,
                         launch_command: list[str] | None = None, set_registry=None,
                         frozen_app_dir: Path | None = None, platform: str = sys.platform,

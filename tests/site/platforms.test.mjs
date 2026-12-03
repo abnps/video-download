@@ -5,7 +5,7 @@ import vm from "node:vm";
 
 const source = await readFile(new URL("../../site/assets/site.js", import.meta.url), "utf8");
 
-function page(userAgent = "Windows", hash = "") {
+function page(userAgent = "Windows", hash = "", touch = 0) {
   const node = (dataset = {}, attributes = {}) => ({
     dataset, attributes, hidden: false, handlers: {}, textContent: "Download", href: "",
     classList: { add() {}, remove() {}, toggle() {} },
@@ -23,21 +23,29 @@ function page(userAgent = "Windows", hash = "") {
   const tabs = names.map((name) => node({}, { href: `#panel-${name}`, "aria-controls": `panel-${name}` }));
   const panels = Object.fromEntries(names.map((name) => [`panel-${name}`, node()]));
   const choice = node(), short = node(), help = node(), events = {};
+  const send = node(), shared = [];
+  const phone = Object.assign(node(), { hidden: true }), demo = [node(), node(), node()];
+  const how = [node({ how: "desktop" }), node({ how: "android" })];
+  how[1].hidden = true;
+  const iosNote = Object.assign(node(), { hidden: true, querySelector: (selector) => selector === "[data-send-link]" ? send : null });
   const store = node({ platformDownload: "win" });
   const singles = { header: node(), ".tabs": node(), ".platform-choice": choice,
-    "[data-download-short]": short, "[data-install-help]": help };
+    "[data-download-short]": short, "[data-install-help]": help, "[data-ios-note]": iosNote };
   const groups = { ".tabs a": tabs, "[data-platform]": choices, "a[data-platform-download]": links,
-    "[data-platform-download]": [...links, store], "[data-platform-requirements]": requirements };
-  const location = { hash };
+    "[data-platform-download]": [...links, store], "[data-platform-requirements]": requirements,
+    "[data-android-stage]": [phone], ".stage .app, .stage .anim-toggle, .stage .stage-note": demo, "[data-how]": how };
+  const location = { hash, href: `https://example.org/sajt/${hash}` };
   vm.runInNewContext(source, {
     document: { documentElement: node(), addEventListener() {},
       querySelector: (selector) => singles[selector] || null,
       querySelectorAll: (selector) => groups[selector] || [], getElementById: (id) => panels[id] },
-    window: {}, navigator: { userAgent, platform: userAgent }, location, scrollY: 0,
+    window: {}, location, scrollY: 0,
+    navigator: { userAgent, platform: userAgent, maxTouchPoints: touch, share: async (data) => { shared.push(data); } },
     matchMedia: () => ({ matches: true }),
     addEventListener: (event, callback) => { events[event] = callback; }, setTimeout() {}, clearTimeout() {},
   });
-  return { choices, links, store, requirements, tabs, panels, choice, short, help, location, events };
+  return { choices, links, store, requirements, tabs, panels, choice, short, help, location, events, iosNote, send, shared,
+    phone, demo, how };
 }
 
 function selected(p, name) {
@@ -57,6 +65,29 @@ test("glavno i malo dugme nude paket za posjetiočev sistem", () => {
   for (const [ua, name] of [["Windows", "win"], ["MacIntel", "mac"], ["Linux Android", "android"], ["Linux x86_64", "linux"]]) {
     selected(page(ua), name);
   }
+});
+
+test("iPhone i iPad dobiju poruku i „Pošalji link\", a Mac i Windows ne", async () => {
+  for (const [ua, touch] of [["iPhone", 5], ["MacIntel", 5]]) {  // iPadOS se predstavlja kao Mac s dodirom
+    const p = page(ua, "", touch);
+    assert.equal(p.iosNote.hidden, false);
+    assert.notEqual(p.choices.find((a) => a.attributes["aria-pressed"] === "true").dataset.platform, "mac");
+    await p.send.handlers.click();
+    assert.equal(p.shared[0].url, "https://example.org/sajt/");
+  }
+  for (const ua of ["MacIntel", "Windows", "Linux Android"]) assert.equal(page(ua).iosNote.hidden, true);
+  selected(page("MacIntel"), "mac");
+});
+
+test("Android pokaže telefon i korake za telefon, a ostale platforme demo za računar", () => {
+  const p = page("Linux Android");
+  assert.equal(p.phone.hidden, false);
+  assert.ok(p.demo.every((d) => d.hidden));
+  assert.deepEqual(p.how.map((h) => h.hidden), [true, false]);
+  p.choices[0].handlers.click();  // ručno Windows: nazad na demo za računar
+  assert.equal(p.phone.hidden, true);
+  assert.ok(p.demo.every((d) => !d.hidden));
+  assert.deepEqual(p.how.map((h) => h.hidden), [false, true]);
 });
 
 test("ručni izbor platforme usklađuje paket i upute bez skrola", () => {

@@ -88,7 +88,9 @@ def required_assets(version: str, android_name: str) -> list[str]:
     mac = f"VideoDownload-macOS-arm64-{version}.dmg"
     linux = f"VideoDownload-linux-x86_64-{version}.AppImage"
     apk = f"VideoDownload-android-{android_name}.apk"
+    portable = f"VideoDownload-Windows-portable-{version}.zip"
     return [windows, windows + ".sha256", "VideoDownload-Setup.exe", "release.json", "release.json.sig",
+            portable, portable + ".sha256", "VideoDownload-Windows-portable.zip",
             mac, mac + ".sha256", "VideoDownload-macOS-arm64.dmg",
             release_signing.MAC_MANIFEST_NAME, release_signing.MAC_SIGNATURE_NAME,
             linux, linux + ".sha256", "VideoDownload-linux-x86_64.AppImage",
@@ -109,9 +111,17 @@ def check_checksum(path: Path) -> str:
     return digest
 
 
+def tools_folder(project: Path = PROJECT) -> Path:
+    """Folder „Alati" (Android SDK, JDK) pored projekta ili iznad njega; radi i iz worktreeja."""
+    for parent in project.parents:
+        if (parent / "Alati").is_dir():
+            return parent / "Alati"
+    return project.parent / "Alati"
+
+
 def android_tools() -> tuple[Path, Path]:
     sdk = os.environ.get("ANDROID_HOME") or os.environ.get("ANDROID_SDK_ROOT")
-    folder = (Path(sdk) if sdk else PROJECT.parent / "Alati/android-sdk") / "build-tools"
+    folder = (Path(sdk) if sdk else tools_folder() / "android-sdk") / "build-tools"
     suffix = ".bat" if os.name == "nt" else ""
     aapt_suffix = ".exe" if os.name == "nt" else ""
     for version in sorted(folder.glob("*"), reverse=True):
@@ -124,7 +134,7 @@ def android_tools() -> tuple[Path, Path]:
 def check_android_apk(apk: Path, code: int, name: str, tool_paths=None) -> None:
     signer, aapt = tool_paths or android_tools()
     env = dict(os.environ)
-    jdk = PROJECT.parent / "Alati/jdk-21"
+    jdk = tools_folder() / "jdk-21"
     if not env.get("JAVA_HOME") and jdk.is_dir():
         env["JAVA_HOME"] = str(jdk)
     signature = run(str(signer), "verify", "--print-certs", str(apk), env=env)
@@ -161,7 +171,9 @@ def validate_assets(folder: Path, version: str, code: int, name: str) -> dict:
             raise ReleaseError(f"{label} manifest pripada drugom programu.")
         release_signing.check_installer(signed, version, package)
     apk = folder / f"VideoDownload-android-{name}.apk"
-    for versioned, stable in ((windows, "VideoDownload-Setup.exe"), (mac, "VideoDownload-macOS-arm64.dmg"),
+    portable = folder / f"VideoDownload-Windows-portable-{version}.zip"
+    for versioned, stable in ((windows, "VideoDownload-Setup.exe"), (portable, "VideoDownload-Windows-portable.zip"),
+                              (mac, "VideoDownload-macOS-arm64.dmg"),
                               (linux, "VideoDownload-linux-x86_64.AppImage"), (apk, "VideoDownload-android.apk")):
         digest = check_checksum(versioned)
         if sha256(folder / stable) != digest:
@@ -182,16 +194,27 @@ def check_android_upgrade(current: dict, previous: dict) -> None:
         raise ReleaseError("Izmijenjen APK mora dobiti veći Android versionCode prije objave.")
 
 
+class PublishedWithErrors(Exception):
+    """Izdanje JE javno, ali pomoćni korak poslije objave nije uspio (Codexov pregled 3.12.2026)."""
+
+
 def publish_latest(tag: str) -> None:
     """Objavi nacrt kao latest; javno je samo posljednje izdanje (Ahmedova odluka 23.9.2026),
     pa se prethodno vraća u nacrt (ne briše se)."""
     old = run("gh", "release", "view", "--repo", REPO, "--json", "tagName", "--jq", ".tagName").strip()
     run("gh", "release", "edit", tag, "--repo", REPO, "--draft=false", "--latest")
     print(f"Objavljeno: {tag}")
-    if old and old != tag:
-        run("gh", "release", "edit", old, "--repo", REPO, "--draft=true")
-        print(f"Prethodno izdanje {old} je vraćeno u nacrt.")
-    copy_to_installers_repo(tag)
+    step = f"vraćanje {old} u nacrt"
+    try:
+        if old and old != tag:
+            run("gh", "release", "edit", old, "--repo", REPO, "--draft=true")
+            print(f"Prethodno izdanje {old} je vraćeno u nacrt.")
+        step = "kopija instalera za winget"
+        copy_to_installers_repo(tag)
+    except (subprocess.CalledProcessError, OSError) as exc:
+        hint = (f" Ponovi samo taj korak: python tools/publish_release.py --tag {tag} --installers-only"
+                if step.startswith("kopija") else "")
+        raise PublishedWithErrors(f"{tag} JE objavljen, ali korak „{step}\" nije uspio: {exc}.{hint}") from exc
 
 
 def copy_to_installers_repo(tag: str) -> None:
@@ -263,7 +286,8 @@ def validate_draft(tag: str, *, publish: bool = False) -> None:
     after = draft(tag)
     if before["id"] != after["id"] or snapshot(before) != snapshot(after):
         raise ReleaseError("Nacrt se promijenio tokom provjere. Ponovi provjeru.")
-    print(f"{tag}: Windows i Mac potpis i SHA-256, Android potpis, verzije i sva tri stalna linka su ispravni.")
+    print(f"{tag}: potpisi i SHA-256 za Windows, Mac i Linux, Android potpis, verzije i svi stalni linkovi "
+          "(uključujući prenosivu verziju) su ispravni.")
     if publish:
         publish_latest(tag)
     else:
@@ -283,6 +307,9 @@ def main() -> int:
             copy_to_installers_repo(args.tag)
             return 0
         validate_draft(args.tag, publish=args.publish)
+    except PublishedWithErrors as exc:
+        print(f"Pažnja: {exc}", file=sys.stderr)
+        return 1
     except (ReleaseError, release_signing.SignatureError, OSError, ValueError, subprocess.CalledProcessError) as exc:
         print(f"Izdanje nije objavljeno: {exc}", file=sys.stderr)
         return 1

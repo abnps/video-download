@@ -69,7 +69,7 @@ class SupportMixin:
         self._achievements.record(achievements.Download(
             url=item.url, audio=preset.is_audio, car=item.preset_key in ("car", "mp3car"),
             clip=item.section is not None, height=result.height, size=self._sizes.get(item.id, 0),
-            from_browser=item.from_browser, subtitles=self._subtitles, duration=item.duration,
+            from_browser=item.from_browser, subtitles=result.subtitles, duration=item.played_duration,
             retried=item.auto_retries > 0, running_together=len(self._download_jobs) + 1))
 
     @Slot()

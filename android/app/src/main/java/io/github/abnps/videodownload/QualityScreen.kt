@@ -108,7 +108,8 @@ fun QualityScreen(info: VideoInfo, defaultHeight: Int, onBack: () -> Unit, onDow
             if (asAudio) 0 else chosen.height, if (silent) "$label · $mutedLabel" else label, adult = info.adult,
             // Isječak ide bez titlova: titl je za cijeli video, pa se uz izrezani dio ne bi poklapao.
             subtitles = subtitles && !asAudio && range == null, clipStart = range?.first ?: -1,
-            clipEnd = range?.second ?: -1, mute = silent, burnSubtitles = Settings.burnSubtitles(context))
+            clipEnd = range?.second ?: -1, mute = silent, burnSubtitles = Settings.burnSubtitles(context),
+            location = location.name)
         if (info.adult) askAdult = job else onDownload(job)
     }
     Column(Modifier.fillMaxSize()) {
@@ -152,7 +153,10 @@ fun QualityScreen(info: VideoInfo, defaultHeight: Int, onBack: () -> Unit, onDow
                     val title = if (option.label > 0) "${option.label}p" else stringResource(R.string.best_quality)
                     OptionRow(option == chosen, title, sizePills("MP4", option.size)) { chosenHeight = option.height }
                 }
-                CheckRow(subtitles, stringResource(R.string.subtitles_option), stringResource(R.string.subtitles_note)) {
+                // Isječak ide bez titla (titl prati cijeli video), pa se kvačica uz isječak ne može uključiti.
+                if (clip) CheckRow(false, stringResource(R.string.subtitles_option),
+                    stringResource(R.string.subtitles_clip_note), enabled = false) {}
+                else CheckRow(subtitles, stringResource(R.string.subtitles_option), stringResource(R.string.subtitles_note)) {
                     subtitles = it
                 }
                 CheckRow(mute, stringResource(R.string.mute_option), stringResource(R.string.mute_note)) { mute = it }
@@ -174,6 +178,12 @@ fun QualityScreen(info: VideoInfo, defaultHeight: Int, onBack: () -> Unit, onDow
                         Text(stringResource(R.string.save_to))
                         Text(locationName(location), style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        // Izuzetak se kaže unaprijed: uz titl i video ide u Preuzimanja (saveLocation).
+                        if (!audio && subtitles && !clip && location == SaveLocation.GALLERY) {
+                            Text(stringResource(R.string.location_subtitles_note,
+                                locationName(SaveLocation.DOWNLOADS)), style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.primary)
+                        }
                     }
                     AppIcon(R.drawable.ic_chevron)
                 }
@@ -246,11 +256,13 @@ fun LocationDialog(current: SaveLocation, onDismiss: () -> Unit, onPick: (SaveLo
 
 /** Red s kvačicom i kratkim objašnjenjem (titlovi, isječak). */
 @Composable
-internal fun CheckRow(checked: Boolean, title: String, note: String, onChange: (Boolean) -> Unit) {
-    Row(Modifier.fillMaxWidth().clickable { onChange(!checked) }, verticalAlignment = Alignment.CenterVertically) {
-        Checkbox(checked = checked, onCheckedChange = onChange)
+internal fun CheckRow(checked: Boolean, title: String, note: String, enabled: Boolean = true,
+                      onChange: (Boolean) -> Unit) {
+    Row(Modifier.fillMaxWidth().clickable(enabled = enabled) { onChange(!checked) },
+        verticalAlignment = Alignment.CenterVertically) {
+        Checkbox(checked = checked, onCheckedChange = onChange, enabled = enabled)
         Column(Modifier.weight(1f)) {
-            Text(title)
+            Text(title, color = if (enabled) Color.Unspecified else MaterialTheme.colorScheme.onSurfaceVariant)
             Text(note, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }

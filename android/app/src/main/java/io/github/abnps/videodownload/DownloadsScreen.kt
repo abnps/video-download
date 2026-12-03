@@ -53,6 +53,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -70,6 +71,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import java.text.Normalizer
 import java.util.Calendar
 
 // Preuzimanja: aktivna (trake kao na računaru) i završena.
@@ -109,11 +111,28 @@ fun DownloadsScreen(active: List<ActiveJob>, history: List<HistoryItem>, tab: In
             val filters = listOf(R.string.filter_all, R.string.tab_video, R.string.tab_audio, R.string.failed_label)
             val filterHints = listOf(R.string.hint_filter_all, R.string.hint_filter_video, R.string.hint_filter_audio,
                 R.string.hint_filter_failed)
+            // Pretraga (kao na računaru): sve riječi u naslovu ili linku, bez obzira na velika slova i kvačice.
+            var query by rememberSaveable { mutableStateOf("") }
             val shown = when (filter) {
                 1 -> history.filter { !it.failed && !it.isAudio }
                 2 -> history.filter { !it.failed && it.isAudio }
                 3 -> history.filter { it.failed }
                 else -> history
+            }.filter { searchMatches(it, query) }
+            if (history.isNotEmpty()) Hint(stringResource(R.string.hint_search_list)) {
+                OutlinedTextField(
+                    value = query, onValueChange = { query = it.take(200) }, singleLine = true,
+                    modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 8.dp),
+                    placeholder = { Text(stringResource(R.string.search_list)) },
+                    leadingIcon = { AppIcon(R.drawable.ic_search) }, shape = RoundedCornerShape(12.dp),
+                    trailingIcon = if (query.isEmpty()) null else {
+                        {
+                            IconButton(onClick = { query = "" }) {
+                                Icon(painterResource(R.drawable.ic_close), stringResource(R.string.search_clear))
+                            }
+                        }
+                    },
+                )
             }
             if (history.isNotEmpty()) Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())
                 .padding(start = 16.dp, end = 16.dp, top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -123,6 +142,9 @@ fun DownloadsScreen(active: List<ActiveJob>, history: List<HistoryItem>, tab: In
                             shape = RoundedCornerShape(50))
                     }
                 }
+            }
+            if (history.isNotEmpty() && shown.isEmpty() && query.isNotBlank()) {
+                Empty(stringResource(R.string.search_no_match, query.trim()))
             }
             val today = startOfToday()
             LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -187,7 +209,7 @@ internal fun ActiveCard(active: ActiveJob, onCancel: (Long) -> Unit, onRetry: (J
                     Phase.BURNING -> R.string.status_burning
                     Phase.SAVING -> R.string.status_saving
                     Phase.DONE -> R.string.phase_done
-                    Phase.INTERRUPTED -> R.string.phase_interrupted
+                    Phase.INTERRUPTED -> if (active.timeLimit) R.string.phase_time_limit else R.string.phase_interrupted
                     Phase.NEEDS_ADULT -> R.string.phase_needs_adult
                     Phase.PAUSED -> R.string.phase_paused
                 }), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -224,6 +246,14 @@ internal fun DoneCard(item: HistoryItem, actions: ItemActions) {
                     Text(stringResource(R.string.done_label), color = Brand.Green, style = MaterialTheme.typography.bodySmall,
                         modifier = Modifier.padding(start = 4.dp))
                 }
+                // Stvarni folder (uz titl i video ide u Preuzimanja, ne u Galeriju).
+                runCatching { SaveLocation.valueOf(item.location) }.getOrNull()?.let { place ->
+                    Text(stringResource(R.string.saved_in, locationName(place)), style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                // Video je sačuvan, ali nešto uz njega nije (npr. titl): piše se, ne prešućuje.
+                if (item.error.isNotEmpty()) Text(item.error, color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodySmall)
                 PillRow(item.format.split(" • ") + formatSize(item.size.toDouble()), Modifier.padding(top = 4.dp))
                 Row(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Hint(stringResource(R.string.hint_open)) {
@@ -279,6 +309,20 @@ internal fun FailedCard(item: HistoryItem, actions: ItemActions) {
             }
         }
     }
+}
+
+/** Za pretragu: bez velikih slova i kvačica („Džamija" = „dzamija"); đ nema rastav u Unicodeu, pa ručno. */
+internal fun foldText(text: String): String =
+    Normalizer.normalize(text.lowercase().replace('đ', 'd'), Normalizer.Form.NFKD).replace(MARKS, "")
+
+private val MARKS = Regex("\\p{Mn}+")
+
+/** Sve riječi iz pretrage moraju biti u naslovu ili linku (isto pravilo kao na računaru). */
+internal fun searchMatches(item: HistoryItem, query: String): Boolean {
+    val words = foldText(query).split(' ', '\t', '\n').filter { it.isNotEmpty() }
+    if (words.isEmpty()) return true
+    val haystack = foldText("${item.title} ${item.url}")
+    return words.all { it in haystack }
 }
 
 internal fun startOfToday(): Long = Calendar.getInstance().apply {

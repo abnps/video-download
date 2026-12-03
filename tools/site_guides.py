@@ -414,7 +414,7 @@ def guide_body(lang: str, slug: str, *, issue_url: str, installer_url: str, win_
 {chr(10).join(f"<li>{fill(tip)}</li>" for tip in tips)}
 </ul>
 <div class="box guide-cta"><p>{hub[4]}</p><p><a class="btn" href="{html.escape(installer_url)}">{win_button}</a>
-<a class="btn ghost" href="index.html#install">Mac</a></p></div>
+<a class="btn ghost" href="index.html#panel-mac">Mac</a></p></div>
 <h2>{hub[6]}</h2>
 <ul class="guide-list">
 {others}

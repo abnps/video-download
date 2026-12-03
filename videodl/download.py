@@ -69,6 +69,9 @@ class DownloadResult:
     height: int | None = None  # stvarna visina preuzetog videa (oznaka „1080p" u redu); None za zvuk
     cookie_warning: bool = False  # kolačići iz Postavki se nisu mogli pročitati: preuzeto bez prijave
     speech_subtitle: str | None = None  # titl napravljen iz govora (speech.py), pored videa; još nije u slici
+    subtitles: bool = False  # uz fajl je stvarno stigao titl (sa sajta ili iz govora), za dostignuće „Titlovano"
+    # Prekinut titl iz govora: video je ostao, pa „Pokušaj ponovo" pravi titl iz njega (inače bi samo javio „gotovo").
+    speech_pending: bool = False
 
 
 class RateBudget:
@@ -247,13 +250,15 @@ def download(url: str, preset: Preset, output_dir: str, subfolder: str | None = 
              split_dir: str | None = None,
              burn_subtitles: bool = False,
              speech_subtitles: bool = False,
+             speech_pending: bool = False,
              _isolated: bool = False) -> DownloadResult:
     """`burn_subtitles` (uz `subtitles`): titl se upisuje u sliku (burn.py) umjesto da stoji pored videa.
     `speech_subtitles` (uz `subtitles`): kad video nema nijedan titl, napravi se iz govora (speech.py). Takav titl
-    se ne upisuje u sliku ovdje: program ga prvo pokaže korisniku na pregled (speech_dialogs.py)."""
+    se ne upisuje u sliku ovdje: program ga prvo pokaže korisniku na pregled (speech_dialogs.py).
+    `speech_pending`: prethodni pokušaj je prekinut usred titla iz govora, pa se titl pravi i za postojeći video."""
     more = {"precise_cut": precise_cut, "number": number, "cookie_browser": cookie_browser, "cookie_txt": cookie_txt,
             "split_chapters": split_chapters, "split_dir": split_dir, "burn_subtitles": burn_subtitles,
-            "speech_subtitles": speech_subtitles}
+            "speech_subtitles": speech_subtitles, "speech_pending": speech_pending}
     cancel_event = cancel_event or threading.Event()
     if cancel_event.is_set():
         return DownloadResult(ItemStatus.CANCELLED)
@@ -349,10 +354,11 @@ def download(url: str, preset: Preset, output_dir: str, subfolder: str | None = 
     message = MESSAGE_NO_SUBS if no_subtitles else ""
     speech_file = None
     # Samo upravo preuzet video: fajl koji je već postojao možda već ima titl (iz govora ili upisan u sliku).
-    if no_subtitles and speech_subtitles and not preset.is_audio and attempt.real_download:
+    # Izuzetak je video čiji je titl iz govora prekinut u prošlom pokušaju (Codexov pregled 3.12.2026).
+    if no_subtitles and speech_subtitles and not preset.is_audio and (attempt.real_download or speech_pending):
         speech_file = _speech_subtitle(filepath, (info or {}).get("language"), on_progress, cancel_event)
         if speech_file is None:
-            return DownloadResult(ItemStatus.CANCELLED)
+            return DownloadResult(ItemStatus.CANCELLED, speech_pending=True)
         message = MESSAGE_SPEECH if speech_file else MESSAGE_SPEECH_FAILED
     if subtitles and not no_subtitles and filepath:
         requested = (info or {}).get("requested_subtitles") or {}
@@ -370,7 +376,8 @@ def download(url: str, preset: Preset, output_dir: str, subfolder: str | None = 
     return DownloadResult(ItemStatus.DONE, filepath, message,
                           already_existed=not attempt.real_download,
                           height=height if isinstance(height, int) and height > 0 else None,
-                          speech_subtitle=speech_file or None)
+                          speech_subtitle=speech_file or None,
+                          subtitles=bool(speech_file) or (subtitles and not no_subtitles and not preset.is_audio))
 
 
 def _speech_subtitle(video: str, site_language, on_progress, cancel_event) -> str | None:
@@ -415,14 +422,28 @@ def _download_audio(url: str, preset: Preset, output_dir: str, subfolder: str | 
             return result
         final = target / Path(result.filepath).name
         if final.exists():
-            # Isti zvučni fajl već postoji pored videa: ostaje taj, novi se odbacuje.
-            return DownloadResult(ItemStatus.DONE, str(final), result.message, already_existed=True,
-                                  cookie_warning=result.cookie_warning)
+            if output_is_usable(str(final)):
+                # Isti zvučni fajl već postoji pored videa: ostaje taj, novi se odbacuje.
+                return DownloadResult(ItemStatus.DONE, str(final), result.message, already_existed=True,
+                                      cookie_warning=result.cookie_warning)
+            # Postojeći fajl istog imena je prazan ili oštećen (Codexov pregled 3.12.2026): ne dira se, a novi
+            # ispravan fajl dobija slobodno ime umjesto lažnog „Već preuzeto".
+            final = free_path(final)
         os.replace(result.filepath, final)
         return DownloadResult(ItemStatus.DONE, str(final), result.message, result.already_existed,
                               cookie_warning=result.cookie_warning)
     finally:
         shutil.rmtree(work, ignore_errors=True)
+
+
+def free_path(path: Path) -> Path:
+    """Prvo slobodno ime pored postojećeg fajla: „Naslov [id] (2).mp3", „Naslov [id] (3).mp3"…"""
+    number = 2
+    while True:
+        candidate = path.with_name(f"{path.stem} ({number}){path.suffix}")
+        if not candidate.exists():
+            return candidate
+        number += 1
 
 
 def _hide(folder: Path) -> None:

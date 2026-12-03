@@ -13,6 +13,8 @@ def run(argv: list[str] | None = None) -> int:
     from . import runtime
     from .native_host import is_browser_launch
 
+    runtime.enable_portable_mode()  # prenosiva verzija: podaci u „Podaci" pored programa, prije svega ostalog
+
     if runtime.is_frozen() and runtime.IS_LINUX:
         runtime.restore_system_env()
 

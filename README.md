@@ -1,7 +1,20 @@
 # Video Download
 
-Lična Windows desktop aplikacija (PySide6 + yt-dlp) za preuzimanje videa i zvuka:
-preko linka ili direktno iz browsera (Edge/Chrome). Samo za ličnu upotrebu.
+Besplatna aplikacija otvorenog koda (PySide6, yt-dlp, FFmpeg) za preuzimanje videa i zvuka (MP4, MP3)
+preko linka ili direktno iz browsera. Bez naloga, reklama i praćenja. Namijenjena za ličnu upotrebu.
+Zvanični sajt: https://abnps.github.io/video-download/
+
+| Platforma | Zahtjevi | Službena instalacija |
+|---|---|---|
+| Windows 10 i 11 | 64-bit | Instaler `VideoDownload-Setup-<verzija>.exe` ili prenosiva verzija bez instalacije `VideoDownload-Windows-portable-<verzija>.zip` |
+| Windows 11 | | [Microsoft Store](https://apps.microsoft.com/detail/9NT46S6L7KGN) (ažurira ga Store) |
+| macOS (beta) | macOS 13+, Apple M1 ili noviji | `VideoDownload-macOS-arm64-<verzija>.dmg` |
+| Linux (beta) | Ubuntu 22.04+ ili sličan, x86_64 | `VideoDownload-linux-x86_64-<verzija>.AppImage` |
+| Android (beta) | Android 10+, ARM64 | `VideoDownload-android-<verzija>.apk` |
+| Dodatak za browser | aplikacija na računaru | [Edge Add-ons](https://microsoftedge.microsoft.com/addons/detail/glikmhiifcloegaachgkhinigmnhnjpo), [Firefox Add-ons](https://addons.mozilla.org/firefox/addon/video-download-abnps/); Chrome: učitava se iz foldera aplikacije |
+
+Fajlovi su na sajtu i na stranici [posljednjeg izdanja](https://github.com/abnps/video-download/releases/latest);
+uz svaki je `.sha256` za provjeru. Drugi sajtovi koji nude Video Download nisu naši.
 
 ## Mogućnosti
 
@@ -57,13 +70,14 @@ iz stvarnih dijaloga s izmišljenim napretkom; ništa se ne preuzima.
    nije javni `latest` i ne mijenja linkove na sajtu:
 
 ```
-gh release create v<verzija> "<instaler>.exe" "<instaler>.exe.sha256" "<folder instalera>\release.json" "<folder instalera>\release.json.sig" "<folder instalera>\VideoDownload-Setup.exe" --repo abnps/video-download --draft --title "Video Download <verzija>" --notes-file "<folder instalera>\release-notes.md"
+gh release create v<verzija> "<instaler>.exe" "<instaler>.exe.sha256" "<folder instalera>\release.json" "<folder instalera>\release.json.sig" "<folder instalera>\VideoDownload-Setup.exe" "<folder instalera>\VideoDownload-Windows-portable-<verzija>.zip" "<folder instalera>\VideoDownload-Windows-portable-<verzija>.zip.sha256" "<folder instalera>\VideoDownload-Windows-portable.zip" --repo abnps/video-download --draft --title "Video Download <verzija>" --notes-file "<folder instalera>\release-notes.md"
 ```
 
    **Ili na GitHubu (Faza 5):** napravi nacrt bez fajlova (`gh release create v<verzija> --draft --title
    "Video Download <verzija>" --notes ""`), pa `gh workflow run windows.yml --repo abnps/video-download --ref
    v<verzija> -f tag=v<verzija>`. Posao „Windows paket" pokreće sve testove, gradi instaler i MSIX bez privatnog
-   ključa i dodaje instaler, `.sha256`, `VideoDownload-Setup.exe` i bilješke nacrtu (MSIX je artefakt posla).
+   ključa i dodaje instaler, `.sha256`, `VideoDownload-Setup.exe`, prenosivu verziju (`.zip`, njen `.sha256` i
+   `VideoDownload-Windows-portable.zip`) i bilješke nacrtu (MSIX je artefakt posla).
    Zatim lokalno: `python tools/sign_windows.py --tag v<verzija>` (dodaje `release.json` i `.sig` i upisuje
    veličinu instalera na sajt; `site/` ide u commit izdanja).
 

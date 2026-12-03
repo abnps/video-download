@@ -30,6 +30,9 @@ data class Job(
     val mute: Boolean = false, // video bez zvuka (kvačica na ekranu kvaliteta)
     val burnSubtitles: Boolean = false, // titl upisan u sliku umjesto fajla pored videa (SubtitleBurner)
     val blockedOnRead: Boolean = false, // sajt je blokirao već čitanje linka; čekanje 5 min je već odbrojano
+    // Odredište (SaveLocation) izabrano kad je posao krenuo; promjena postavke dok posao čeka ga ne mijenja.
+    // "" = stariji posao: važi postavka u trenutku čuvanja.
+    val location: String = "",
 ) {
     val hasClip get() = clipStart >= 0 && clipEnd > clipStart
 
@@ -40,6 +43,7 @@ data class Job(
         putBoolean("subtitles", subtitles); putInt("clip_start", clipStart); putInt("clip_end", clipEnd)
         putString("playlist_key", playlistKey); putInt("playlist_size", playlistSize); putBoolean("mute", mute)
         putBoolean("subtitles_burn", burnSubtitles); putBoolean("blocked_on_read", blockedOnRead)
+        putString("location", location)
     }
 
     companion object {
@@ -50,16 +54,25 @@ data class Job(
             bundle.getBoolean("adult_ok"), bundle.getBoolean("subtitles"), bundle.getInt("clip_start", -1),
             bundle.getInt("clip_end", -1), bundle.getString("playlist_key").orEmpty(), bundle.getInt("playlist_size"),
             bundle.getBoolean("mute"), bundle.getBoolean("subtitles_burn"), bundle.getBoolean("blocked_on_read"),
+            bundle.getString("location").orEmpty(),
         )
     }
 }
+
+/** Kuda ide gotov fajl: izbor s početka posla (stariji posao bez njega: postavka); uz titl uvijek Preuzimanja,
+ *  jer MediaStore tekst (titl) prima samo u Download/, a plejer ih nađe samo zajedno. */
+internal fun saveLocation(job: Job, setting: SaveLocation, hasSubtitles: Boolean): SaveLocation =
+    if (hasSubtitles) SaveLocation.DOWNLOADS
+    else runCatching { SaveLocation.valueOf(job.location) }.getOrNull() ?: setting
 
 enum class Phase { QUEUED, READING, DOWNLOADING, CONVERTING, BURNING, SAVING, DONE, INTERRUPTED, NEEDS_ADULT, PAUSED }
 
 data class ActiveJob(val job: Job, val phase: Phase, val fraction: Float? = null, val done: Long = 0, val total: Long = 0,
                      val speed: Double = 0.0, val eta: Long = -1, val audioPart: Boolean = false,
                      // PAUSED: zaštita od blokade čeka do `pauseUntil` (elapsedRealtime) za sajt `pauseSite` (Pacing.kt)
-                     val pauseUntil: Long = 0, val pauseSite: String = "")
+                     val pauseUntil: Long = 0, val pauseSite: String = "",
+                     // INTERRUPTED zbog Android 15 roka (6 sati preuzimanja u pozadini), ne zbog zatvaranja aplikacije
+                     val timeLimit: Boolean = false)
 
 /** „Gotovo: 50/50 videa, 6,1 GB ✓" (Ahmed 2.11.2026): grupa od bar 50 preuzimanja bez ijedne greške. */
 data class SuccessCard(val done: Int, val total: Int, val bytes: Long, val support: String?, val offerSupport: Boolean)
@@ -91,7 +104,8 @@ object Downloads {
                         subtitles = value.optBoolean("subtitles"), clipStart = value.optInt("clip_start", -1),
                         clipEnd = value.optInt("clip_end", -1), mute = value.optBoolean("mute"),
                         burnSubtitles = value.optBoolean("subtitles_burn"),
-                        blockedOnRead = value.optBoolean("blocked_on_read")), Phase.INTERRUPTED)
+                        blockedOnRead = value.optBoolean("blocked_on_read"), location = value.optString("location")),
+                        Phase.INTERRUPTED)
                 }.getOrNull()
             }.distinctBy { it.job.id }
         }.getOrDefault(emptyList())
@@ -102,6 +116,10 @@ object Downloads {
         persist(next)
         mutable.value = next
     }
+
+    /** Posao staje i čeka „Pokušaj ponovo" (npr. Android 15 rok za preuzimanja u pozadini). */
+    fun interrupt(id: Long, timeLimit: Boolean) =
+        update(id) { it.copy(phase = Phase.INTERRUPTED, timeLimit = timeLimit, fraction = null) }
 
     fun update(id: Long, change: (ActiveJob) -> ActiveJob) =
         mutable.update { list -> list.map { if (it.job.id == id) change(it) else it } }
@@ -121,7 +139,7 @@ object Downloads {
                 .put("height", job.height).put("label", job.label).put("adult", job.adult) // adultOk nikad
                 .put("subtitles", job.subtitles).put("clip_start", job.clipStart).put("clip_end", job.clipEnd)
                 .put("mute", job.mute).put("subtitles_burn", job.burnSubtitles)
-                .put("blocked_on_read", job.blockedOnRead))
+                .put("blocked_on_read", job.blockedOnRead).put("location", job.location))
         }
         check(app.getSharedPreferences("pending_jobs", Context.MODE_PRIVATE).edit()
             .putString("jobs", array.toString()).commit()) { "Lista preuzimanja nije sačuvana" }

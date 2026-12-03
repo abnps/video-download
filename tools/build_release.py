@@ -104,6 +104,75 @@ def sha256_file(path: Path) -> str:
     return digest.hexdigest()
 
 
+# Prenosiva verzija (Ahmed 26.11.2026): isti paket kao instaler, u .zip-u, uz oznaku portable.txt. Program tada sve
+# podatke drži u „Podaci" pored sebe (runtime.enable_portable_mode); ažuriranje otvara novi .zip u browseru.
+PORTABLE_ZIP = "VideoDownload-Windows-portable.zip"  # stalna kopija (link na sajtu i u ažuriranju)
+PORTABLE_NOTE = """Video Download - prenosiva verzija / portable version
+
+[bs] Ova verzija se ne instalira. Pokreni VideoDownload.exe. Podesavanja, red i istorija su u folderu "Podaci"
+pored programa, pa mozes nositi cijeli folder (npr. na USB-u). Novu verziju raspakuj preko ovog foldera.
+[en] This version needs no installation. Run VideoDownload.exe. Settings, queue and history are in the "Podaci"
+folder next to the app, so you can carry the whole folder (e.g. on a USB stick). Extract a new version over this folder.
+[de] Diese Version wird nicht installiert. Starte VideoDownload.exe. Einstellungen, Warteschlange und Verlauf liegen
+im Ordner "Podaci" neben dem Programm. Eine neue Version entpackst du ueber diesen Ordner.
+[es] Esta version no se instala. Ejecuta VideoDownload.exe. Los ajustes, la cola y el historial estan en la carpeta
+"Podaci" junto al programa. Descomprime una version nueva sobre esta carpeta.
+[fr] Cette version ne s'installe pas. Lance VideoDownload.exe. Les reglages, la file et l'historique sont dans le
+dossier "Podaci" a cote du programme. Decompresse une nouvelle version par-dessus ce dossier.
+
+Uklanjanje / Uninstall: zatvori program i obrisi ovaj folder / close the app and delete this folder.
+(Ako je ovo jedini Video Download na racunaru, prije brisanja pokreni / If this is the only Video Download
+on the computer, first run: VideoDownload.exe --uninstall-browser)
+
+Uslovi koristenja / Terms of use: https://abnps.github.io/video-download/terms.html
+Privatnost / Privacy: https://abnps.github.io/video-download/privacy.html
+Ne brisi ovaj fajl: po njemu program zna da je prenosiv. / Do not delete this file: it marks the portable version.
+"""
+
+
+def make_portable_zip(app: Path, out_dir: Path, version: str) -> Path:
+    """VideoDownload-Windows-portable-<verzija>.zip s folderom „VideoDownload" i oznakom portable.txt, uz .sha256
+    i stalnu kopiju bez broja verzije."""
+    import zipfile
+
+    target = out_dir / f"VideoDownload-Windows-portable-{version}.zip"
+    target.unlink(missing_ok=True)
+    with zipfile.ZipFile(target, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as archive:
+        for path in sorted(app.rglob("*")):
+            if path.is_file():
+                archive.write(path, Path("VideoDownload") / path.relative_to(app))
+        archive.writestr("VideoDownload/portable.txt", PORTABLE_NOTE.replace("\n", "\r\n"))
+    digest = sha256_file(target)
+    Path(f"{target}.sha256").write_text(f"{digest}  {target.name}\n", encoding="ascii")
+    shutil.copyfile(target, out_dir / PORTABLE_ZIP)
+    return target
+
+
+def write_version_file(target: Path, exe_name: str, description: str, version: str = __version__) -> Path:
+    """Podaci o verziji u .exe (Svojstva → Detalji): naziv proizvoda i ista verzija u svim fajlovima. SignPath (besplatni
+    potpis za otvoreni kod, Ahmed 26.11.2026) traži da su postavljeni na svakom potpisanom fajlu."""
+    numbers = [int(part) for part in version.split(".") if part.isdigit()][:4]
+    numbers += [0] * (4 - len(numbers))
+    fixed = tuple(numbers)
+    strings = {
+        "CompanyName": "abnps", "FileDescription": description, "FileVersion": version,
+        "InternalName": exe_name.removesuffix(".exe"), "LegalCopyright": "GPL-3.0 – github.com/abnps/video-download",
+        "OriginalFilename": exe_name, "ProductName": "Video Download", "ProductVersion": version,
+    }
+    table = ",\n        ".join(f"StringStruct({key!r}, {value!r})" for key, value in strings.items())
+    target.write_text(
+        "VSVersionInfo(\n"
+        f"  ffi=FixedFileInfo(filevers={fixed}, prodvers={fixed}, mask=0x3f, flags=0x0, OS=0x40004,\n"
+        "                    fileType=0x1, subtype=0x0, date=(0, 0)),\n"
+        "  kids=[\n"
+        "    StringFileInfo([StringTable('040904B0', [\n"
+        f"        {table}])]),\n"
+        "    VarFileInfo([VarStruct('Translation', [1033, 1200])])\n"
+        "  ]\n"
+        ")\n", encoding="utf-8")
+    return target
+
+
 def tool_source(name: str) -> Path:
     """ffmpeg/ffprobe SAMO iz pripremljenog „essentials" builda (nikad tiho sa PATH-a), node sa PATH-a."""
     if name in ("ffmpeg", "ffprobe"):
@@ -333,14 +402,16 @@ def main(argv: list[str] | None = None) -> int:
     icon = BUILD / "icon.ico"
     make_icon(icon)
 
-    pyinstaller("--windowed", "--name", "VideoDownload", "--icon", str(icon),
+    app_version = write_version_file(BUILD / "version-app.txt", "VideoDownload.exe", "Video Download")
+    host_version = write_version_file(BUILD / "version-host.txt", "videodl-host.exe", "Video Download browser bridge")
+    pyinstaller("--windowed", "--name", "VideoDownload", "--icon", str(icon), "--version-file", str(app_version),
                 "--add-data", f"{PROJECT / 'videodl' / 'assets'}{os.pathsep}videodl/assets",
                 "--collect-data", "yt_dlp_ejs", "--collect-all", "curl_cffi", *SPEECH_ARGS,
                 *[arg for module in UNUSED_MODULES for arg in ("--exclude-module", module)],
                 str(PROJECT / "pokreni.pyw"))
     print(f"Uklonjeno nekorištenih Qt dijelova: {trim_package() / 1_048_576:.1f} MB")
     # Host za browser: onedir u host\ (bez raspakivanja pri svakom kliku; ~0,15 s umjesto ~0,8 s).
-    pyinstaller("--onedir", "--console", "--name", "videodl-host", "--icon", str(icon),
+    pyinstaller("--onedir", "--console", "--name", "videodl-host", "--icon", str(icon), "--version-file", str(host_version),
                 str(PROJECT / "videodl" / "native_host.py"))
     shutil.move(str(DIST / "videodl-host"), APP / "host")
 
@@ -370,7 +441,12 @@ def main(argv: list[str] | None = None) -> int:
     from videodl import changelog
 
     notes = INSTALLER_OUT / "release-notes.md"
-    notes.write_text(changelog.release_notes(__version__) + "\n\nSve izmjene: Pomoć → Šta je novo.\n\n♥ Podrži projekat (dobrovoljno): https://www.paypal.com/ncp/payment/PY6SBUFD6V7JQ · Karticom: https://buy.stripe.com/14A4gA9GnfcSgjVdAV8Vi00 · Ko-fi: https://ko-fi.com/abnps\n",
+    sys.path.insert(0, str(PROJECT / "tools"))
+    import site_codesigning  # link na „Code signing policy" tek kad SignPath odobri
+
+    policy = (f"\n\nCode signing policy: https://abnps.github.io/video-download/{site_codesigning.PAGE}"
+              if site_codesigning.enabled() else "")
+    notes.write_text(changelog.release_notes(__version__) + policy + "\n\nSve izmjene: Pomoć → Šta je novo.\n\n♥ Podrži projekat (dobrovoljno): https://www.paypal.com/ncp/payment/PY6SBUFD6V7JQ · Karticom: https://buy.stripe.com/14A4gA9GnfcSgjVdAV8Vi00 · Ko-fi: https://ko-fi.com/abnps\n",
                      encoding="utf-8")
     # Potpisan opis izdanja (release.json + .sig): aplikacije od v0.9.6 bez njega ne instaliraju ažuriranje.
     if not args.unsigned:
@@ -378,6 +454,8 @@ def main(argv: list[str] | None = None) -> int:
     # Kopija bez broja verzije: link na sajtu (releases/latest/download/VideoDownload-Setup.exe)
     # uvijek vodi na najnovije izdanje. Ažuriranje u aplikaciji traži samo ime s verzijom.
     shutil.copyfile(installer, INSTALLER_OUT / "VideoDownload-Setup.exe")
+    portable = make_portable_zip(APP, INSTALLER_OUT, __version__)
+    print(f"Prenosiva verzija: {portable} ({portable.stat().st_size / 1024 / 1024:.0f} MB)")
     size_mb = installer.stat().st_size / 1024 / 1024
     # Sajt pokazuje novu verziju i veličinu instalera; mijenja site/, pa ide u commit izdanja.
     # U istom procesu: ispis putanje projekta (ćirilica u „Прилози") ruši Windows konzolu (cp1250).

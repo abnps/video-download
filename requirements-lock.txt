@@ -1,15 +1,15 @@
 # Tačne verzije za izdanje i CI (iste kao tools/build-lock.json; test provjerava da se slažu).
-PySide6==6.11.2
-shiboken6==6.11.2
-yt-dlp==2026.8.19
+PySide6==6.11.3
+shiboken6==6.11.3
+yt-dlp==2026.11.23
 yt-dlp-ejs==0.8.0
-curl_cffi==0.16.3
-certifi==2026.10.23
+curl_cffi==0.17.0
+certifi==2026.11.20
 brotli==1.2.1
 requests==2.34.2
 urllib3==2.8.0
 pycryptodomex==3.23.0
-pyinstaller==6.22.2
+pyinstaller==6.22.3
 faster-whisper==1.2.1
 ctranslate2==4.8.1
 onnxruntime==1.29.0

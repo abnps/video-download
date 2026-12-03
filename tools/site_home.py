@@ -52,7 +52,7 @@ DEMO_ROWS = (("12:34", 46.0, 9.6, "#3d7a5a", "#2b5a82", "best", False),
 
 HOME = {
     "en": {
-        "promise": ('No account', 'No daily limit', 'Your links never reach us'),
+        "promise": ('No account', 'No daily limit', 'Everything free', 'Your links never reach us'),
         "a11y": ('Demo', 'Pause animation', 'Play animation', 'Menu', 'Added: {t}', 'Finished: {t}', 'Demo of the app window (not a real download)'),
         "share": ('Share', 'Copy', 'Copied', 'Tell a friend who needs it.', 'Share Video Download', 'More…', 'Close'),
         "title": "Video Download — MP4/MP3 for Windows; Mac, Linux and Android beta",
@@ -76,7 +76,8 @@ HOME = {
             "audio": ("Audio only: MP3 or M4A", "For lectures, podcasts and music. A finished MP4 turns into an MP3 with one button."),
             "copy": ("Copy a link, done", "The app notices a copied link and adds it to the queue."),
             "playlists": ("Playlists, several at once", "Whole playlists, up to 4 downloads at the same time, automatic retry when the connection drops."),
-            "clips": ("Clips, subtitles, cover art", "Just a part of a video, subtitles in the MP4 and the thumbnail as the file's cover."),
+            "clips": ("Clips, subtitles, cover art", "Just a part of a video, subtitles in the MP4 and the thumbnail as the file's cover. No subtitles? The app "
+                      "can create them from speech on your computer, also in Bosnian, Croatian and Serbian."),
             "theme": ("Light and dark theme", "Or same as your system. Progress on the taskbar and a notification at the end."),
             "platforms": ('Works almost everywhere', 'Windows 10 and 11, macOS (Apple chip), Linux and Android, plus the browser extension for Chrome, Edge and Firefox. Mac, Linux and Android are in beta.'),
             "safe": ("Always up to date, and safe", "The app checks for new versions itself, updates the part that reads websites without "
@@ -126,7 +127,7 @@ HOME = {
         "demo": ("Downloading · {p}% · {v} MB/s · {s} s left", "."),
     },
     "bs": {
-        "promise": ('Bez naloga', 'Bez dnevnog ograničenja', 'Tvoji linkovi ne idu nama'),
+        "promise": ('Bez naloga', 'Bez dnevnog ograničenja', 'Sve besplatno', 'Tvoji linkovi ne idu nama'),
         "a11y": ('Demonstracija', 'Pauziraj animaciju', 'Pokreni animaciju', 'Meni', 'Dodano: {t}', 'Završeno: {t}', 'Demonstracija prozora programa (nije pravo preuzimanje)'),
         "share": ('Podijeli', 'Kopiraj', 'Kopirano', 'Javi prijatelju kome treba.', 'Podijeli Video Download', 'Više…', 'Zatvori'),
         "title": "Video Download — MP4/MP3 za Windows; Mac, Linux i Android beta",
@@ -150,7 +151,8 @@ HOME = {
             "audio": ("Samo zvuk: MP3 ili M4A", "Za predavanja, podcaste i muziku. Gotov MP4 se jednim dugmetom pretvara u MP3."),
             "copy": ("Kopiraj link i gotovo", "Program sam primijeti kopiran link i doda ga u red."),
             "playlists": ("Plejliste, više odjednom", "Cijele plejliste, do 4 preuzimanja istovremeno, automatski novi pokušaj kad pukne veza."),
-            "clips": ("Isječak, titlovi, omot", "Samo dio videa, titlovi u MP4 i sličica kao omot fajla."),
+            "clips": ("Isječak, titlovi, omot", "Samo dio videa, titlovi u MP4 i sličica kao omot fajla. Nema titla? Program ga napravi iz govora, "
+                      "na tvom računaru, i za bosanski, hrvatski i srpski."),
             "theme": ("Svijetla i tamna tema", "Ili kao sistem. Napredak na traci zadataka i obavještenje na kraju."),
             "platforms": ('Radi skoro svuda', 'Windows 10 i 11, macOS (Apple čip), Linux i Android, uz dodatak za Chrome, Edge i Firefox. Mac, Linux i Android su u probnoj fazi.'),
             "safe": ("Uvijek ažuran i siguran", "Program sam provjerava nove verzije, ažurira dio koji čita sajtove bez ponovne "
@@ -201,7 +203,7 @@ HOME = {
         "demo": ("Preuzimanje · {p}% · {v} MB/s · još {s} s", ","),
     },
     "de": {
-        "promise": ('Kein Konto', 'Kein Tageslimit', 'Deine Links landen nicht bei uns'),
+        "promise": ('Kein Konto', 'Kein Tageslimit', 'Alles kostenlos', 'Deine Links landen nicht bei uns'),
         "a11y": ('Demo', 'Animation anhalten', 'Animation abspielen', 'Menü', 'Hinzugefügt: {t}', 'Fertig: {t}', 'Demo des Programmfensters (kein echter Download)'),
         "share": ('Teilen', 'Kopieren', 'Kopiert', 'Erzähl es jemandem, der es braucht.', 'Video Download teilen', 'Mehr…', 'Schließen'),
         "title": "Video Download — MP4/MP3 für Windows; Mac, Linux und Android Beta",
@@ -226,7 +228,8 @@ HOME = {
             "audio": ("Nur Ton: MP3 oder M4A", "Für Vorträge, Podcasts und Musik. Eine fertige MP4 wird mit einem Knopf zur MP3."),
             "copy": ("Link kopieren, fertig", "Die App bemerkt einen kopierten Link und fügt ihn der Liste hinzu."),
             "playlists": ("Playlists, mehrere gleichzeitig", "Ganze Playlists, bis zu 4 Downloads gleichzeitig, automatisch ein neuer Versuch, wenn die Verbindung abbricht."),
-            "clips": ("Ausschnitte, Untertitel, Cover", "Nur ein Teil eines Videos, Untertitel in der MP4 und das Vorschaubild als Cover der Datei."),
+            "clips": ("Ausschnitte, Untertitel, Cover", "Nur ein Teil eines Videos, Untertitel in der MP4 und das Vorschaubild als Cover der Datei. Keine "
+                      "Untertitel? Das Programm erstellt sie aus der Sprache, auf deinem Computer."),
             "theme": ("Helles und dunkles Design", "Oder wie das System. Fortschritt in der Taskleiste und eine Benachrichtigung am Ende."),
             "platforms": ('Läuft fast überall', 'Windows 10 und 11, macOS (Apple-Chip), Linux und Android, dazu die Browser-Erweiterung für Chrome, Edge und Firefox. Mac, Linux und Android sind in der Beta.'),
             "safe": ("Immer aktuell – und sicher", "Die App sucht selbst nach neuen Versionen, aktualisiert den Teil, der Webseiten "
@@ -282,7 +285,7 @@ HOME = {
         "demo": ("Herunterladen · {p}% · {v} MB/s · noch {s} s", ","),
     },
     "es": {
-        "promise": ('Sin cuenta', 'Sin límite diario', 'Tus enlaces no nos llegan'),
+        "promise": ('Sin cuenta', 'Sin límite diario', 'Todo gratis', 'Tus enlaces no nos llegan'),
         "a11y": ('Demostración', 'Pausar animación', 'Reanudar animación', 'Menú', 'Añadido: {t}', 'Terminado: {t}', 'Demostración de la ventana del programa (no es una descarga real)'),
         "share": ('Compartir', 'Copiar', 'Copiado', 'Cuéntaselo a quien le sirva.', 'Compartir Video Download', 'Más…', 'Cerrar'),
         "title": "Video Download — MP4/MP3 para Windows; Mac, Linux y Android beta",
@@ -307,7 +310,8 @@ HOME = {
             "audio": ("Solo audio: MP3 o M4A", "Para clases, pódcasts y música. Un MP4 terminado se convierte en MP3 con un botón."),
             "copy": ("Copia un enlace y listo", "La aplicación detecta un enlace copiado y lo añade a la cola."),
             "playlists": ("Listas, varias a la vez", "Listas de reproducción completas, hasta 4 descargas a la vez y reintento automático si se corta la conexión."),
-            "clips": ("Fragmentos, subtítulos, portada", "Solo una parte del vídeo, subtítulos en el MP4 y la miniatura como portada del archivo."),
+            "clips": ("Fragmentos, subtítulos, portada", "Solo una parte del vídeo, subtítulos en el MP4 y la miniatura como portada del archivo. ¿Sin "
+                      "subtítulos? El programa los crea a partir del habla, en tu ordenador."),
             "theme": ("Tema claro y oscuro", "O igual que el sistema. Progreso en la barra de tareas y un aviso al final."),
             "platforms": ('Funciona casi en todas partes', 'Windows 10 y 11, macOS (chip de Apple), Linux y Android, además de la extensión para Chrome, Edge y Firefox. Mac, Linux y Android están en beta.'),
             "safe": ("Siempre al día y seguro", "La aplicación busca nuevas versiones por sí sola, actualiza la parte que lee los "
@@ -362,7 +366,7 @@ HOME = {
         "demo": ("Descargando · {p}% · {v} MB/s · quedan {s} s", ","),
     },
     "fr": {
-        "promise": ('Sans compte', 'Sans limite quotidienne', 'Vos liens ne nous parviennent pas'),
+        "promise": ('Sans compte', 'Sans limite quotidienne', 'Tout est gratuit', 'Vos liens ne nous parviennent pas'),
         "a11y": ('Démonstration', "Mettre l'animation en pause", "Relancer l'animation", 'Menu', 'Ajouté : {t}', 'Terminé : {t}', 'Démonstration de la fenêtre du programme (pas un vrai téléchargement)'),
         "share": ('Partager', 'Copier', 'Copié', "Parlez-en à quelqu'un qui en a besoin.", 'Partager Video Download', 'Plus…', 'Fermer'),
         "title": "Video Download — MP4/MP3 pour Windows ; Mac, Linux et Android bêta",
@@ -387,7 +391,8 @@ HOME = {
             "audio": ("Son uniquement : MP3 ou M4A", "Pour les cours, les podcasts et la musique. Un MP4 terminé devient un MP3 d'un seul bouton."),
             "copy": ("Copiez un lien, c'est tout", "L'application repère un lien copié et l'ajoute à la file."),
             "playlists": ("Playlists, plusieurs à la fois", "Des playlists entières, jusqu'à 4 téléchargements simultanés, nouvelle tentative automatique si la connexion coupe."),
-            "clips": ("Extraits, sous-titres, pochette", "Seulement une partie d'une vidéo, les sous-titres dans le MP4 et la miniature comme pochette du fichier."),
+            "clips": ("Extraits, sous-titres, pochette", "Seulement une partie d'une vidéo, les sous-titres dans le MP4 et la miniature comme pochette du fichier. "
+                      "Pas de sous-titres ? Le programme les crée à partir de la parole, sur ton ordinateur."),
             "theme": ("Thème clair et sombre", "Ou comme le système. La progression dans la barre des tâches et une notification à la fin."),
             "platforms": ('Fonctionne presque partout', "Windows 10 et 11, macOS (puce Apple), Linux et Android, plus l'extension pour Chrome, Edge et Firefox. Mac, Linux et Android sont en bêta."),
             "safe": ("Toujours à jour, et sûr", "L'application cherche elle-même les nouvelles versions, met à jour la partie qui "
@@ -451,6 +456,14 @@ HOME = {
 # bez Microsoftovog logoa. Skriveno dok je aplikacija u Storeu privatna (link bi drugima javljao da je nema):
 # Javno u Storeu od 27.10.2026 (Ahmed: „Publish now"), pa je dugme uključeno.
 STORE_LIVE = True
+# Uz dugme Storea („Windows 11") instaler jasno kaže da je i za Windows 10 (prijedlog iz pregleda 3.12.2026).
+EXE_BUTTON = {
+    "en": "Download .exe for Windows 10 and 11",
+    "bs": "Preuzmi .exe za Windows 10 i 11",
+    "de": ".exe für Windows 10 und 11 herunterladen",
+    "es": "Descargar .exe para Windows 10 y 11",
+    "fr": "Télécharger le .exe pour Windows 10 et 11",
+}
 STORE_URL = "https://apps.microsoft.com/detail/9NT46S6L7KGN"
 # Faza 5 (Ahmed 29.10.2026): Microsoft Store je glavno dugme za Windows (Microsoft potpisuje paket, nema SmartScreen
 # upozorenja); instaler .exe odmah ispod, za Windows 10 i bez Storea, a winget tek kad je paket u katalogu.
@@ -502,6 +515,136 @@ ACHIEVEMENT_TEXT = {
            "Un moment à célébrer", "Une courte félicitation apparaît après un succès. Aucune fonction n'est bloquée.",
            "Les captures montrent un exemple de progression."),
 }
+
+
+# Provjera preuzetog fajla (Ahmed 22.11.2026, ideja iz analize VidBee): uz svako dugme za preuzimanje link na
+# .sha256 tačne verzije, i jedna rečenica o zvaničnim izvorima (protiv lažnih sajtova s „Video Download" instalerom).
+VERIFY_TEXT = {
+    "en": ("SHA-256 checksum", "Check that the file is genuine",
+           "Official downloads are only on this site, in the Microsoft Store and on "
+           "<a href=\"https://github.com/abnps/video-download/releases\">GitHub</a>. Other sites offering "
+           "Video Download are not ours."),
+    "bs": ("SHA-256 kontrolni zbir", "Provjeri da je fajl izvoran",
+           "Zvanična preuzimanja su samo na ovom sajtu, u Microsoft Storeu i na "
+           "<a href=\"https://github.com/abnps/video-download/releases\">GitHubu</a>. Drugi sajtovi koji nude "
+           "Video Download nisu naši."),
+    "de": ("SHA-256-Prüfsumme", "Prüfen, ob die Datei echt ist",
+           "Offizielle Downloads gibt es nur auf dieser Website, im Microsoft Store und auf "
+           "<a href=\"https://github.com/abnps/video-download/releases\">GitHub</a>. Andere Seiten, die "
+           "Video Download anbieten, gehören nicht zu uns."),
+    "es": ("Suma SHA-256", "Comprueba que el archivo es auténtico",
+           "Las descargas oficiales solo están en este sitio, en Microsoft Store y en "
+           "<a href=\"https://github.com/abnps/video-download/releases\">GitHub</a>. Otros sitios que ofrecen "
+           "Video Download no son nuestros."),
+    "fr": ("Somme SHA-256", "Vérifier que le fichier est authentique",
+           "Les téléchargements officiels se trouvent uniquement sur ce site, dans le Microsoft Store et sur "
+           "<a href=\"https://github.com/abnps/video-download/releases\">GitHub</a>. Les autres sites qui proposent "
+           "Video Download ne sont pas les nôtres."),
+}
+
+
+# Prenosiva Windows verzija (Ahmed 26.11.2026): .zip bez instalacije, npr. za školski/poslovni računar ili USB.
+PORTABLE_TEXT = {
+    "en": ("No installation: portable version (.zip)",
+           "For computers where you can't install programs, or on a USB stick. Settings stay in the program folder."),
+    "bs": ("Bez instalacije: prenosiva verzija (.zip)",
+           "Za računare na kojima ne smiješ instalirati programe ili za USB. Podešavanja ostaju u folderu programa."),
+    "de": ("Ohne Installation: portable Version (.zip)",
+           "Für Computer, auf denen du nichts installieren darfst, oder für einen USB-Stick. Einstellungen bleiben im Programmordner."),
+    "es": ("Sin instalación: versión portátil (.zip)",
+           "Para ordenadores donde no puedes instalar programas o para una memoria USB. Los ajustes quedan en la carpeta del programa."),
+    "fr": ("Sans installation : version portable (.zip)",
+           "Pour les ordinateurs où tu ne peux pas installer de programmes, ou sur une clé USB. Les réglages restent dans le dossier du programme."),
+}
+
+
+# iPhone i iPad (Codexov pregled 3.12.2026): aplikacije za njih nema; sajt.js pokaže ovu poruku samo na njima.
+IOS_TEXT = {
+    "en": ("Video Download has no iPhone or iPad version. Send yourself this page and download it on a "
+           "computer or an Android phone.", "Send link"),
+    "bs": ("Video Download nema verziju za iPhone i iPad. Pošalji sebi ovu stranicu i preuzmi ga na računaru "
+           "ili Android telefonu.", "Pošalji link"),
+    "de": ("Video Download gibt es nicht für iPhone und iPad. Schick dir diese Seite und lade es am Computer "
+           "oder auf einem Android-Handy herunter.", "Link senden"),
+    "es": ("Video Download no tiene versión para iPhone ni iPad. Envíate esta página y descárgalo en un "
+           "ordenador o en un móvil Android.", "Enviar enlace"),
+    "fr": ("Video Download n’existe pas pour iPhone et iPad. Envoie-toi cette page et télécharge-le sur un "
+           "ordinateur ou un téléphone Android.", "Envoyer le lien"),
+}
+
+
+# Android izabran gore (prijedlog iz pregleda 3.12.2026): umjesto demoa za računar telefon i tri radnje,
+# a „Kako radi" pokazuje korake za telefon. Slika je postojeći snimak aplikacije (site_platform_shots.py).
+ANDROID_HERO = {
+    "en": ("Video Download on an Android phone", ("Share", "Video Download", "Choose quality"),
+           "Install once, then just share links.",
+           (("Install the APK", "Download the APK from this site and allow installing from your browser."),
+            ("Share a link", "In the video app or your browser tap Share and choose Video Download."),
+            ("Choose quality", "Video or MP3: the file goes to the Gallery or Downloads."))),
+    "bs": ("Video Download na Android telefonu", ("Podijeli", "Video Download", "Izaberi kvalitet"),
+           "Instaliraj jednom, pa samo dijeli linkove.",
+           (("Instaliraj APK", "Preuzmi APK sa ovog sajta i dozvoli instalaciju iz browsera."),
+            ("Podijeli link", "U aplikaciji s videom ili u browseru dodirni Podijeli i izaberi Video Download."),
+            ("Izaberi kvalitet", "Video ili MP3: fajl ide u Galeriju ili u Downloads."))),
+    "de": ("Video Download auf einem Android-Handy", ("Teilen", "Video Download", "Qualität wählen"),
+           "Einmal installieren, dann nur noch Links teilen.",
+           (("APK installieren", "Lade die APK von dieser Seite und erlaube die Installation aus dem Browser."),
+            ("Link teilen", "Tippe in der Video-App oder im Browser auf Teilen und wähle Video Download."),
+            ("Qualität wählen", "Video oder MP3: Die Datei kommt in die Galerie oder nach Downloads."))),
+    "es": ("Video Download en un móvil Android", ("Compartir", "Video Download", "Elegir calidad"),
+           "Instala una vez y luego solo comparte enlaces.",
+           (("Instalar el APK", "Descarga el APK desde este sitio y permite la instalación desde el navegador."),
+            ("Compartir un enlace", "En la app del vídeo o en el navegador toca Compartir y elige Video Download."),
+            ("Elegir calidad", "Vídeo o MP3: el archivo va a la Galería o a Descargas."))),
+    "fr": ("Video Download sur un téléphone Android", ("Partager", "Video Download", "Choisir la qualité"),
+           "Installe une fois, puis partage simplement les liens.",
+           (("Installer l’APK", "Télécharge l’APK depuis ce site et autorise l’installation depuis le navigateur."),
+            ("Partager un lien", "Dans l’app vidéo ou le navigateur, touche Partager et choisis Video Download."),
+            ("Choisir la qualité", "Vidéo ou MP3 : le fichier va dans la Galerie ou dans Téléchargements."))),
+}
+
+# Kartice funkcija vode na postojeće vodiče (site_guides.py), na mjestu gdje je korisnik zainteresovan.
+TILE_GUIDES = {
+    "audio": ("video-to-mp3", {"en": "How to save as MP3", "bs": "Kako sačuvati MP3",
+                                "de": "So speicherst du MP3", "es": "Cómo guardar en MP3",
+                                "fr": "Comment enregistrer en MP3"}),
+    "playlists": ("playlist", {"en": "How to download a playlist", "bs": "Kako preuzeti listu",
+                                "de": "So lädst du eine Playlist herunter", "es": "Cómo descargar una lista",
+                                "fr": "Comment télécharger une playlist"}),
+}
+
+
+def tile_guide(key: str, lang: str) -> str:
+    if key not in TILE_GUIDES:
+        return ""
+    slug, label = TILE_GUIDES[key]
+    return f'\n          <p class="tile-link"><a href="{slug}.html">{label[lang]} →</a></p>'
+
+
+def android_stage(lang: str, up: str) -> str:
+    alt, actions, _sub, _steps = ANDROID_HERO[lang]
+    items = "".join(f"<li>{html.escape(action)}</li>" for action in actions)
+    return (f'<figure class="phone-stage" data-android-stage hidden>{site_platforms._picture(up, "android", lang, alt)}'
+            f'<ol class="phone-actions">{items}</ol></figure>')
+
+
+def ios_note(lang: str) -> str:
+    text, button = IOS_TEXT[lang]
+    return (f'<p class="ios-note" data-ios-note hidden>{text} '
+            f'<button type="button" data-send-link>{button}</button></p>')
+
+
+def portable_line(lang: str, url: str, checksum_url: str) -> str:
+    label, tip = PORTABLE_TEXT[lang]
+    check = VERIFY_TEXT[lang][0]
+    return (f'<p class="meta portable"><a href="{url}" title="{tip}">{label}</a> · '
+            f'<a href="{checksum_url}" title="{VERIFY_TEXT[lang][1]}">{check}</a></p>')
+
+
+def verify_link(lang: str, url: str) -> str:
+    label, tip = VERIFY_TEXT[lang][:2]
+    return f'<p class="meta verify"><a href="{url}" title="{tip}">{label}</a></p>'
+
 
 
 def store_button(cls: str = "btn ghost", attrs: str = "") -> str:
@@ -644,9 +787,15 @@ def render(lang: str, *, up: str, switcher: str, alternates: str, footer: str, n
            installer_url: str, mac_url: str, issue_url: str, mac_text: tuple, meta: str = "",
            android_url: str = "", android_text: tuple = ("", "", "", ()), android_guide_label: str = "",
            linux_url: str = "", linux_text: tuple = ("", "", "", ()),
-           obtainium: tuple = (), page_url: str = "", news_more: str = "", guides_link: str = "") -> str:
+           obtainium: tuple = (), page_url: str = "", news_more: str = "", guides_link: str = "",
+           checksums: dict | None = None, portable_url: str = "") -> str:
     h, labels = HOME[lang], app_labels(lang)
     esc = html.escape
+    verify = {key: verify_link(lang, url) if url else "" for key, url in (checksums or {}).items()}
+    for key in ("win", "mac", "android", "linux"):
+        verify.setdefault(key, "")
+    portable_html = (portable_line(lang, portable_url, (checksums or {}).get("win_portable", ""))
+                     if portable_url and (checksums or {}).get("win_portable") else "")
     # Statičan red ostaje vidljiv bez JavaScripta; skripta ga zamijeni animiranim redovima.
     preview_rows = "".join(
         f'<div class="row done-row{ " audio-row" if _audio else ""}"><div class="thumb" style="--t1:{color1};--t2:{color2}"><i>{length}</i></div>'
@@ -668,12 +817,17 @@ def render(lang: str, *, up: str, switcher: str, alternates: str, footer: str, n
     small = [("audio", ".05s"), ("copy", ".1s"), ("playlists", ""), ("clips", ".05s"), ("theme", ".1s")]
     small_html = "\n".join(
         f'        <div class="tile" data-reveal{f" style=\"--d:{d}\"" if d else ""}>\n          {_icon(k)}\n'
-        f'          <h3>{tiles[k][0]}</h3>\n          <p>{tiles[k][1]}</p>\n        </div>' for k, d in small)
+        f'          <h3>{tiles[k][0]}</h3>\n          <p>{tiles[k][1]}</p>{tile_guide(k, lang)}\n        </div>'
+        for k, d in small)
     chips = "".join(f"<span>{c}</span>" for c in h["chips"])
     promise = "".join(f"<li>{item}</li>" for item in h["promise"])
     ext_kicker, ext_h2, ext_sub, ext_list, ext_link = h["extension"]
     running, playing, mp3, streams, ext_aria = h["popup"]
     how_kicker, how_h2, how_sub, steps = h["how"]
+    android_sub, android_steps = ANDROID_HERO[lang][2], ANDROID_HERO[lang][3]
+    android_steps_html = "\n".join(
+        f'        <div class="step"><div class="n">{i}</div><h3>{html.escape(title)}</h3><p>{html.escape(text)}</p></div>'
+        for i, (title, text) in enumerate(android_steps, 1))
     steps_html = "\n".join(f'        <div class="step"><div class="n">{i}</div><h3>{title}</h3><p>{text}</p></div>'
                            for i, (title, text) in enumerate(steps, 1))
     in_kicker, in_h2, in_sub, in_label, in_win = h["install"]
@@ -681,6 +835,7 @@ def render(lang: str, *, up: str, switcher: str, alternates: str, footer: str, n
     # Store prvi (glavno dugme i link malog dugmeta u zaglavlju), instaler odmah iza.
     store_hero = ("\n          " + store_button("btn", ' data-platform-download="win"')) if STORE_LIVE else ""
     exe_class = "btn ghost" if STORE_LIVE else "btn"
+    exe_label = EXE_BUTTON[lang] if STORE_LIVE else h["win_btn"]
     store_panel = (f'        <p>{esc(STORE_TEXT[lang])}</p>\n'
                    f'        <p>{store_button("btn")}</p>\n'
                    f'        <p style="margin-top:22px">{esc(INSTALLER_TEXT[lang])}</p>\n') if STORE_LIVE else ""
@@ -751,12 +906,13 @@ def render(lang: str, *, up: str, switcher: str, alternates: str, footer: str, n
         <div class="cta">{store_hero}
           <a class="{exe_class}" href="{installer_url}" data-platform-download="win">
             {download_icon}
-            {h["win_btn"]}
+            {exe_label}
           </a>
           <a class="btn" href="{mac_url}" data-platform-download="mac" data-mac>{download_icon}{h["mac_btn"]}</a>
           <a class="btn" href="{android_url}" data-platform-download="android" data-android>{download_icon}{h["android_btn"]}</a>
           <a class="btn" href="{linux_url}" data-platform-download="linux" data-linux>{download_icon}{h["linux_btn"]}</a>
         </div>
+        {ios_note(lang)}
         <ul class="promise">{promise}</ul>
         <div class="meta"><span data-platform-requirements="win">{version_line} · {h["win_req"]}</span>
           <span data-platform-requirements="mac" hidden>{esc(version_short)} · {h["mac_req"]}</span>
@@ -784,6 +940,7 @@ def render(lang: str, *, up: str, switcher: str, alternates: str, footer: str, n
           <p class="sr" role="status" aria-live="polite" data-announce></p>
           <div class="app-foot" aria-hidden="true"><span></span><span data-summary>{esc(labels["summary_done"].replace("{count}", "2"))}</span><span>{esc(labels["folder"])} <b>Video Download</b></span><span class="heart">{esc(labels["support"])}</span></div>
         </div>
+        {android_stage(lang, up)}
         <p class="stage-note">{h["try_it"].format(paste=esc(labels["paste"]))}</p>
       </div>
     </div>
@@ -871,9 +1028,13 @@ def render(lang: str, *, up: str, switcher: str, alternates: str, footer: str, n
     <div class="wrap center">
       <div class="kicker" data-reveal>{how_kicker}</div>
       <h2 data-reveal>{how_h2}</h2>
-      <p class="sub" data-reveal>{how_sub}</p>
-      <div class="steps">
+      <p class="sub" data-reveal data-how="desktop">{how_sub}</p>
+      <p class="sub" data-how="android" hidden>{html.escape(android_sub)}</p>
+      <div class="steps" data-how="desktop">
 {steps_html}
+      </div>
+      <div class="steps" data-how="android" hidden>
+{android_steps_html}
       </div>
     </div>
   </section>
@@ -896,7 +1057,9 @@ def render(lang: str, *, up: str, switcher: str, alternates: str, footer: str, n
           <div class="arrow">→</div>
           <div class="dlg"><div class="h">{d_title}</div><div>{d_app}</div><div class="btns"><span class="hl">{d_run}</span><span>{d_dont}</span></div></div>
         </div>
-        <p style="margin-top:22px"><a class="{exe_class}" href="{installer_url}">{h["win_btn"]}</a></p>
+        <p style="margin-top:22px"><a class="{exe_class}" href="{installer_url}">{exe_label}</a></p>
+        {verify["win"]}
+        {portable_html}
         {winget_line()}
       </div>
       <div class="panel" id="panel-mac" role="tabpanel" aria-labelledby="tab-mac">
@@ -906,10 +1069,12 @@ def render(lang: str, *, up: str, switcher: str, alternates: str, footer: str, n
 {mac_items}
         </ol>
         <p style="margin-top:22px"><a class="btn" href="{mac_url}">{mac_button}</a></p>
+        {verify["mac"]}
       </div>
       <div class="panel" id="panel-android" role="tabpanel" aria-labelledby="tab-android">
         <p><span class="badge">{badge}</span> {android_lead.format(issue=issue_url)}</p>
         <p style="margin-top:22px"><a class="btn" href="{android_url}">{android_button}</a></p>
+        {verify["android"]}
         <p>{android_note}</p>
         <ol>
 {android_items}
@@ -923,7 +1088,9 @@ def render(lang: str, *, up: str, switcher: str, alternates: str, footer: str, n
 {linux_items}
         </ol>
         <p style="margin-top:22px"><a class="btn" href="{linux_url}">{linux_button}</a></p>
+        {verify["linux"]}
       </div>
+      <p class="note official">{VERIFY_TEXT[lang][2]}</p>
     </div>
   </section>
 

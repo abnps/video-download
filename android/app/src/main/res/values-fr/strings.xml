@@ -8,6 +8,11 @@
     <string name="status_downloading">Téléchargement %1$d%%</string>
     <string name="status_saving">Enregistrement…</string>
     <string name="status_done">Terminé : %1$s</string>
+    <string name="subtitles_clip_note">Pas avec une partie de la vidéo : les sous-titres suivent la vidéo entière</string>
+    <string name="subtitles_not_saved">La vidéo est enregistrée, mais pas les sous-titres</string>
+    <string name="status_done_no_subtitles">Terminé, sans sous-titres : %1$s</string>
+    <string name="status_time_limit">Android a arrêté les téléchargements après 6 heures en arrière-plan. Ouvre l’application et touche Réessayer.</string>
+    <string name="phase_time_limit">Arrêté par Android après 6 heures en arrière-plan</string>
     <string name="status_failed">Erreur : %1$s</string>
     <string name="nav_home">Accueil</string>
     <string name="nav_downloads">Téléchargements</string>
@@ -42,6 +47,8 @@
     <string name="save_to">Enregistrer dans</string>
     <string name="loc_downloads">Téléchargements (Download)</string>
     <string name="loc_gallery">Galerie et Musique</string>
+    <string name="location_subtitles_note">Avec des sous-titres, la vidéo va aussi dans %1$s pour que le lecteur les trouve ensemble</string>
+    <string name="saved_in">Enregistré dans : %1$s</string>
     <string name="download_btn_video">Télécharger la vidéo</string>
     <string name="download_btn_audio">Télécharger le son</string>
     <string name="tab_active">En cours (%1$d)</string>
@@ -218,6 +225,10 @@
     <string name="failed_label">Échec</string>
     <string name="link_copied">Lien copié</string>
     <string name="filter_all">Tout</string>
+    <string name="search_list">Rechercher dans la liste…</string>
+    <string name="hint_search_list">Recherche par titre ou lien. Majuscules et accents n’ont pas d’importance.</string>
+    <string name="search_no_match">Rien dans la liste ne correspond à « %1$s ».</string>
+    <string name="search_clear">Effacer la recherche</string>
     <string name="quick_audio">Télécharger l\'audio maintenant</string>
     <string name="quick_video">Télécharger la vidéo maintenant</string>
     <string name="set_support_kofi">Par carte, sans compte PayPal</string>

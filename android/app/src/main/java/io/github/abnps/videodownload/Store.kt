@@ -81,17 +81,19 @@ data class HistoryItem(
     val failed: Boolean = false,
     val url: String = "",
     val error: String = "",
+    val location: String = "", // stvarni folder (SaveLocation) gotovog fajla; "" = stariji zapis
 ) {
     fun toJson(): JSONObject = JSONObject().put("id", id).put("title", title).put("uri", uri).put("audio", isAudio)
         .put("format", format).put("size", size).put("duration", duration).put("thumbnail", thumbnail)
         .put("finished", finishedAt).put("adult", adult).put("failed", failed).put("url", url).put("error", error)
+        .put("location", location)
 
     companion object {
         fun fromJson(json: JSONObject) = HistoryItem(
             json.optLong("id"), json.optString("title"), json.optString("uri"), json.optBoolean("audio"),
             json.optString("format"), json.optLong("size"), json.optInt("duration"), json.optString("thumbnail"),
             json.optLong("finished"), json.optBoolean("adult"), json.optBoolean("failed"), json.optString("url"),
-            json.optString("error"),
+            json.optString("error"), json.optString("location"),
         )
     }
 }
@@ -116,6 +118,12 @@ object History {
 
     @Synchronized
     fun remove(id: Long) = save(mutable.value.filterNot { it.id == id })
+
+    /** Novi ishod za link: ranija crvena kartica istog linka nestaje tek sada (ne već pri „Pokušaj ponovo",
+     *  pa neuspjelo ponovno čitanje linka ne gubi karticu), a nove greške se ne gomilaju. */
+    @Synchronized
+    fun addReplacingFailed(item: HistoryItem, url: String) =
+        save((listOf(item) + mutable.value.filterNot { url.isNotEmpty() && it.failed && it.url == url }).take(MAX))
 
     private fun save(list: List<HistoryItem>) {
         mutable.value = list

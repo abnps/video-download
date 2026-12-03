@@ -420,6 +420,69 @@ dozvoljen samo link na naš sajt. Poreska pitanja: samo pisano (detalji van repo
 ## Sakuplja se za sljedeće izdanje (Ahmed 15.10.2026: izdanje tek kad se skupi puno izmjena)
 
 Ne praviti izdanje za svaku sitnicu; izmjene idu na main, a izdanje se objavljuje tek na Ahmedovo „objavi".
+Za 1.0.11 (Ahmed 22.11.2026: „odloži dok se sakupi još izmjena"; lokalna grana `velicina-pretraga`, ideje iz
+analize konkurencije Video Downloader XT i VidBee):
+- Procjena veličine prije preuzimanja (`videodl/sizes.py`): pri čitanju jednog videa za svaki format isti izbor
+  formata kao preuzimanje (yt-dlp `FormatSorter` + `build_format_selector`), red piše „Čeka · ~156 MB"; MP3 iz
+  trajanja (192 kb/s), AVI za auto bez procjene; procjena se čuva u redu (`store._QUEUE_FIELDS`). Test: `test_sizes.py`.
+- Pretraga u glavnoj listi (`FilterBar.search`, `widgets.search_matches`): sve riječi, bez velikih slova i kvačica
+  (`fold_text`, đ→d), zajedno s karticama filtera; bez pogotka poruka `filter.no_match`. Test: `test_list_search.py`.
+- Sajt: SHA-256 link (`.sha256` tačne verzije) ispod svakog dugmeta za preuzimanje i rečenica o zvaničnim izvorima
+  (`site_home.VERIFY_TEXT`, `build_site.checksum_urls`); „Sve besplatno" u obećanjima; titl iz govora i za bs/hr/sr.
+  Tekst za Store je spreman u `00_plan/store_opis_1.0.11.md`.
+- Prenosiva Windows verzija (Ahmed 26.11.2026): `VideoDownload-Windows-portable-<v>.zip` (+ `.sha256` i stalna kopija
+  `VideoDownload-Windows-portable.zip`) pravi `build_release.make_portable_zip`; isti paket kao instaler uz oznaku
+  `portable.txt`. Tada `runtime.enable_portable_mode` (u `launch.run`) postavlja `VIDEODL_DATA_DIR` na „Podaci" pored
+  programa (podešavanja kao INI, red, istorija, yt-dlp, model); host za browser oznaku traži i iznad `host\`
+  (`native_host.data_dir`). Ažuriranje ne pokreće instaler nego otvara stalni .zip (`updater.PORTABLE_URL`,
+  `update.portable`). Veza s browserom: prenosiva verzija se upisuje samo kad drugog ispravnog hosta nema
+  (`native_messaging.portable_may_register`; proba 26.11.2026: bez toga je probni .zip preuzeo vezu od instalirane
+  Store verzije). `publish_release.required_assets` traži sva tri fajla; Windows workflow ih dodaje nacrtu. Test:
+  `test_portable.py`.
+- Sigurnost (Ahmed 26.11.2026: „ubaci sigurnosne ispravke u 1.0.11"): curl_cffi 0.16.3 → 0.17.0 (ugrađeni brotli
+  1.2.1 protiv „http2shell" i izbačen kompromitovan eMudhra certifikat; yt-dlp 2026.11.23 podržava curl_cffi do 0.17.x),
+  certifi 2026.10.23 → 2026.11.20, Node.js v24.14.1 → v24.22.3 (tri sigurnosna izdanja; Node izvršava YouTubeov JS
+  za yt-dlp) za Windows, Mac i Linux, i yt-dlp u paketu 2026.8.19 → 2026.11.23 (računar i Android/Chaquopy);
+  PyInstaller 6.22.2 → 6.22.3 (zakrpa iste serije); PySide6/shiboken6 6.11.2 → 6.11.3 (Ahmed 3.12.2026, zakrpa
+  iste serije; 6.12 namjerno ne, nova serija).
+  Lokalni build: Node u `C:\Video Downloader\Build\node-24.22.3` (zip provjeren po SHASUMS256 s nodejs.org).
+- Android pretraga na ekranu Preuzimanja (Ahmed 26.11.2026: „ubaci sve 1-4"): polje iznad filter čipova,
+  isto pravilo kao na računaru (`foldText`, `searchMatches` u DownloadsScreen.kt: sve riječi u naslovu ili linku,
+  đ→d, bez kvačica), bez pogotka `search_no_match`; ikona `ic_search` (Material). Test: `SearchTest.kt`.
+- Folder po kanalu (Postavke, isključeno dok se ne uključi): jedan video dobije `subfolder` = kanal ili autor
+  (`probe._channel`: channel, uploader, creator, artist); plejlista ostaje u svom folderu. `QueueItem.channel_folder`
+  (čuva se u redu) isključuje takav podfolder iz dostignuća za plejlistu. Test: `test_channel_folder.py`, `test_gui`.
+- Proces izdanja: `publish_release.tools_folder()` traži folder „Alati" (Android SDK, JDK 21) iznad projekta, pa
+  provjera radi i iz worktreeja bez ANDROID_HOME/JAVA_HOME; završna poruka nabraja i Linux i prenosivu verziju.
+- Ispravke iz Codexovog pregleda 1.0.10 (Ahmed 3.12.2026: „ubaci sve po prijedlogu"), sve s testovima:
+  računar: MP3 pored praznog/oštećenog fajla istog imena dobija slobodno ime (`download.free_path`), ne lažno
+  „Već preuzeto"; prekinut titl iz govora ostavlja `speech_pending`, pa „Pokušaj ponovo" pravi titl iz postojećeg
+  videa; dostignuća i mjesečni pregled za isječak broje njegovo trajanje (`QueueItem.played_duration`) i stvarni
+  titl (`DownloadResult.subtitles`); model govora iste veličine se provjerava po SHA-256 prije nastavka; samostalni
+  host.py (instalacija iz izvora na Linuxu) više ne uvozi `.runtime`; `publish_release` poslije uspješne objave
+  javlja `PublishedWithErrors` („JE objavljen…", uz `--installers-only`), ne „Izdanje nije objavljeno".
+  Dodatak 1.0.5 (objaviti na Edge Add-ons i AMO uz 1.0.11): snimci iste putanje s različitim `?id=` ostaju odvojeni
+  (ključ zanemaruje samo potpise i rokove, `VOLATILE_PARAMS`), HTML stranica na `.m3u8` adresi nije video.
+  Android: neuspio upis titla se javlja („Završeno, bez titla", napomena na kartici), prekid briše i titlove;
+  titl se ne može uključiti uz isječak; isječak u istoriji/pregledu/dostignućima ima svoje trajanje; „Pokušaj
+  ponovo" ne briše crvenu karticu unaprijed (`History.addReplacingFailed`); Android 15 rok od 6 sati za dataSync:
+  `onTimeout` zaustavlja servis, poslovi ostaju kao prekinuti („Android je zaustavio…"), a pad `startForeground`
+  poslije roka se hvata. Sajt: iPhone/iPad (i iPadOS kao „MacIntel" s dodirom) dobijaju poruku i „Pošalji link"
+  (`site_home.IOS_TEXT`). README počinje tabelom platformi. Za kasnije: zbir veličine plejliste, istorija po fajlu.
+- Drugi prijedlog iz pregleda (3.12.2026): Android posao pamti odredište (`Job.location`, `saveLocation` u
+  DownloadState.kt; promjena postavke dok posao čeka ga ne mijenja), ekran kvaliteta unaprijed kaže da uz titl i
+  video ide u Downloads, a gotova kartica i obavještenje pokazuju stvarni folder (`HistoryItem.location`).
+  Računar: grupa s neuspjelim stavkama pokaže karticu „Sačuvano 18 od 20" s „Ponovi neuspjele (2)" samo za tu
+  grupu (`_note_batch_partial`, `_retry_items`). Sajt: uz Store dugme instaler piše „Preuzmi .exe za Windows 10 i
+  11" (`site_home.EXE_BUTTON`).
+- Treći prijedlog (sajt, 3.12.2026): „Mac" u vodičima vodi na `index.html#panel-mac`; Firefox i Edge na stranici
+  dodatka u dva koraka (`build_site.STORE_STEPS`: 1. program s linkom, 2. dodatak); izbor Android na vrhu pokaže
+  telefon (postojeći snimak) i „1. Podijeli · 2. Video Download · 3. Izaberi kvalitet" umjesto demoa za računar, a
+  „Kako radi" korake za telefon (`site_home.ANDROID_HERO`, `[data-how]`); kartice „Samo zvuk" i „Plejliste" vode na
+  vodiče (`TILE_GUIDES`). Promo stranice i dalje bez riječi YouTube/TikTok (`build_site` to provjerava).
+- Priprema 1.0.11 (Ahmed 3.12.2026: „pripremi 1.0.11"): `__version__` 1.0.11, Android versionCode 23 / 1.0.11,
+  dodatak 1.0.5, „Šta je novo" na 5 jezika (`changelog.py`, `android_changelog.py`). Povećanje verzije se ne
+  commituje prije „objavi".
 Za 1.0.3:
 - Android: podsjetnik za prilog kao na računaru (Support.kt, SupportUi.kt): traka na Početnoj svakih 10 preuzimanja,
   prozor jednom sedmično (prvi put poslije 5), „Već sam podržao" 90 dana, najviše jedan poziv dnevno zajedno s

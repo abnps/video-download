@@ -30,6 +30,35 @@ def is_frozen() -> bool:
     return bool(getattr(sys, "frozen", False))
 
 
+# Prenosiva Windows verzija (Ahmed 26.11.2026, ideja iz analize VidBee): isti paket kao instaler, u .zip-u, uz
+# oznaku portable.txt pored VideoDownload.exe. Tada su podešavanja, red, istorija, yt-dlp i model za titl u folderu
+# „Podaci" pored programa (npr. na USB-u), a ne u registru i AppData. Host za browser je u host\, pa gleda i iznad.
+PORTABLE_MARKER = "portable.txt"
+PORTABLE_DATA = "Podaci"
+
+
+def portable_dir(executable: str | None = None, frozen: bool | None = None, platform: str = sys.platform) -> Path | None:
+    """Folder prenosive verzije (onaj s portable.txt) ili None kad je program instaliran ili u razvoju."""
+    if not (is_frozen() if frozen is None else frozen) or platform != "win32":
+        return None
+    folder = Path(executable or sys.executable).resolve().parent
+    for candidate in (folder, folder.parent):
+        if (candidate / PORTABLE_MARKER).is_file():
+            return candidate
+    return None
+
+
+def enable_portable_mode(environ=os.environ, **kwargs) -> Path | None:
+    """Prenosiva verzija: VIDEODL_DATA_DIR → „Podaci" pored programa (svi podaci već slijede tu varijablu)."""
+    folder = portable_dir(**kwargs)
+    if folder is None or environ.get("VIDEODL_DATA_DIR"):
+        return None
+    data = folder / PORTABLE_DATA
+    data.mkdir(exist_ok=True)
+    environ["VIDEODL_DATA_DIR"] = str(data)
+    return data
+
+
 def user_data_base(platform: str = sys.platform, environ=os.environ, home: Path | None = None) -> Path:
     """Folder u kojem program drži svoj folder podataka („VideoDownload"): na Windowsu %LOCALAPPDATA%,
     na Macu ~/Library/Application Support, drugdje XDG_DATA_HOME ili ~/.local/share."""

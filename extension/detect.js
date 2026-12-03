@@ -61,7 +61,12 @@ export function classifyResponse({ url, type, statusCode, responseHeaders }) {
   return { kind, url, size, label: shortLabel(parsed) };
 }
 
+// Stranica (npr. prijava ili greška) na adresi koja završava sa .m3u8 nije video; text/plain ostaje dozvoljen,
+// jer ga neki serveri šalju za prave manifeste.
+const PAGE_TYPES = new Set(["text/html", "application/xhtml+xml"]);
+
 function kindOf(contentType, extension) {
+  if (PAGE_TYPES.has(contentType)) return null;
   if (HLS_TYPES.has(contentType)) return "hls";
   if (DASH_TYPES.has(contentType)) return "dash";
   if (FILE_TYPES.has(contentType)) return "file";
@@ -108,9 +113,18 @@ export function addMedia(list, media, max = MAX_MEDIA_PER_TAB) {
   return list.length >= max ? list : [...list, media];
 }
 
+// Privremeni dijelovi linka (potpis, rok, keš): isti tok s novim potpisom ostaje jedna stavka. Ostali parametri
+// (npr. ?id=, jezik, kvalitet) biraju drugi snimak, pa ostaju u ključu (Codexov pregled 3.12.2026).
+const VOLATILE_PARAMS =
+  /^(token|sig|signature|expires?|exp|e|st|ts|t|_|nonce|hash|hmac|md5|auth|auth_key|acl|ttl|policy|key-pair-id|hdnts|hdnea|hdntl|validfrom|validto|x-amz-.*|x-goog-.*)$/i;
+
 function mediaKey(media) {
   const parsed = new URL(media.url);
-  return `${media.kind}|${parsed.origin}${parsed.pathname}`;
+  const stable = [...parsed.searchParams]
+    .filter(([name]) => !VOLATILE_PARAMS.test(name))
+    .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
+  const query = new URLSearchParams(stable).toString();
+  return `${media.kind}|${parsed.origin}${parsed.pathname}${query ? `?${query}` : ""}`;
 }
 
 export function kindLabel(media) {

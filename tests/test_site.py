@@ -61,7 +61,10 @@ class SiteTest(unittest.TestCase):
                     self.assertIsNotNone(link)
                     self.assertIn(f'href="{url}"', link.group())
                     self.assertNotRegex(link.group().split(">", 1)[0], r'\bhidden\b')
-                    self.assertIn(site_home.HOME[lang][label], link.group(1))
+                    # Uz Store dugme instaler piše „.exe za Windows 10 i 11" (EXE_BUTTON, 3.12.2026).
+                    expected = (site_home.EXE_BUTTON[lang] if platform == "win" and site_home.STORE_LIVE
+                                else site_home.HOME[lang][label])
+                    self.assertIn(expected, link.group(1))
             self.assertIn(html.escape(site_home.HOME[lang]["platform_label"]), page)
             self.assertIn(site_home.HOME[lang]["mac_req"], page)
             self.assertIn(site_home.HOME[lang]["android_req"], page)
@@ -154,6 +157,26 @@ class SiteTest(unittest.TestCase):
                 self.assertNotIn("edge://extensions", page)
                 chrome = page.split("<h2 style=\"margin-top:0\">Chrome", 1)[1].split("</ol>", 1)[0]
                 self.assertEqual(chrome.count("<li>"), 3)
+
+    def test_visitor_paths_from_the_review(self):
+        """Prijedlog iz pregleda 3.12.2026: Mac u vodičima, dodatak u dva koraka, Android na vrhu, vodiči u funkcijama."""
+        for lang in build_site.LANGUAGES:
+            prefix = build_site.TEXTS[lang]["dir"]
+            with self.subTest(language=lang):
+                guide = self.pages[prefix + "video-to-mp3.html"]
+                self.assertIn('href="index.html#panel-mac">Mac</a>', guide)
+                self.assertNotIn('href="index.html#install">Mac</a>', guide)
+                extension = self.pages[prefix + "extension.html"]
+                for url in (build_site.FIREFOX_AMO, build_site.EDGE_ADDON):
+                    box = extension.split(f'href="{url}"', 1)[0].rsplit('<div class="box">', 1)[1]
+                    self.assertIn('href="index.html"', box)  # korak 1 (program) dolazi prije dugmeta dodatka
+                    self.assertIn(build_site.STORE_STEPS[lang][0], box)
+                home = self.pages[prefix + "index.html"]
+                self.assertIn("data-android-stage hidden", home)
+                self.assertIn("platform-android-light-", home.split("data-android-stage", 1)[1][:400])
+                self.assertEqual(home.count('class="steps" data-how='), 2)
+                self.assertIn('href="video-to-mp3.html"', home)
+                self.assertIn('href="playlist.html"', home)
 
     def test_legal_pages_carry_the_same_text_as_the_app(self):
         self.assertIn("vlastitih videa", self.pages["bs/terms.html"])
