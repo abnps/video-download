@@ -120,6 +120,46 @@
     <xhtml:link rel="alternate" hreflang="fr" href="https://abnps.github.io/video-download/fr/android-guide.html"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://abnps.github.io/video-download/android-guide.html"/>
   </url>
+  <url><loc>https://abnps.github.io/video-download/verify.html</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://abnps.github.io/video-download/verify.html"/>
+    <xhtml:link rel="alternate" hreflang="bs" href="https://abnps.github.io/video-download/bs/verify.html"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://abnps.github.io/video-download/de/verify.html"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://abnps.github.io/video-download/es/verify.html"/>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://abnps.github.io/video-download/fr/verify.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://abnps.github.io/video-download/verify.html"/>
+  </url>
+  <url><loc>https://abnps.github.io/video-download/bs/verify.html</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://abnps.github.io/video-download/verify.html"/>
+    <xhtml:link rel="alternate" hreflang="bs" href="https://abnps.github.io/video-download/bs/verify.html"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://abnps.github.io/video-download/de/verify.html"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://abnps.github.io/video-download/es/verify.html"/>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://abnps.github.io/video-download/fr/verify.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://abnps.github.io/video-download/verify.html"/>
+  </url>
+  <url><loc>https://abnps.github.io/video-download/de/verify.html</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://abnps.github.io/video-download/verify.html"/>
+    <xhtml:link rel="alternate" hreflang="bs" href="https://abnps.github.io/video-download/bs/verify.html"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://abnps.github.io/video-download/de/verify.html"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://abnps.github.io/video-download/es/verify.html"/>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://abnps.github.io/video-download/fr/verify.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://abnps.github.io/video-download/verify.html"/>
+  </url>
+  <url><loc>https://abnps.github.io/video-download/es/verify.html</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://abnps.github.io/video-download/verify.html"/>
+    <xhtml:link rel="alternate" hreflang="bs" href="https://abnps.github.io/video-download/bs/verify.html"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://abnps.github.io/video-download/de/verify.html"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://abnps.github.io/video-download/es/verify.html"/>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://abnps.github.io/video-download/fr/verify.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://abnps.github.io/video-download/verify.html"/>
+  </url>
+  <url><loc>https://abnps.github.io/video-download/fr/verify.html</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://abnps.github.io/video-download/verify.html"/>
+    <xhtml:link rel="alternate" hreflang="bs" href="https://abnps.github.io/video-download/bs/verify.html"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://abnps.github.io/video-download/de/verify.html"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://abnps.github.io/video-download/es/verify.html"/>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://abnps.github.io/video-download/fr/verify.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://abnps.github.io/video-download/verify.html"/>
+  </url>
   <url><loc>https://abnps.github.io/video-download/video-to-mp3.html</loc>
     <xhtml:link rel="alternate" hreflang="en" href="https://abnps.github.io/video-download/video-to-mp3.html"/>
     <xhtml:link rel="alternate" hreflang="bs" href="https://abnps.github.io/video-download/bs/video-to-mp3.html"/>

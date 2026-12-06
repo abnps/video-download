@@ -18,7 +18,7 @@ import site_home  # noqa: E402
 
 from videodl import __version__, changelog  # noqa: E402
 
-PAGES = ("index.html", "guides.html", "android-guide.html", *(f"{slug}.html" for slug in site_guides.GUIDES), "changelog.html",
+PAGES = ("index.html", "guides.html", "android-guide.html", "verify.html", *(f"{slug}.html" for slug in site_guides.GUIDES), "changelog.html",
          "terms.html", "privacy.html", "licenses.html", "extension.html", "impressum.html")
 # Od 1.0.0 sajt ima i stranicu „Video Download 1.0" (site_release uključuje se sam).
 import site_release  # noqa: E402
@@ -177,6 +177,24 @@ class SiteTest(unittest.TestCase):
                 self.assertEqual(home.count('class="steps" data-how='), 2)
                 self.assertIn('href="video-to-mp3.html"', home)
                 self.assertIn('href="playlist.html"', home)
+
+    def test_checksums_live_in_the_guide_and_buttons_show_only_a_check_mark(self):
+        """Ahmed 6.12.2026: SHA-256 u vodič verify.html; ispod dugmadi samo „✓ Zvanični fajl" koji vodi tamo."""
+        import site_verify
+
+        sums = build_site.checksum_urls(build_site.__version__, build_site.android_version_name())
+        self.assertIn(site_verify.PAGE, build_site.sitemap_xml())
+        for lang in build_site.LANGUAGES:
+            prefix = build_site.TEXTS[lang]["dir"]
+            with self.subTest(language=lang):
+                home = self.pages[prefix + "index.html"]
+                self.assertNotIn(".sha256", home)  # nijedan link na kontrolni zbir na početnoj
+                self.assertEqual(home.count(site_verify.badge(lang)), 4)  # Windows, Mac, Android, Linux
+                guide = self.pages[prefix + site_verify.PAGE]
+                for url in sums.values():
+                    self.assertIn(f'href="{url}"', guide)
+                self.assertIn("Get-FileHash", guide)
+                self.assertIn("sha256sum", guide)
 
     def test_legal_pages_carry_the_same_text_as_the_app(self):
         self.assertIn("vlastitih videa", self.pages["bs/terms.html"])

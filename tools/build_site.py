@@ -25,6 +25,7 @@ import site_home  # noqa: E402  (početna stranica: šablon i tekstovi)
 import site_android  # noqa: E402  (Android tutorijal)
 import site_impressum  # noqa: E402  (Impressum, tek kad ima podataka)
 import site_codesigning  # noqa: E402  (Code signing policy, tek kad SignPath odobri)
+import site_verify  # noqa: E402  (vodič „Provjera preuzetog fajla", SHA-256)
 import site_winget  # noqa: E402  (winget vodič, tek kad Microsoft prihvati paket)
 import site_release  # noqa: E402  (stranica „1.0", sama se uključi od verzije 1.0.0)
 
@@ -505,7 +506,7 @@ def software_jsonld(lang: str) -> str:
     return f'<script type="application/ld+json">\n{text}\n</script>'
 
 
-SITEMAP_PAGES = ("index.html", "guides.html", site_android.PAGE, *(f"{slug}.html" for slug in site_guides.GUIDES), "changelog.html",
+SITEMAP_PAGES = ("index.html", "guides.html", site_android.PAGE, site_verify.PAGE, *(f"{slug}.html" for slug in site_guides.GUIDES), "changelog.html",
                  "extension.html", "terms.html", "privacy.html", "licenses.html",
                  *((site_impressum.PAGE,) if site_impressum.enabled() else ()),
                  *((site_codesigning.PAGE,) if site_codesigning.enabled() else ()))
@@ -1108,6 +1109,8 @@ def build(size_mb: int | None = None) -> dict[str, str]:
         for slug in site_guides.GUIDES:
             pages[f"{prefix}{slug}.html"] = _page(lang, f"{slug}.html", *site_guides.guide_body(
                 lang, slug, issue_url=ISSUE_URL, installer_url=INSTALLER_URL, win_button=site_home.HOME[lang]["win_btn"]))
+        pages[f"{prefix}{site_verify.PAGE}"] = _page(lang, site_verify.PAGE, *site_verify.body(
+            lang, __version__, checksum_urls(__version__, android_version_name()), site_home.VERIFY_TEXT[lang][2]))
         pages[f"{prefix}terms.html"] = page_terms(lang)
         pages[f"{prefix}privacy.html"] = page_privacy(lang)
         pages[f"{prefix}licenses.html"] = page_licenses(lang)

@@ -8,6 +8,7 @@ programu). Sajt nema kolačiće ni tuđe skripte: animacije su CSS + assets/site
 import html
 
 import site_platforms  # odjeljak „Na svakoj platformi" u Funkcijama
+import site_verify  # „✓ Zvanični fajl" ispod dugmadi i vodič s SHA-256 (verify.html)
 
 import site_winget
 
@@ -634,16 +635,15 @@ def ios_note(lang: str) -> str:
             f'<button type="button" data-send-link>{button}</button></p>')
 
 
-def portable_line(lang: str, url: str, checksum_url: str) -> str:
+def portable_line(lang: str, url: str, checksum_url: str = "") -> str:
+    # SHA-256 je u vodiču (site_verify, Ahmed 6.12.2026); ovdje samo link na .zip.
     label, tip = PORTABLE_TEXT[lang]
-    check = VERIFY_TEXT[lang][0]
-    return (f'<p class="meta portable"><a href="{url}" title="{tip}">{label}</a> · '
-            f'<a href="{checksum_url}" title="{VERIFY_TEXT[lang][1]}">{check}</a></p>')
+    return f'<p class="meta portable"><a href="{url}" title="{tip}">{label}</a></p>'
 
 
 def verify_link(lang: str, url: str) -> str:
-    label, tip = VERIFY_TEXT[lang][:2]
-    return f'<p class="meta verify"><a href="{url}" title="{tip}">{label}</a></p>'
+    # Ispod dugmeta samo potvrda „✓ Zvanični fajl"; .sha256 i uputa su u vodiču verify.html (Ahmed 6.12.2026).
+    return site_verify.badge(lang)
 
 
 
