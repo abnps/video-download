@@ -202,7 +202,18 @@ class SiteTest(unittest.TestCase):
                     self.assertEqual(images, [f"platform-{system}-dark-{lang}.webp", f"platform-{system}-light-{lang}.webp"])
                     for image in images:
                         self.assertTrue((build_site.SITE / "assets" / image).is_file(), image)
-                    self.assertIn(f"{names[system]} ·", shot.split('class="shot-note">', 1)[1])
+                    self.assertIn(f'alt="{html.escape(site_home.site_platforms.TEXT[lang]["alt"].format(name=names[system]))}"', shot)
+                self.assertNotIn("shot-note", hero)  # Ahmed 6.12.2026: bez oznake „Snimak programa · … · datum"
+                # Umjesto nje strelice lijevo i desno od slike i tačkice ispod, istim redom kao dugmad; bez skripte skrivene.
+                dots = hero.split('class="shot-dots"', 1)[1]
+                self.assertEqual(re.findall(r'data-platform="(\w+)"', dots), ["win", "mac", "android", "linux"])
+                self.assertIn("data-shot-nav hidden>", hero.split('class="shot-dots"', 1)[1].split(">", 1)[0] + ">")
+                previous, following, _ = (html.escape(text) for text in site_home.SHOT_NAV[lang])
+                stage = hero.split('<div class="shot-stage">', 1)[1]
+                self.assertTrue(stage.startswith(f'<button type="button" class="shot-arrow" data-shot-step="-1" '
+                                                 f'data-shot-nav aria-label="{previous}" hidden>'))
+                self.assertIn(f'data-shot-step="1" data-shot-nav aria-label="{following}" hidden>', stage)
+                self.assertEqual(hero.count('class="shot-arrow"'), 2)
                 self.assertNotIn("platform-windows", shots["mac"])
                 self.assertNotIn('class="app"', hero)
                 demo = home.split('<section id="how">', 1)[1].split("</section>", 1)[0]
@@ -246,10 +257,15 @@ class SiteTest(unittest.TestCase):
             hero = self.pages[build_site.TEXTS[lang]["dir"] + "index.html"].split('<div class="hero-shots"', 1)[1]
             hero = hero.split('<div class="hero-more"', 1)[0]
             for key, system in site_home.HERO_SHOTS:
-                shot = hero.split(f'data-shot="{key}"', 1)[1].split('<p class="shot-note">', 1)[0]
+                shot = hero.split(f'data-shot="{key}"', 1)[1].split("</figure>", 1)[0]
                 self.assertEqual(shot.count('class="live-bar '), len(platforms.BARS[system]), (lang, system))
         css = (build_site.SITE / "assets" / "site.css").read_text(encoding="utf-8")
         self.assertIn("@media (prefers-reduced-motion: reduce) { .live-bar { display: none; } }", css)
+        # Traka se puni do kraja („od 0 do 100%") pa zazeleni; kašnjenje iz Pythona računa s istim dijelom kruga.
+        self.assertIn(f"{round(platforms.GROW * 100)}%, to {{ width: 100%; }}", css)
+        self.assertIn("background-color: #43a047", css)
+        for system, bars in platforms.BARS.items():
+            self.assertEqual(len(platforms.CYCLE_S[system]), len(bars), system)
 
     def test_checksums_live_in_the_guide_and_buttons_show_only_a_check_mark(self):
         """Ahmed 6.12.2026: SHA-256 u vodič verify.html; ispod dugmadi samo „✓ Zvanični fajl" koji vodi na karticu

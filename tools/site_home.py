@@ -5,7 +5,6 @@ programu). Sajt nema kolačiće ni tuđe skripte: animacije su CSS + assets/site
 `prefers-reduced-motion`. Bez Microsoftovih znakova i slika — samo stil.
 """
 
-import datetime
 import html
 
 import site_platforms  # odjeljak „Na svakoj platformi" u Funkcijama
@@ -623,31 +622,41 @@ def tile_guide(key: str, lang: str) -> str:
 # Mac i Linux na GitHub mašinama (macOS 15, Ubuntu; site-shots.yml), Android iz prave aplikacije (Robolectric). Odmah
 # se učitava samo prvi; ostali su skriveni i učitaju se poslije (site.js), pa prvi prikaz nije teži.
 HERO_SHOTS = (("win", "windows"), ("mac", "macos"), ("android", "android"), ("linux", "linux"))
-# Dan snimanja svake platforme (oznaka ispod slike). 6.12.2026, sve iz main (1.0.11): Windows lokalno, Linux run
-# 47675396253, Mac run 47677425720 (alat s popravkom prvog snimka), Android lokalno (Robolectric; isti do bajta kao
-# snimak od 22.11.2026, glavni ekran se u 1.0.11 nije mijenjao).
-SHOTS_TAKEN = {"windows": "2026-12-06", "macos": "2026-12-06", "linux": "2026-12-06", "android": "2026-12-06"}
-SHOT_NOTE = {
-    "en": ("App screenshot · {name} · {date}", "%d %b %Y"),
-    "bs": ("Snimak programa · {name} · {date}", "%d.%m.%Y"),
-    "de": ("Screenshot des Programms · {name} · {date}", "%d.%m.%Y"),
-    "es": ("Captura del programa · {name} · {date}", "%d/%m/%Y"),
-    "fr": ("Capture du programme · {name} · {date}", "%d/%m/%Y"),
+# Snimci od 6.12.2026, sve iz main (1.0.11): Windows lokalno, Linux run 47675396253, Mac run 47677425720 (alat s
+# popravkom prvog snimka), Android lokalno (Robolectric; isti do bajta kao snimak od 22.11.2026). Oznaka ispod slike
+# („Snimak programa · sistem · datum") uklonjena na Ahmedov zahtjev 6.12.2026; opis slike ostaje u alt tekstu.
+# Umjesto nje (Ahmed 6.12.2026): strelice lijevo i desno od slike i tačkice ispod. Biraju platformu kao dugmad iznad
+# (tačkice imaju isti data-platform, pa ih site.js veže isto); strelice idu ukrug, snimak klizi u smjeru strelice.
+# Bez JavaScripta su skrivene (kao i izbor platforme). Tekst: natpisi za čitače ekrana.
+SHOT_NAV = {
+    "en": ("Previous platform", "Next platform", "Screenshots by platform"),
+    "bs": ("Prethodna platforma", "Sljedeća platforma", "Snimci po platformama"),
+    "de": ("Vorherige Plattform", "Nächste Plattform", "Screenshots nach Plattform"),
+    "es": ("Plataforma anterior", "Plataforma siguiente", "Capturas por plataforma"),
+    "fr": ("Plateforme précédente", "Plateforme suivante", "Captures par plateforme"),
 }
+_CHEVRON = ('<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" '
+            'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{path}"/></svg>')
 
 
 def hero_shots(lang: str, up: str) -> str:
     alt = site_platforms.TEXT[lang]["alt"]
-    template, date_format = SHOT_NOTE[lang]
-    shots = []
+    previous, following, group = (html.escape(text) for text in SHOT_NAV[lang])
+    shots, dots = [], []
     for i, (key, system) in enumerate(HERO_SHOTS):
         name = site_platforms.NAMES[system]
-        date = datetime.date.fromisoformat(SHOTS_TAKEN[system]).strftime(date_format).lstrip("0")
         device = site_platforms._device(up, system, lang, alt.format(name=name), eager=(i == 0))
-        note = html.escape(template.format(name=name, date=date))
-        shots.append(f'<div class="shot" data-shot="{key}"{"" if i == 0 else " hidden"}>{device}'
-                     f'<p class="shot-note">{note}</p></div>')
-    return f'<div class="shots" data-shots>{"".join(shots)}</div>'
+        shots.append(f'<div class="shot" data-shot="{key}"{"" if i == 0 else " hidden"}>{device}</div>')
+        dots.append(f'<button type="button" data-platform="{key}" aria-label="{name}" title="{name}" '
+                    f'aria-pressed="{"true" if i == 0 else "false"}"></button>')
+
+    def arrow(step: int, label: str, path: str) -> str:
+        return (f'<button type="button" class="shot-arrow" data-shot-step="{step}" data-shot-nav aria-label="{label}" '
+                f'hidden>{_CHEVRON.format(path=path)}</button>')
+
+    return (f'<div class="shot-stage">{arrow(-1, previous, "M15 5l-7 7 7 7")}'
+            f'<div class="shots" data-shots>{"".join(shots)}</div>{arrow(1, following, "M9 5l7 7-7 7")}</div>'
+            f'<div class="shot-dots" role="group" aria-label="{group}" data-shot-nav hidden>{"".join(dots)}</div>')
 
 
 def ios_note(lang: str) -> str:

@@ -14,11 +14,12 @@ REQ_KEYS = {"windows": "win_req", "macos": "mac_req", "linux": "linux_req", "and
 BTN_KEYS = {"windows": "win_btn", "macos": "mac_btn", "linux": "linux_btn", "android": "android_btn"}
 SIZES = {"windows": (860, 470), "macos": (860, 470), "linux": (860, 470), "android": (411, 891)}
 
-# Trake napretka na snimcima (Ahmed 6.12.2026: „nije animirana progres bar linija"). Snimak je zamrznut, pa sajt preko
-# svake trake crta isto kretanje kao program: na računaru boje sajta teku kroz traku (4 s) i preko popunjenog dijela
-# prelazi sjaj (1,6 s; videodl/widgets.py AnimatedProgress), na Androidu jednobojna traka sa sjajem (Progress.kt).
-# Popunjenost ostaje kao na snimku, da se slaže s brojem pored trake. Pikseli WebP slike (izmjereno 6.12.2026 na svih
-# 40 snimaka, isti na svim jezicima i u obje teme): vrsta, lijevo, gore, desno, dolje, kraj popunjenog dijela.
+# Trake napretka na snimcima (Ahmed 6.12.2026: „nije animirana progres bar linija", pa „neka idu do kraja od 0 do
+# 100%"). Snimak je zamrznut, pa sajt preko svake trake crta preuzimanje kao u programu: traka kreće od procenta sa
+# snimka, puni se do kraja, zazeleni i kratko pulsira, pa kreće novo od 0; usput na računaru boje sajta teku kroz traku
+# (4 s) i preko popunjenog dijela prelazi sjaj (1,6 s; videodl/widgets.py AnimatedProgress), na Androidu jednobojna
+# traka sa sjajem (Progress.kt). Pikseli WebP slike (izmjereno 6.12.2026 na svih 40 snimaka, isti na svim jezicima i u
+# obje teme): vrsta, lijevo, gore, desno, dolje, kraj popunjenog dijela (procenat sa snimka).
 # test_site provjerava da su trake na slikama baš tu; novi snimci s drugim rasporedom traže novo mjerenje.
 SHOT_PX = {"windows": (1720, 940), "macos": (1720, 940), "linux": (1720, 940), "android": (786, 1704)}
 BARS = {
@@ -30,6 +31,10 @@ BARS = {
 }
 # Širina sjaja: 60 px u programu (snimak je dvostruke oštrine), na Androidu 60 dp (×3, pa umanjeno na 786 px).
 SHINE_PX = {"windows": 120, "macos": 120, "linux": 120, "android": 115}
+# Jedno preuzimanje u sekundama, za svaku traku redom (sporije traka sa 2 MB/s); različite dužine, pa trake ne idu
+# zajedno. Punjenje traje GROW dijela kruga, ostatak je zelena traka (u site.css isti procenat: 82%).
+CYCLE_S = {"windows": (9, 14), "macos": (9, 14), "linux": (9, 14), "android": (9, 14, 11)}
+GROW = 0.82
 
 TEXT = {
     "en": {
@@ -124,13 +129,15 @@ def _live_bars(system: str) -> str:
     """Žive trake preko snimka (BARS); položaj u procentima slike, pa prate svaku veličinu okvira."""
     width, height = SHOT_PX[system]
     bars = []
-    for kind, left, top, right, bottom, fill in BARS[system]:
+    for (kind, left, top, right, bottom, fill), cycle in zip(BARS[system], CYCLE_S[system], strict=True):
         # Lijevo je izmjeren već omekšani piksel ivice; desno, gore i dolje piksel više, da se pokrije i taj rub.
         top, right, bottom = top - 1, right + 1, bottom + 1
-        span, filled, shine = right - left + 1, fill - left, SHINE_PX[system]
+        span = right - left + 1
+        # Negativno kašnjenje: traka se pojavi baš na procentu sa snimka i odatle se puni dalje.
+        start = (fill - left) / span * GROW * cycle
         style = (f"left:{left / width * 100:.3f}%;top:{top / height * 100:.3f}%;width:{span / width * 100:.3f}%;"
-                 f"height:{(bottom - top + 1) / height * 100:.3f}%;--p:{filled / span:.4f};"
-                 f"--s:{shine / filled * 100:.2f}%;--r:{filled / shine:.3f}")
+                 f"height:{(bottom - top + 1) / height * 100:.3f}%;--d:{cycle}s;--t:-{start:.2f}s;"
+                 f"--s:{SHINE_PX[system] / span * 100:.2f}cqw")
         bars.append(f'<span class="live-bar live-{kind}" style="{style}"><i></i></span>')
     return "".join(bars)
 

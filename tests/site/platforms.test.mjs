@@ -34,7 +34,13 @@ function page(userAgent = "Windows", hash = "", touch = 0, { reduce = true } = {
       return a;
     },
   }));
-  const shotBox = { clientWidth: 500, querySelectorAll: (selector) => (selector === "[data-shot]" ? shots : []) };
+  const vars = {};
+  const shotBox = Object.assign(node(), { clientWidth: 500, querySelectorAll: (selector) => (selector === "[data-shot]" ? shots : []),
+    style: { setProperty(key, value) { vars[key] = value; }, removeProperty(key) { delete vars[key]; } } });
+  // Strelice lijevo i desno od snimka (skrivene dok skripta ne krene).
+  const arrows = [-1, 1].map((shotStep) => Object.assign(node({ shotStep: String(shotStep) }), { hidden: true }));
+  // Desna kolona vrha (400×500 od tačke 100,0): ovdje miš naginje snimak.
+  const heroShots = Object.assign(node(), { getBoundingClientRect: () => ({ left: 100, top: 0, width: 400, height: 500 }) });
   // Lijevi dio vrha: s dva dugmeta (Store i .exe, samo Windows) viši je nego s jednim.
   const store = node({ platformDownload: "win" });
   const copy = { style: {}, getBoundingClientRect: () => ({ height: store.hidden ? 400 : 464.4 }) };
@@ -42,11 +48,11 @@ function page(userAgent = "Windows", hash = "", touch = 0, { reduce = true } = {
   const how = [node({ how: "desktop" }), node({ how: "android" }), node({ how: "desktop" })];  // koraci, Android, demo
   how[1].hidden = true;
   const iosNote = Object.assign(node(), { hidden: true, querySelector: (selector) => selector === "[data-send-link]" ? send : null });
-  const singles = { header: node(), ".tabs": node(), ".platform-choice": choice, "[data-shots]": shotBox,
+  const singles = { header: node(), ".tabs": node(), ".platform-choice": choice, "[data-shots]": shotBox, ".hero-shots": heroShots,
     "[data-download-short]": short, "[data-install-help]": help, "[data-ios-note]": iosNote };
   const groups = { ".tabs a": tabs, "[data-platform]": choices, "a[data-platform-download]": links,
     "[data-platform-download]": [...links, store], "[data-platform-requirements]": requirements,
-    "[data-how]": how, ".hero-copy, .hero-more": [copy, more] };
+    "[data-how]": how, ".hero-copy, .hero-more": [copy, more], "[data-shot-step]": arrows, "[data-shot-nav]": arrows };
   const location = { hash, href: `https://example.org/sajt/${hash}` };
   vm.runInNewContext(source, {
     document: { documentElement: node(), addEventListener() {},
@@ -58,7 +64,7 @@ function page(userAgent = "Windows", hash = "", touch = 0, { reduce = true } = {
     addEventListener: (event, callback) => { events[event] = callback; }, setTimeout() {}, clearTimeout() {},
   });
   return { choices, links, store, requirements, tabs, panels, choice, short, help, location, events, iosNote, send, shared,
-    shots, how, copy, more };
+    shots, how, copy, more, heroShots, vars, arrows, shotBox };
 }
 
 const visible = (p) => p.shots.filter((s) => !s.hidden).map((s) => s.dataset.shot);
@@ -128,6 +134,41 @@ test("ručni izbor klizi po redoslijedu dugmadi: udesno stari ide lijevo, ulijev
   assert.deepEqual(visible(p), ["android"]);
 });
 
+test("strelice idu ukrug i snimak klizi u smjeru strelice; izbor prati i dugmad za preuzimanje", () => {
+  const p = page("Windows", "", 0, { reduce: false });
+  const [left, right] = p.arrows;
+  assert.ok(p.arrows.every((a) => !a.hidden));  // skripta ih pokaže
+  const [win, mac, , linux] = p.shots;
+  left.handlers.click();  // Windows ← : ukrug na Linux, a stari snimak ide udesno (kao da se lista nazad)
+  selected(p, "linux");
+  assert.deepEqual(moves(win.animations[0]), ["none", "translateX(110px)"]);
+  assert.deepEqual(moves(linux.animations[0]), ["translateX(-110px)", "none"]);
+  linux.animations[0].finish();
+  right.handlers.click();  // Linux → : ukrug na Windows, stari ide ulijevo iako je Windows prvi po redu
+  selected(p, "win");
+  assert.deepEqual(moves(linux.animations[1]), ["none", "translateX(-110px)"]);
+  linux.animations[1].finish();
+  right.handlers.click();
+  selected(p, "mac");
+  assert.deepEqual(moves(mac.animations[0]), ["translateX(110px)", "none"]);
+});
+
+test("prevlačenje prstom po snimku lista platforme, a mišem ne", () => {
+  const p = page("Windows", "", 0, { reduce: false });
+  p.shotBox.handlers.pointerdown({ pointerType: "touch", clientX: 300 });
+  p.shotBox.handlers.pointerup({ clientX: 220 });  // prst ulijevo: sljedeća
+  selected(p, "mac");
+  p.shotBox.handlers.pointerdown({ pointerType: "touch", clientX: 200 });
+  p.shotBox.handlers.pointerup({ clientX: 290 });  // udesno: nazad
+  selected(p, "win");
+  p.shotBox.handlers.pointerdown({ pointerType: "touch", clientX: 200 });
+  p.shotBox.handlers.pointerup({ clientX: 225 });  // premalo: ništa
+  selected(p, "win");
+  p.shotBox.handlers.pointerdown({ pointerType: "mouse", clientX: 300 });
+  p.shotBox.handlers.pointerup({ clientX: 100 });
+  selected(p, "win");
+});
+
 test("brzi klikovi prekinu prethodno klizanje, a ostaje samo posljednji izbor", () => {
   const p = page("Windows", "", 0, { reduce: false });
   p.choices[1].handlers.click();
@@ -176,4 +217,15 @@ test("direktan link na Android upute ima prednost nad automatskim izborom", () =
   p.location.hash = "#panel-mac";
   p.events.hashchange();
   selected(p, "mac");
+});
+
+test("snimak na vrhu se naginje prema mišu, a kad miš ode vraća se; uz smanjen pokret ne prati miša", () => {
+  const p = page("Windows", "", 0, { reduce: false });
+  p.heroShots.handlers.pointermove({ clientX: 500, clientY: 0 });  // gornji desni ugao kolone
+  assert.deepEqual({ ...p.vars }, { "--ry": "6deg", "--rx": "5deg" });
+  p.heroShots.handlers.pointermove({ clientX: 100, clientY: 500 });  // donji lijevi
+  assert.deepEqual({ ...p.vars }, { "--ry": "-6deg", "--rx": "-5deg" });
+  p.heroShots.handlers.pointerleave();
+  assert.deepEqual({ ...p.vars }, {});
+  assert.equal(page("Windows").heroShots.handlers.pointermove, undefined);  // reduce: true
 });
