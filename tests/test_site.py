@@ -261,6 +261,8 @@ class SiteTest(unittest.TestCase):
                 self.assertEqual(shot.count('class="live-bar '), len(platforms.BARS[system]), (lang, system))
         css = (build_site.SITE / "assets" / "site.css").read_text(encoding="utf-8")
         self.assertIn("@media (prefers-reduced-motion: reduce) { .live-bar { display: none; } }", css)
+        # Dok snimak ne stigne (site.js ponovo pokušava), prozor je prazan: bez traka i bez znaka slomljene slike.
+        self.assertIn(".screen.waiting img, .screen.waiting .live-bar { opacity: 0; }", css)
         # Traka se puni do kraja („od 0 do 100%") pa zazeleni; kašnjenje iz Pythona računa s istim dijelom kruga.
         self.assertIn(f"{round(platforms.GROW * 100)}%, to {{ width: 100%; }}", css)
         self.assertIn("background-color: #43a047", css)

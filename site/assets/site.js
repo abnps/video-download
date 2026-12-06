@@ -323,6 +323,26 @@
     out.onfinish = done;
     out.oncancel = done;
   };
+  // Snimak koji se ne učita (prekid mreže, CDN odmah poslije objave) pokuša se ponovo do 3 puta, svaki put s novom
+  // adresom da browser ne vrati isti neuspjeh. Dok slike nema, .waiting skriva žive trake (Ahmed 6.12.2026: snimak
+  // Linuxa mu se jednom nije učitao, ostao je opis slike s trakama preko njega).
+  $$(".screen img").forEach((img) => {
+    const screen = img.closest(".screen");
+    let tries = 0;
+    const fresh = (url) => `${url.split("?")[0]}?r=${tries}`;
+    const retry = () => {
+      if (++tries > 3) return;
+      setTimeout(() => {
+        img.parentElement.querySelectorAll("source").forEach((s) => { s.srcset = fresh(s.srcset); });
+        img.src = fresh(img.getAttribute("src"));
+      }, 1500 * tries);
+    };
+    img.addEventListener("load", () => screen.classList.remove("waiting"));
+    img.addEventListener("error", retry);
+    if (img.complete && img.naturalWidth) return;
+    screen.classList.add("waiting");
+    if (img.complete && img.currentSrc) retry();  // pao je i prije nego što je skripta krenula
+  });
   // Ostali snimci se učitaju tek kad je stranica gotova, da prvi prikaz ne bude teži.
   if (shotList.length) {
     const later = () => setTimeout(() => shotList.forEach(loadShot), 1200);

@@ -660,7 +660,12 @@ html:not(.js) .platform-tabs button[aria-pressed="true"] { background: var(--car
 }
 .device .screen { position: relative; }
 .live-bar { position: absolute; container-type: inline-size; overflow: hidden; border-radius: 999px;
-  background: var(--vb-track); pointer-events: none; animation: vb-pulse var(--d) linear var(--t) infinite; }
+  background: var(--vb-track); pointer-events: none; animation: vb-pulse var(--d) linear var(--t) infinite;
+  transition: opacity .5s var(--ease); }
+/* Dok snimak ne stigne (ili site.js pokušava ponovo), prozor je prazan: bez traka koje lebde i bez znaka slomljene slike;
+   kad stigne, snimak i trake se lagano pojave. */
+.device .screen img { transition: opacity .5s var(--ease); }
+.screen.waiting img, .screen.waiting .live-bar { opacity: 0; }
 .live-bar i { position: absolute; top: 0; bottom: 0; left: 0; width: 0; overflow: hidden; border-radius: inherit;
   background: var(--vb-c, var(--vb-1));
   animation: vb-fill var(--d) linear var(--t) infinite, vb-done var(--d) linear var(--t) infinite; }

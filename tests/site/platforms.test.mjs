@@ -5,7 +5,7 @@ import vm from "node:vm";
 
 const source = await readFile(new URL("../../site/assets/site.js", import.meta.url), "utf8");
 
-function page(userAgent = "Windows", hash = "", touch = 0, { reduce = true } = {}) {
+function page(userAgent = "Windows", hash = "", touch = 0, { reduce = true, images = [] } = {}) {
   const node = (dataset = {}, attributes = {}) => ({
     dataset, attributes, hidden: false, handlers: {}, textContent: "Download", href: "",
     classList: { add() {}, remove() {}, toggle() {} },
@@ -22,7 +22,7 @@ function page(userAgent = "Windows", hash = "", touch = 0, { reduce = true } = {
   const requirements = names.map((platformRequirements) => node({ platformRequirements }));
   const tabs = names.map((name) => node({}, { href: `#panel-${name}`, "aria-controls": `panel-${name}` }));
   const panels = Object.fromEntries(names.map((name) => [`panel-${name}`, node()]));
-  const choice = node(), short = node(), help = node(), events = {};
+  const choice = node(), short = node(), help = node(), events = {}, timers = [];
   const send = node(), shared = [];
   // Vrh stranice: četiri snimka istim redom kao dugmad; bilježi se svako klizanje (WAAPI).
   const shots = names.map((shot, i) => Object.assign(node({ shot }), {
@@ -52,7 +52,8 @@ function page(userAgent = "Windows", hash = "", touch = 0, { reduce = true } = {
     "[data-download-short]": short, "[data-install-help]": help, "[data-ios-note]": iosNote };
   const groups = { ".tabs a": tabs, "[data-platform]": choices, "a[data-platform-download]": links,
     "[data-platform-download]": [...links, store], "[data-platform-requirements]": requirements,
-    "[data-how]": how, ".hero-copy, .hero-more": [copy, more], "[data-shot-step]": arrows, "[data-shot-nav]": arrows };
+    "[data-how]": how, ".hero-copy, .hero-more": [copy, more], "[data-shot-step]": arrows, "[data-shot-nav]": arrows,
+    ".screen img": images };
   const location = { hash, href: `https://example.org/sajt/${hash}` };
   vm.runInNewContext(source, {
     document: { documentElement: node(), addEventListener() {},
@@ -61,10 +62,24 @@ function page(userAgent = "Windows", hash = "", touch = 0, { reduce = true } = {
     window: {}, location, scrollY: 0,
     navigator: { userAgent, platform: userAgent, maxTouchPoints: touch, share: async (data) => { shared.push(data); } },
     matchMedia: (query) => ({ matches: query.includes("reduce") ? reduce : true }),
-    addEventListener: (event, callback) => { events[event] = callback; }, setTimeout() {}, clearTimeout() {},
+    addEventListener: (event, callback) => { events[event] = callback; }, setTimeout: (fn, ms) => { timers.push({ fn, ms }); },
+    clearTimeout() {},
   });
   return { choices, links, store, requirements, tabs, panels, choice, short, help, location, events, iosNote, send, shared,
-    shots, how, copy, more, heroShots, vars, arrows, shotBox };
+    shots, how, copy, more, heroShots, vars, arrows, shotBox, timers };
+}
+
+// Snimak u okviru: <div class="screen"><picture><source srcset> <img></picture> … žive trake</div>.
+function shotImage({ complete = false, naturalWidth = 0, currentSrc = "" } = {}) {
+  const classes = new Set();
+  const screen = { classes, classList: { add: (c) => classes.add(c), remove: (c) => classes.delete(c) } };
+  const source = { srcset: "assets/platform-linux-dark-en.webp" };
+  const img = { complete, naturalWidth, currentSrc, src: "", handlers: {},
+    getAttribute: (key) => (key === "src" ? "assets/platform-linux-light-en.webp" : undefined),
+    addEventListener(key, handler) { this.handlers[key] = handler; },
+    closest: (selector) => (selector === ".screen" ? screen : null),
+    parentElement: { querySelectorAll: (selector) => (selector === "source" ? [source] : []) } };
+  return { img, screen, source };
 }
 
 const visible = (p) => p.shots.filter((s) => !s.hidden).map((s) => s.dataset.shot);
@@ -228,4 +243,32 @@ test("snimak na vrhu se naginje prema mišu, a kad miš ode vraća se; uz smanje
   p.heroShots.handlers.pointerleave();
   assert.deepEqual({ ...p.vars }, {});
   assert.equal(page("Windows").heroShots.handlers.pointermove, undefined);  // reduce: true
+});
+
+test("snimak koji se ne učita: do 3 nova pokušaja s novom adresom; trake čekaju dok slika ne stigne", () => {
+  const loaded = shotImage({ complete: true, naturalWidth: 1720, currentSrc: "https://example.org/a.webp" });
+  const pending = shotImage();  // lijeno učitavanje, još nije krenulo
+  const failed = shotImage({ complete: true, currentSrc: "https://example.org/assets/platform-linux-dark-en.webp" });
+  const p = page("Windows", "", 0, { images: [loaded, pending, failed].map((x) => x.img) });
+  assert.equal(loaded.screen.classes.has("waiting"), false);
+  assert.equal(pending.screen.classes.has("waiting"), true);
+  assert.equal(failed.screen.classes.has("waiting"), true);
+  const retries = () => p.timers.filter((t) => [1500, 3000, 4500].includes(t.ms));
+  assert.equal(retries().length, 1);  // pao prije skripte: novi pokušaj odmah zakazan
+  retries()[0].fn();
+  assert.equal(failed.source.srcset, "assets/platform-linux-dark-en.webp?r=1");
+  assert.equal(failed.img.src, "assets/platform-linux-light-en.webp?r=1");
+  p.timers.length = 0;
+  for (const [n, ms] of [[1, 1500], [2, 3000], [3, 4500]]) {
+    pending.img.handlers.error();
+    assert.deepEqual(p.timers.map((t) => t.ms), [ms]);
+    p.timers.pop().fn();
+    assert.equal(pending.source.srcset, `assets/platform-linux-dark-en.webp?r=${n}`);
+    assert.equal(pending.img.src, `assets/platform-linux-light-en.webp?r=${n}`);
+    assert.equal(pending.screen.classes.has("waiting"), true);
+  }
+  pending.img.handlers.error();
+  assert.equal(p.timers.length, 0);  // poslije trećeg ponovnog pokušaja odustaje
+  pending.img.handlers.load();
+  assert.equal(pending.screen.classes.has("waiting"), false);
 });
