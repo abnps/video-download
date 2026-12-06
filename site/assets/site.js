@@ -250,6 +250,39 @@
     input.addEventListener("focus", () => input.select());
   });
 
+  // Vodič „Provjera fajla": „Kopiraj SHA-256" i početak naredbe (ABNP 6.12.2026). „Kopirano ✓" tek kad upis
+  // uspije; ako ne uspije ni rezervni način, tekst pored dugmeta ostaje označen za ručno kopiranje (Ctrl+C).
+  $$("button[data-copy-text]").forEach((button) => {
+    const label = button.textContent;
+    let timer;
+    button.addEventListener("click", async () => {
+      const text = button.dataset.copyText;
+      try {
+        await navigator.clipboard.writeText(text);
+      } catch (e) {
+        const area = document.createElement("textarea");
+        area.value = text;
+        area.setAttribute("readonly", "");
+        area.style.position = "fixed";
+        area.style.opacity = "0";
+        document.body.append(area);
+        area.select();
+        let copied = false;
+        try { copied = document.execCommand("copy"); } catch { copied = false; }
+        area.remove();
+        if (!copied) {
+          const code = button.parentElement && button.parentElement.querySelector("code");
+          if (code) getSelection().selectAllChildren(code);
+          return;
+        }
+      }
+      button.textContent = button.dataset.copied;
+      button.classList.add("done");
+      clearTimeout(timer);
+      timer = setTimeout(() => { button.textContent = label; button.classList.remove("done"); }, 2200);
+    });
+  });
+
   // Bez skripte su sve platforme vidljive; kartice i skrivanje uključujemo tek kad su spremne.
   const tabs = $$(".tabs a");
   const platforms = $$("[data-platform]");

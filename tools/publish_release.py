@@ -199,22 +199,49 @@ class PublishedWithErrors(Exception):
 
 
 def publish_latest(tag: str) -> None:
-    """Objavi nacrt kao latest; javno je samo posljednje izdanje (Ahmedova odluka 23.9.2026),
-    pa se prethodno vraća u nacrt (ne briše se)."""
-    old = run("gh", "release", "view", "--repo", REPO, "--json", "tagName", "--jq", ".tagName").strip()
+    """Objavi nacrt kao latest. Prethodno izdanje OSTAJE javno dok sajt ne ponudi fajlove novog (dugmad na sajtu
+    vode na tačne fajlove iz spiska izdanja, ABNP 6.12.2026); u nacrt ga vraća tek retire_previous."""
     run("gh", "release", "edit", tag, "--repo", REPO, "--draft=false", "--latest")
     print(f"Objavljeno: {tag}")
-    step = f"vraćanje {old} u nacrt"
     try:
-        if old and old != tag:
-            run("gh", "release", "edit", old, "--repo", REPO, "--draft=true")
-            print(f"Prethodno izdanje {old} je vraćeno u nacrt.")
-        step = "kopija instalera za winget"
         copy_to_installers_repo(tag)
     except (subprocess.CalledProcessError, OSError) as exc:
-        hint = (f" Ponovi samo taj korak: python tools/publish_release.py --tag {tag} --installers-only"
-                if step.startswith("kopija") else "")
-        raise PublishedWithErrors(f"{tag} JE objavljen, ali korak „{step}\" nije uspio: {exc}.{hint}") from exc
+        raise PublishedWithErrors(f"{tag} JE objavljen, ali korak „kopija instalera za winget\" nije uspio: {exc}. "
+                                  f"Ponovi samo taj korak: python tools/publish_release.py --tag {tag} "
+                                  "--installers-only") from exc
+    print(f"Prethodno izdanje ostaje javno. Sajt na {tag}: python tools/release_files.py --tag {tag}, "
+          "python tools/build_site.py, commit i push; kad posao „Sajt\" prođe: "
+          f"python tools/publish_release.py --tag {tag} --retire-previous")
+
+
+def retire_previous(tag: str, *, live_check=None, release_check=None) -> list[str]:
+    """Javno je samo posljednje izdanje (Ahmedova odluka 23.9.2026): ostala javna izdanja idu u nacrt (ne brišu
+    se), ali tek kad javni sajt nudi fajlove ovog izdanja. Inače bi dugmad sajta, koji još nije osvježen, vodila
+    na fajlove kojih više nema (ABNP 6.12.2026, Ahmed „kreni")."""
+    import check_live_site
+    import release_files
+
+    check_tag(tag)
+    data = release_files.load()
+    if data["tag"] != tag:
+        raise ReleaseError(f"Spisak izdanja za sajt je {data['tag']}, ne {tag}. Prvo: python tools/release_files.py "
+                           f"--tag {tag}, python tools/build_site.py, commit i push sajta.")
+    latest = run("gh", "release", "view", "--repo", REPO, "--json", "tagName", "--jq", ".tagName").strip()
+    if latest != tag:
+        raise ReleaseError(f"Posljednje javno izdanje je {latest}, ne {tag}.")
+    problems = (release_check or release_files.check)(data)
+    problems += (live_check or check_live_site.check)(check_live_site.build_site.PUBLIC_URL, data["files"])
+    if problems:
+        raise ReleaseError("Javni sajt još ne nudi ovo izdanje; prethodno ostaje javno:\n  " + "\n  ".join(problems))
+    releases = json.loads(run("gh", "release", "list", "--repo", REPO, "--limit", "100",
+                              "--json", "tagName,isDraft"))
+    old = [item["tagName"] for item in releases if not item["isDraft"] and item["tagName"] != tag]
+    for name in old:
+        run("gh", "release", "edit", name, "--repo", REPO, "--draft=true")
+        print(f"Prethodno izdanje {name} je vraćeno u nacrt.")
+    if not old:
+        print("Nema drugih javnih izdanja.")
+    return old
 
 
 def copy_to_installers_repo(tag: str) -> None:
@@ -300,7 +327,18 @@ def main() -> int:
     parser.add_argument("--publish", action="store_true", help="poslije uspješne provjere objavi nacrt")
     parser.add_argument("--installers-only", action="store_true",
                         help="samo ponovi kopiju instalera za winget (kad je pala poslije objave)")
+    parser.add_argument("--retire-previous", action="store_true",
+                        help="poslije objave sajta: provjeri javni sajt, pa ostala javna izdanja vrati u nacrt")
     args = parser.parse_args()
+    if sum((args.publish, args.installers_only, args.retire_previous)) > 1:
+        parser.error("--publish, --installers-only i --retire-previous idu svaki posebno")
+    if args.retire_previous:
+        try:
+            retire_previous(args.tag)
+        except (ReleaseError, OSError, ValueError, subprocess.CalledProcessError) as exc:
+            print(f"Prethodno izdanje nije vraćeno u nacrt: {exc}", file=sys.stderr)
+            return 1
+        return 0
     try:
         if args.installers_only:
             check_tag(args.tag)

@@ -17,7 +17,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from videodl import __version__, changelog, legal  # noqa: E402
+from videodl import changelog, legal  # noqa: E402
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import site_guides  # noqa: E402  (vodiči: MP3, isječak, plejlista…)
@@ -28,38 +28,38 @@ import site_codesigning  # noqa: E402  (Code signing policy, tek kad SignPath od
 import site_verify  # noqa: E402  (vodič „Provjera preuzetog fajla", SHA-256)
 import site_winget  # noqa: E402  (winget vodič, tek kad Microsoft prihvati paket)
 import site_release  # noqa: E402  (stranica „1.0", sama se uključi od verzije 1.0.0)
+import release_files  # noqa: E402  (spisak izdanja: tačni fajlovi i SHA-256 za dugmad i vodič)
+import store_versions  # noqa: E402  (verzija dodatka u svakoj prodavnici, store_versions.json)
 
 SITE = ROOT / "site"
 ASSETS = ROOT / "videodl" / "assets"
 NEWS_COUNT = 3
 REPO = "https://github.com/abnps/video-download"
 CONTACT_EMAIL = "abnpsdev@gmail.com"  # javni kontakt projekta (Ahmedova odluka 26.9.2026); lični e-mail nikad
-INSTALLER_URL = f"{REPO}/releases/latest/download/VideoDownload-Setup.exe"
+# Dugmad vode na tačan fajl jednog izdanja iz spiska (release_files.json, ABNP 6.12.2026), ne na /latest/:
+# vodič verify.html prikazuje isti naziv i SHA-256, pa se ne mogu razići kad izađe novo izdanje.
+# I verzija i veličina uz dugme dolaze iz spiska: dok novo izdanje nije javno, sajt cijeli ostaje na prethodnom.
+RELEASE = release_files.load()
+RELEASE_FILES = RELEASE["files"]
+RELEASE_VERSION = RELEASE["version"]
+INSTALLER_MB = round(RELEASE_FILES["win"]["size"] / 1024 / 1024)
+INSTALLER_URL = RELEASE_FILES["win"]["url"]
 PUBLIC_URL = "https://abnps.github.io/video-download/"  # javna adresa sajta (kanonske adrese, mapa sajta)
 OG_LOCALES = {"en": "en_US", "bs": "bs_BA", "de": "de_DE", "es": "es_ES", "fr": "fr_FR"}
-# Mac (beta): stalna kopija .dmg-a uz posljednje izdanje (kao VideoDownload-Setup.exe za Windows).
-MAC_DMG_URL = f"{REPO}/releases/latest/download/VideoDownload-macOS-arm64.dmg"
-LINUX_APPIMAGE_URL = f"{REPO}/releases/latest/download/VideoDownload-linux-x86_64.AppImage"
-PORTABLE_ZIP_URL = f"{REPO}/releases/latest/download/VideoDownload-Windows-portable.zip"  # prenosiva verzija
+MAC_DMG_URL = RELEASE_FILES["mac"]["url"]  # Mac (beta)
+LINUX_APPIMAGE_URL = RELEASE_FILES["linux"]["url"]
+LINUX_APPIMAGE_NAME = RELEASE_FILES["linux"]["name"]  # i u uputi „chmod +x …" (tačno ime preuzetog fajla)
+PORTABLE_ZIP_URL = RELEASE_FILES["win_portable"]["url"]  # prenosiva verzija
 
 
-def checksum_urls(version: str, android_name: str) -> dict:
-    """.sha256 tačne verzije za svako preuzimanje (stalni linkovi .sha256 nemaju; sajt ide uz izdanje)."""
-    base = f"{REPO}/releases/download/v{version}"
-    return {"win": f"{base}/VideoDownload-Setup-{version}.exe.sha256",
-            "win_portable": f"{base}/VideoDownload-Windows-portable-{version}.zip.sha256",
-            "mac": f"{base}/VideoDownload-macOS-arm64-{version}.dmg.sha256",
-            "linux": f"{base}/VideoDownload-linux-x86_64-{version}.AppImage.sha256",
-            "android": f"{base}/VideoDownload-android-{android_name}.apk.sha256"}
+def checksum_urls() -> dict:
+    """.sha256 uz svaki fajl iz spiska (GitHub, nezavisno od sajta)."""
+    return {key: f"{entry['url']}.sha256" for key, entry in RELEASE_FILES.items()}
 
-
-def android_version_name() -> str:
-    text = (ROOT / "android" / "app" / "build.gradle.kts").read_text(encoding="utf-8")
-    return re.search(r'versionName\s*=\s*"([^"]+)"', text).group(1)
 
 # Android (beta, Ahmed 27.9.2026: „kao Mac beta, na GitHubu"): APK je u posljednjem izdanju (stalno ime), a nove
 # verzije aplikacija sama nađe preko android.json iz istog izdanja. (uvod, dugme, napomena, koraci)
-ANDROID_APK_URL = f"{REPO}/releases/latest/download/VideoDownload-android.apk"
+ANDROID_APK_URL = RELEASE_FILES["android"]["url"]
 ANDROID_TEXT = {
     "en": ("<b>New: Video Download for Android.</b> For phones with Android 10 or later. Share a video from any app "
            "and pick the quality. It works, but only a few people have tried it so far: please "
@@ -497,7 +497,7 @@ def software_jsonld(lang: str) -> str:
         "@context": "https://schema.org", "@type": "SoftwareApplication", "name": "Video Download",
         "description": home["description"], "url": page_url(lang), "inLanguage": lang,
         "applicationCategory": "MultimediaApplication", "operatingSystem": "Windows 10, Windows 11, macOS 13, Android 10",
-        "softwareVersion": __version__, "downloadUrl": INSTALLER_URL, "isAccessibleForFree": True,
+        "softwareVersion": RELEASE_VERSION, "downloadUrl": INSTALLER_URL, "isAccessibleForFree": True,
         "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"},
         "image": f"{PUBLIC_URL}assets/icon.png", "screenshot": f"{PUBLIC_URL}assets/screenshot-light-{lang}.png",
         "availableLanguage": ["en", "bs", "de", "es", "fr"],
@@ -783,7 +783,19 @@ STORE_STEPS = {
 }
 
 
-def store_section(lang: str, browser: str, title: str, lead: str, button: str, url: str, steps) -> str:
+# Prodavnice odobravaju novu verziju dodatka u različito vrijeme, pa uz svako dugme stoji verzija iz te prodavnice
+# (Codexov pregled 6.12.2026: Edge je nudio 1.0.5, a Firefox 1.0.4).
+STORE_VERSION = {
+    "en": "Version in this store: {version}",
+    "bs": "Verzija u ovoj prodavnici: {version}",
+    "de": "Version in diesem Store: {version}",
+    "es": "Versión en esta tienda: {version}",
+    "fr": "Version dans cette boutique : {version}",
+}
+
+
+def store_section(lang: str, browser: str, title: str, lead: str, button: str, url: str, steps,
+                  version: str) -> str:
     first, download, have, second = STORE_STEPS[lang]
     # steps[0] („prvo instaliraj program") i steps[1] („klikni dugme ispod") zamjenjuju dva koraka.
     rest = "\n".join(f"<li>{step}</li>" for step in steps[2:])
@@ -794,6 +806,7 @@ def store_section(lang: str, browser: str, title: str, lead: str, button: str, u
 <p><a class="btn ghost" href="index.html">{html.escape(download)}</a> {html.escape(have)}</p>
 <h3>{html.escape(second.format(browser=browser))}</h3>
 <p><a class="btn" href="{url}" rel="noopener">{html.escape(button)}</a></p>
+<p class="meta" data-store-version>{html.escape(STORE_VERSION[lang].format(version=version))}</p>
 <ol>
 {rest}
 </ol>
@@ -802,7 +815,7 @@ def store_section(lang: str, browser: str, title: str, lead: str, button: str, u
 
 def firefox_section(lang: str) -> str:
     title, lead, button, steps = FIREFOX_TEXT[lang]
-    return store_section(lang, "Firefox", title, lead, button, FIREFOX_AMO, steps)
+    return store_section(lang, "Firefox", title, lead, button, FIREFOX_AMO, steps, store_versions.load()["firefox"])
 
 
 # Od 27.10.2026 dodatak je javno i u Microsoft Edge Add-ons: jedan klik, Microsoft isporučuje ažuriranja.
@@ -843,7 +856,7 @@ EDGE_TEXT = {
 
 def edge_section(lang: str) -> str:
     title, lead, button, steps = EDGE_TEXT[lang]
-    return store_section(lang, "Edge", title, lead, button, EDGE_ADDON, steps)
+    return store_section(lang, "Edge", title, lead, button, EDGE_ADDON, steps, store_versions.load()["edge"])
 
 
 # Mac (beta): folder dodatka je unutar programa, pa se putanja kopira iz programa i lijepi s ⌘⇧G.
@@ -933,7 +946,7 @@ LINUX_TEXT = {
            "One file, nothing to install:",
            ("Download the .AppImage file and keep it in a folder of your choice (for example your home folder).",
             "Allow it to run: right-click → <b>Properties</b> → <b>Allow executing file as program</b>, or in a terminal "
-            "<code>chmod +x VideoDownload-linux-x86_64.AppImage</code>.",
+            f"<code>chmod +x {LINUX_APPIMAGE_NAME}</code>.",
             "Double-click it to start. Updates replace the same file, so you never need to download it again.",
             "If it doesn't start, install FUSE (Ubuntu/Debian: <code>sudo apt install fuse3</code>) or start it with "
             "<code>--appimage-extract-and-run</code>.",
@@ -946,7 +959,7 @@ LINUX_TEXT = {
            "Jedan fajl, ništa se ne instalira:",
            ("Preuzmi .AppImage fajl i drži ga u folderu po želji (npr. u ličnom folderu).",
             "Dozvoli pokretanje: desni klik → <b>Properties</b> (Svojstva) → <b>Allow executing file as program</b> "
-            "(Dozvoli pokretanje kao program), ili u terminalu <code>chmod +x VideoDownload-linux-x86_64.AppImage</code>.",
+            f"(Dozvoli pokretanje kao program), ili u terminalu <code>chmod +x {LINUX_APPIMAGE_NAME}</code>.",
             "Pokreni ga dvoklikom. Ažuriranja mijenjaju isti fajl, pa ga ne treba ponovo preuzimati.",
             "Ako se ne pokreće, instaliraj FUSE (Ubuntu/Debian: <code>sudo apt install fuse3</code>) ili ga pokreni s "
             "<code>--appimage-extract-and-run</code>.",
@@ -959,7 +972,7 @@ LINUX_TEXT = {
            "Eine Datei, keine Installation:",
            ("Lade die .AppImage-Datei herunter und lege sie in einen Ordner deiner Wahl (z. B. deinen Persönlichen Ordner).",
             "Ausführen erlauben: Rechtsklick → <b>Eigenschaften</b> → <b>Datei als Programm ausführen</b>, oder im Terminal "
-            "<code>chmod +x VideoDownload-linux-x86_64.AppImage</code>.",
+            f"<code>chmod +x {LINUX_APPIMAGE_NAME}</code>.",
             "Mit Doppelklick starten. Updates ersetzen dieselbe Datei, du musst sie also nie neu herunterladen.",
             "Startet sie nicht, installiere FUSE (Ubuntu/Debian: <code>sudo apt install fuse3</code>) oder starte sie mit "
             "<code>--appimage-extract-and-run</code>.",
@@ -972,7 +985,7 @@ LINUX_TEXT = {
            "Un solo archivo, sin instalación:",
            ("Descarga el archivo .AppImage y guárdalo en la carpeta que quieras (por ejemplo, tu carpeta personal).",
             "Permite ejecutarlo: clic derecho → <b>Propiedades</b> → <b>Permitir ejecutar el archivo como programa</b>, "
-            "o en una terminal <code>chmod +x VideoDownload-linux-x86_64.AppImage</code>.",
+            f"o en una terminal <code>chmod +x {LINUX_APPIMAGE_NAME}</code>.",
             "Haz doble clic para iniciarlo. Las actualizaciones reemplazan el mismo archivo, así que no hace falta volver a "
             "descargarlo.",
             "Si no se inicia, instala FUSE (Ubuntu/Debian: <code>sudo apt install fuse3</code>) o inícialo con "
@@ -986,7 +999,7 @@ LINUX_TEXT = {
            "Un seul fichier, rien à installer :",
            ("Téléchargez le fichier .AppImage et gardez-le dans le dossier de votre choix (par exemple votre dossier personnel).",
             "Autorisez son exécution : clic droit → <b>Propriétés</b> → <b>Autoriser l'exécution du fichier comme un "
-            "programme</b>, ou dans un terminal <code>chmod +x VideoDownload-linux-x86_64.AppImage</code>.",
+            f"programme</b>, ou dans un terminal <code>chmod +x {LINUX_APPIMAGE_NAME}</code>.",
             "Double-cliquez pour le lancer. Les mises à jour remplacent le même fichier : inutile de le télécharger à nouveau.",
             "S'il ne démarre pas, installez FUSE (Ubuntu/Debian : <code>sudo apt install fuse3</code>) ou lancez-le avec "
             "<code>--appimage-extract-and-run</code>.",
@@ -1074,28 +1087,20 @@ def news_html(lang: str) -> str:
     return "\n".join(cards)
 
 
-def current_size_mb(index: str) -> int | None:
-    match = re.search(r"<!-- version -->\w+ [\d.]+ · (\d+) MB<!-- /version -->", index)
-    return int(match.group(1)) if match else None
-
-
-def build(size_mb: int | None = None) -> dict[str, str]:
+def build() -> dict[str, str]:
     """Sadržaj svih generisanih fajlova (putanja u site/ → tekst); ne piše ništa na disk."""
     pages = {}
     for lang in LANGUAGES:
         prefix = TEXTS[lang]["dir"]
-        existing = SITE / prefix / "index.html"
-        # Veličinu instalera zna samo build; između izdanja ostaje ona iz postojeće stranice.
-        size = size_mb or (current_size_mb(existing.read_text(encoding="utf-8")) if existing.is_file() else None) or 0
         pages[f"{prefix}index.html"] = site_home.render(
             lang, up=_up(lang), switcher=switcher(lang), alternates=alternates(lang, "index.html"),
             footer=footer_html(lang), news=news_html(lang),
-            version_line=f"<!-- version -->{TEXTS[lang]['version']} {__version__} · {size} MB<!-- /version -->",
-            version_short=f"{TEXTS[lang]['version']} {__version__}",
+            version_line=f"<!-- version -->{TEXTS[lang]['version']} {RELEASE_VERSION} · {INSTALLER_MB} MB<!-- /version -->",
+            version_short=f"{TEXTS[lang]['version']} {RELEASE_VERSION}",
             installer_url=INSTALLER_URL, mac_url=MAC_DMG_URL, issue_url=ISSUE_URL, mac_text=MAC_TEXT[lang],
             android_url=ANDROID_APK_URL, android_text=ANDROID_TEXT[lang],
             linux_url=LINUX_APPIMAGE_URL, linux_text=LINUX_TEXT[lang],
-            checksums=checksum_urls(__version__, android_version_name()), portable_url=PORTABLE_ZIP_URL,
+            checksums=checksum_urls(), portable_url=PORTABLE_ZIP_URL,
             obtainium=(OBTAINIUM_URL, *OBTAINIUM_TEXT[lang]),
             android_guide_label=site_android.TEXT[lang]["dev_guide_title"],
             meta=meta_tags(lang, "index.html", site_home.HOME[lang]["title"], site_home.HOME[lang]["description"])
@@ -1110,7 +1115,7 @@ def build(size_mb: int | None = None) -> dict[str, str]:
             pages[f"{prefix}{slug}.html"] = _page(lang, f"{slug}.html", *site_guides.guide_body(
                 lang, slug, issue_url=ISSUE_URL, installer_url=INSTALLER_URL, win_button=site_home.HOME[lang]["win_btn"]))
         pages[f"{prefix}{site_verify.PAGE}"] = _page(lang, site_verify.PAGE, *site_verify.body(
-            lang, __version__, checksum_urls(__version__, android_version_name()), site_home.VERIFY_TEXT[lang][2]))
+            lang, RELEASE["tag"].removeprefix("v"), RELEASE_FILES, site_home.VERIFY_TEXT[lang][2]))
         pages[f"{prefix}terms.html"] = page_terms(lang)
         pages[f"{prefix}privacy.html"] = page_privacy(lang)
         pages[f"{prefix}licenses.html"] = page_licenses(lang)
@@ -1141,9 +1146,9 @@ def forbidden_words(pages: dict[str, str]) -> list[str]:
     return found
 
 
-def write_site(size_mb: int | None = None) -> list[str]:
+def write_site() -> list[str]:
     """Piše sve stranice; vraća zabranjene izraze (tada ne piše ništa). Zove ga i build_release.py."""
-    pages = build(size_mb)
+    pages = build()
     problems = forbidden_words(pages)
     if not problems:
         for name, text in pages.items():
@@ -1152,10 +1157,8 @@ def write_site(size_mb: int | None = None) -> list[str]:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser()
-    parser.add_argument("--size-mb", type=int, help="veličina instalera u MB (inače ostaje postojeća)")
-    args = parser.parse_args()
-    problems = write_site(args.size_mb)
+    argparse.ArgumentParser(description="Pravi site/ (dugmad, verzija i veličina iz tools/release_files.json).").parse_args()
+    problems = write_site()
     if problems:
         print("Zabranjeni izrazi na sajtu:\n  " + "\n  ".join(problems))
         return 1

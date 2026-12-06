@@ -27,6 +27,11 @@ jobs:
         with:
           python-version: "3.14"
       - run: python -m unittest tests.test_site -v
+      # Dugmad i vodič vode na fajlove iz spiska izdanja (tools/release_files.json): prije objave spisak mora
+      # odgovarati javnom izdanju na GitHubu (isti fajlovi, isti SHA-256).
+      - run: python tools/release_files.py --check
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
 
   deploy:
     needs: check
@@ -42,3 +47,15 @@ jobs:
           path: site
       - id: deployment
         uses: actions/deploy-pages@v5
+
+  live:
+    # Poslije objave (ABNP 6.12.2026): javne stranice moraju pokazivati iste fajlove i SHA-256 kao spisak izdanja.
+    # Dok ova provjera ne prođe, prethodno izdanje ostaje javno (dugmad starog sajta i dalje rade).
+    needs: deploy
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.14"
+      - run: python tools/check_live_site.py

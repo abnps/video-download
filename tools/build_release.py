@@ -451,18 +451,19 @@ def main(argv: list[str] | None = None) -> int:
     # Potpisan opis izdanja (release.json + .sig): aplikacije od v0.9.6 bez njega ne instaliraju ažuriranje.
     if not args.unsigned:
         release_signing.write_signed_manifest(__version__, installer)
-    # Kopija bez broja verzije: link na sajtu (releases/latest/download/VideoDownload-Setup.exe)
-    # uvijek vodi na najnovije izdanje. Ažuriranje u aplikaciji traži samo ime s verzijom.
+    # Kopija bez broja verzije: stalni link releases/latest/download/VideoDownload-Setup.exe (stari linkovi van
+    # sajta); sajt vodi na fajl s verzijom iz spiska izdanja. Ažuriranje u aplikaciji traži samo ime s verzijom.
     shutil.copyfile(installer, INSTALLER_OUT / "VideoDownload-Setup.exe")
     portable = make_portable_zip(APP, INSTALLER_OUT, __version__)
     print(f"Prenosiva verzija: {portable} ({portable.stat().st_size / 1024 / 1024:.0f} MB)")
     size_mb = installer.stat().st_size / 1024 / 1024
-    # Sajt pokazuje novu verziju i veličinu instalera; mijenja site/, pa ide u commit izdanja.
+    # Sajt dobija „Šta je novo" (ide u commit izdanja); dugmad, verzija i veličina ostaju iz spiska izdanja
+    # (tools/release_files.json) dok novo izdanje ne postane javno (README, korak 6b).
     # U istom procesu: ispis putanje projekta (ćirilica u „Прилози") ruši Windows konzolu (cp1250).
     sys.path.insert(0, str(PROJECT / "tools"))
     import build_site
 
-    if build_site.write_site(round(size_mb)):
+    if build_site.write_site():
         raise SystemExit("Sajt sadrži zabranjene izraze (python tools/build_site.py ih ispisuje).")
     print(f"Instaler: {installer} ({size_mb:.0f} MB)\nSHA-256: {digest}")
     return 0

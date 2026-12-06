@@ -1,9 +1,10 @@
-"""Potpiše Windows instaler iz nacrta izdanja (release.json + .sig) i upiše njegovu veličinu na sajt.
+"""Potpiše Windows instaler iz nacrta izdanja (release.json + .sig).
 
 Poslije posla „Windows paket" (GitHub gradi bez privatnog ključa), na računaru s ključem za potpis izdanja:
     python tools/sign_windows.py --tag v1.0.6
-Bez ovog potpisa instalirane verzije ne prelaze same na novo izdanje, a objava odbija nacrt. Sajt dobija stvarnu
-veličinu instalera; ta izmjena ide u commit izdanja. Ključ se samo čita (release_signing.load_key).
+Bez ovog potpisa instalirane verzije ne prelaze same na novo izdanje, a objava odbija nacrt. Veličinu instalera
+sajt uzima iz spiska izdanja (tools/release_files.json) kad je izdanje javno. Ključ se samo čita
+(release_signing.load_key).
 """
 
 import argparse
@@ -32,12 +33,7 @@ def main() -> int:
     except (ReleaseError, release_signing.SignatureError, OSError, ValueError, subprocess.CalledProcessError) as exc:
         print(f"Windows instaler nije potpisan: {exc}", file=sys.stderr)
         return 1
-    import build_site
-
-    if build_site.write_site(round(size / 1024 / 1024)):
-        print("Sajt sadrži zabranjene izraze (python tools/build_site.py ih ispisuje).", file=sys.stderr)
-        return 1
-    print(f"Sajt: veličina instalera {size / 1024 / 1024:.0f} MB; site/ ide u commit izdanja.")
+    print(f"Windows instaler potpisan ({size / 1024 / 1024:.0f} MB).")
     return 0
 
 

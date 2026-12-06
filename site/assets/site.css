@@ -680,6 +680,26 @@ html:not(.js) .platform-tabs button[aria-pressed="true"] { background: var(--car
 .doc th { color: var(--muted); font-weight: 600; }
 .doc .box { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px 24px; margin: 24px 0; }
 .doc .btn { margin: 4px 0; }
+/* Vodič „Provjera fajla": kartica po fajlu (tačan naziv, cijeli SHA-256, kopiranje), na telefonu bez skrolanja
+   ustranu; oznaka „✓ Zvanični fajl" s početne vodi baš na karticu (ispod zaglavlja, uokvirena). */
+.doc .files { display: grid; gap: 12px; margin: 12px 0 8px; }
+.doc .file { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 18px; scroll-margin-top: 96px; }
+.doc .file:target { outline: 3px solid var(--blue); outline-offset: 2px; }
+.doc .file h3 { margin: 0 0 6px; font-size: 17px; }
+.doc .file p { margin: 6px 0; }
+.doc .file code { overflow-wrap: anywhere; }  /* naziv se lomi na crticama */
+.doc .file-sum code { word-break: break-all; }
+.doc .file-sum span { color: var(--muted); font-size: 14px; font-weight: 600; margin-right: 6px; }
+.doc .file-sum code { display: block; margin-top: 4px; padding: 6px 10px; font-size: 14px; letter-spacing: .02em; }
+.doc .file-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; font-size: 14px; }
+.doc .cmd { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.doc .cmd code { white-space: pre; font-size: 15px; padding: 6px 10px; }
+.doc button.copy {
+  border: 0; border-radius: 10px; padding: 8px 14px; font: inherit; font-size: 14px; font-weight: 600; color: #fff;
+  background: var(--blue); cursor: pointer; transition: background .2s;
+}
+@media (prefers-color-scheme: dark) { .doc button.copy { color: #07111f; } }
+.doc button.copy.done { background: var(--green); }
 /* Vodiči: numerisani koraci u krugovima, poziv na preuzimanje, lista ostalih vodiča. */
 .doc .guide-steps { list-style: none; padding: 0; counter-reset: step; }
 .doc .guide-steps li { counter-increment: step; position: relative; padding: 4px 0 12px 46px; min-height: 34px; }

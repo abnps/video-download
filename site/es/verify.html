@@ -20,7 +20,7 @@
 <link rel="apple-touch-icon" href="../assets/icon.png">
 <meta name="theme-color" content="#f7f9fc" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0b0e14" media="(prefers-color-scheme: dark)">
-<link rel="stylesheet" href="../assets/site.css?v=cbbbe66aa6">
+<link rel="stylesheet" href="../assets/site.css?v=ae00dffb7b">
 <script>document.documentElement.classList.add("js")</script>
 <link rel="alternate" hreflang="en" href="https://abnps.github.io/video-download/verify.html">
 <link rel="alternate" hreflang="bs" href="https://abnps.github.io/video-download/bs/verify.html">
@@ -62,25 +62,48 @@
 <p class="lead">Cada archivo que publicamos tiene una suma SHA-256: una huella de 64 caracteres. Si la huella de tu archivo coincide con la de abajo, el archivo es exactamente el nuestro: no está dañado ni lo ha cambiado nadie.</p>
 <p>Las descargas oficiales solo están en este sitio, en Microsoft Store y en <a href="https://github.com/abnps/video-download/releases">GitHub</a>. Otros sitios que ofrecen Video Download no son nuestros.</p>
 <h2>Archivos de la versión 1.0.11</h2>
-<table>
-<thead><tr><th>Sistema</th><th>Archivo</th><th>Suma</th></tr></thead>
-<tbody>
-<tr><td>Windows</td><td><code>VideoDownload-Setup-1.0.11.exe</code></td><td><a href="https://github.com/abnps/video-download/releases/download/v1.0.11/VideoDownload-Setup-1.0.11.exe.sha256">VideoDownload-Setup-1.0.11.exe.sha256</a></td></tr>
-<tr><td>Windows (.zip)</td><td><code>VideoDownload-Windows-portable-1.0.11.zip</code></td><td><a href="https://github.com/abnps/video-download/releases/download/v1.0.11/VideoDownload-Windows-portable-1.0.11.zip.sha256">VideoDownload-Windows-portable-1.0.11.zip.sha256</a></td></tr>
-<tr><td>macOS</td><td><code>VideoDownload-macOS-arm64-1.0.11.dmg</code></td><td><a href="https://github.com/abnps/video-download/releases/download/v1.0.11/VideoDownload-macOS-arm64-1.0.11.dmg.sha256">VideoDownload-macOS-arm64-1.0.11.dmg.sha256</a></td></tr>
-<tr><td>Linux</td><td><code>VideoDownload-linux-x86_64-1.0.11.AppImage</code></td><td><a href="https://github.com/abnps/video-download/releases/download/v1.0.11/VideoDownload-linux-x86_64-1.0.11.AppImage.sha256">VideoDownload-linux-x86_64-1.0.11.AppImage.sha256</a></td></tr>
-<tr><td>Android</td><td><code>VideoDownload-android-1.0.11.apk</code></td><td><a href="https://github.com/abnps/video-download/releases/download/v1.0.11/VideoDownload-android-1.0.11.apk.sha256">VideoDownload-android-1.0.11.apk.sha256</a></td></tr>
-</tbody>
-</table>
-<h2>Cómo comprobarlo</h2>
-<p>Windows: en el menú Inicio abre Terminal (o PowerShell) y ejecuta:</p>
-<pre class="box"><code>Get-FileHash &quot;$env:USERPROFILE\Downloads\VideoDownload-Setup-1.0.11.exe&quot;</code></pre>
-<p>Mac: abre Terminal y ejecuta:</p>
-<pre class="box"><code>shasum -a 256 ~/Downloads/VideoDownload-macOS-arm64-1.0.11.dmg</code></pre>
-<p>Linux: abre una terminal y ejecuta:</p>
-<pre class="box"><code>sha256sum ~/Downloads/VideoDownload-linux-x86_64-1.0.11.AppImage</code></pre>
-<p>Android: comprueba el APK en un ordenador con uno de los comandos de arriba.</p>
-<p>Compara el resultado con el número del archivo .sha256 (no importan las mayúsculas).</p>
+<div class="files">
+<section class="file" id="file-win">
+<h3>Windows</h3>
+<p class="file-name"><a href="https://github.com/abnps/video-download/releases/download/v1.0.11/VideoDownload-Setup-1.0.11.exe"><code>VideoDownload-Setup-1.0.11.exe</code></a></p>
+<p class="file-sum"><span>SHA-256</span> <code>25ef87484716021ef3960ccf413d0e2df5c496a26d4dc1248d2df3553b3f03f6</code></p>
+<p class="file-actions"><button type="button" class="copy" data-copy-text="25ef87484716021ef3960ccf413d0e2df5c496a26d4dc1248d2df3553b3f03f6" data-copied="Copiado ✓">Copiar SHA-256</button> <a href="https://github.com/abnps/video-download/releases/download/v1.0.11/VideoDownload-Setup-1.0.11.exe.sha256">.sha256 en GitHub</a></p>
+</section>
+<section class="file" id="file-win-portable">
+<h3>Windows (.zip)</h3>
+<p class="file-name"><a href="https://github.com/abnps/video-download/releases/download/v1.0.11/VideoDownload-Windows-portable-1.0.11.zip"><code>VideoDownload-Windows-portable-1.0.11.zip</code></a></p>
+<p class="file-sum"><span>SHA-256</span> <code>3a1ff24b987f3302da6f0f497114d94a8baaaf8e8045c053aac63c46f78c5b18</code></p>
+<p class="file-actions"><button type="button" class="copy" data-copy-text="3a1ff24b987f3302da6f0f497114d94a8baaaf8e8045c053aac63c46f78c5b18" data-copied="Copiado ✓">Copiar SHA-256</button> <a href="https://github.com/abnps/video-download/releases/download/v1.0.11/VideoDownload-Windows-portable-1.0.11.zip.sha256">.sha256 en GitHub</a></p>
+</section>
+<section class="file" id="file-mac">
+<h3>macOS</h3>
+<p class="file-name"><a href="https://github.com/abnps/video-download/releases/download/v1.0.11/VideoDownload-macOS-arm64-1.0.11.dmg"><code>VideoDownload-macOS-arm64-1.0.11.dmg</code></a></p>
+<p class="file-sum"><span>SHA-256</span> <code>0cca9cc23413cc7da2897f6ef31a3547466e2c34de73f7eb231b59b689197c76</code></p>
+<p class="file-actions"><button type="button" class="copy" data-copy-text="0cca9cc23413cc7da2897f6ef31a3547466e2c34de73f7eb231b59b689197c76" data-copied="Copiado ✓">Copiar SHA-256</button> <a href="https://github.com/abnps/video-download/releases/download/v1.0.11/VideoDownload-macOS-arm64-1.0.11.dmg.sha256">.sha256 en GitHub</a></p>
+</section>
+<section class="file" id="file-linux">
+<h3>Linux</h3>
+<p class="file-name"><a href="https://github.com/abnps/video-download/releases/download/v1.0.11/VideoDownload-linux-x86_64-1.0.11.AppImage"><code>VideoDownload-linux-x86_64-1.0.11.AppImage</code></a></p>
+<p class="file-sum"><span>SHA-256</span> <code>7b883a7065177c42c1e84cf5a9998bfe6753a89617a235cd32c9b1d6cd87d0ac</code></p>
+<p class="file-actions"><button type="button" class="copy" data-copy-text="7b883a7065177c42c1e84cf5a9998bfe6753a89617a235cd32c9b1d6cd87d0ac" data-copied="Copiado ✓">Copiar SHA-256</button> <a href="https://github.com/abnps/video-download/releases/download/v1.0.11/VideoDownload-linux-x86_64-1.0.11.AppImage.sha256">.sha256 en GitHub</a></p>
+</section>
+<section class="file" id="file-android">
+<h3>Android</h3>
+<p class="file-name"><a href="https://github.com/abnps/video-download/releases/download/v1.0.11/VideoDownload-android-1.0.11.apk"><code>VideoDownload-android-1.0.11.apk</code></a></p>
+<p class="file-sum"><span>SHA-256</span> <code>38c4c70e451b0fe8ea2c01175699e008b569bf06c5edb967916996529237102f</code></p>
+<p class="file-actions"><button type="button" class="copy" data-copy-text="38c4c70e451b0fe8ea2c01175699e008b569bf06c5edb967916996529237102f" data-copied="Copiado ✓">Copiar SHA-256</button> <a href="https://github.com/abnps/video-download/releases/download/v1.0.11/VideoDownload-android-1.0.11.apk.sha256">.sha256 en GitHub</a></p>
+</section>
+</div>
+<h2>Cómo comprobar el archivo descargado</h2>
+<p>Comprueba justo el archivo que descargaste, aunque el navegador le haya cambiado el nombre (por ejemplo «VideoDownload-Setup-1.0.11 (1).exe» si lo descargas dos veces). Los comandos de abajo usan exactamente el archivo que les indiques, así que no hace falta adivinar el nombre.</p>
+<p><b>Windows:</b> clic derecho en el archivo descargado → <b>Copiar como ruta de acceso</b>, o selecciónalo y pulsa <b>Ctrl+Mayús+C</b> (en Windows 10, mantén Mayús al hacer clic derecho). En el menú Inicio abre <b>Terminal</b>, escribe el comando de abajo con un espacio al final (o cópialo), pega la ruta con <b>Ctrl+V</b> y pulsa <b>Intro</b>.</p>
+<p class="cmd"><code>Get-FileHash -LiteralPath </code> <button type="button" class="copy" data-copy-text="Get-FileHash -LiteralPath " data-copied="Copiado ✓">Copiar</button></p>
+<p><b>Mac:</b> abre <b>Terminal</b>, escribe el comando de abajo con un espacio al final (o cópialo), arrastra el archivo descargado desde el Finder a la ventana de Terminal y pulsa <b>Retorno</b>.</p>
+<p class="cmd"><code>shasum -a 256 </code> <button type="button" class="copy" data-copy-text="shasum -a 256 " data-copied="Copiado ✓">Copiar</button></p>
+<p><b>Linux:</b> abre una terminal, escribe el comando de abajo con un espacio al final (o cópialo), arrastra el archivo descargado a la ventana de la terminal y pulsa <b>Intro</b>.</p>
+<p class="cmd"><code>sha256sum </code> <button type="button" class="copy" data-copy-text="sha256sum " data-copied="Copiado ✓">Copiar</button></p>
+<p><b>Android:</b> comprueba el APK en un ordenador de la misma forma.</p>
+<p>El resultado debe coincidir con la SHA-256 de ese archivo de arriba, los 64 caracteres (no importan las mayúsculas). Si no coincide, borra el archivo y descárgalo de nuevo desde esta página.</p>
 <p>Las actualizaciones desde el propio programa lo hacen solas: comprueban nuestra firma digital y la SHA-256 antes de instalar.</p>
 </main>
 
@@ -96,6 +119,6 @@
   </div>
 </footer>
 
-<script src="../assets/site.js?v=8a9aa8b162" defer></script>
+<script src="../assets/site.js?v=95e726c753" defer></script>
 </body>
 </html>

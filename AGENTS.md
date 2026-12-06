@@ -171,6 +171,18 @@ ostaju tehnički (engleski). Izvor: vault `CLAUDE.md`, odjeljak „Jezik i stil"
   tastaturu (vidi se na Tab), čitaču ekrana demo javlja samo dodano/završeno; na uskom
   ekranu meni ☰ (i na podstranicama). Sajt ima 404.html (apsolutne putanje /video-download/). Tvrdnje na sajtu moraju biti tačne za oba sistema (potpisana
   ažuriranja samo na Windowsu, Mac za sada ručno) — pregled 26.9.2026.
+  Preuzimanja na sajtu (ABNP, Ahmed „kreni" 6.12.2026): dugmad NE vode na `/releases/latest/`, nego na tačan fajl
+  jednog izdanja iz spiska `tools/release_files.json` (platforma, tag, naziv, URL, SHA-256 = GitHubov digest);
+  `verify.html` ima karticu po fajlu (isti naziv i link, cijeli SHA-256, „Kopiraj SHA-256", .sha256 na GitHubu), a
+  „✓ Zvanični fajl" s početne vodi na tu karticu (`#file-<platforma>`). Uputa provjerava baš izabrani fajl i kopiju
+  „… (1).exe" bez džokera (Windows: „Kopiraj kao putanju" + `Get-FileHash -LiteralPath `; Mac/Linux: naredba +
+  prevučen fajl). Spisak: `python tools/release_files.py --tag v<verzija>` (samo javno izdanje), `--check` ga uporedi
+  s GitHubom (i `pages.yml` prije objave); poslije objave `pages.yml` pokrene `tools/check_live_site.py` (javne
+  stranice, ponavlja dok Pages ne osvježi). Prethodno izdanje ide u nacrt tek kad ta provjera prođe
+  (`publish_release.py --retire-previous`), inače bi dugmad starog sajta vodila u prazno. Verzija i veličina uz
+  dugme su takođe iz spiska, pa poslije podizanja verzije sajt cijeli ostaje na javnom izdanju. Ovo je samo za
+  sajt; ažuriranje programa ide preko release.json kao i ranije.
+  Stranica dodatka uz svaku prodavnicu piše njenu verziju (`tools/store_versions.json`, `tools/store_versions.py`).
   Vodiči (27.9.2026, SEO po uzoru na konkurenciju, bez imena platformi): `tools/site_guides.py` → `<slug>.html` +
   `guides.html` na svih 5 jezika; nazivi menija/dugmadi se pune iz `videodl/i18n.py`, tvrdnje moraju odgovarati
   programu (npr. kolačići se koriste samo za to preuzimanje — NE „samo u memoriji", program piše privremeni fajl).
@@ -241,8 +253,10 @@ ostaju tehnički (engleski). Izvor: vault `CLAUDE.md`, odjeljak „Jezik i stil"
   novu mrežnu vezu ili novi lokalni fajl.
 - Svaka nova verzija dobija kratku bilješku u `videodl/changelog.py` na svih 5 jezika (Pomoć → Šta je
   novo); test pada ako je nema. Opis izdanja na GitHub-u je `changelog.release_notes(verzija)`.
-- Javno je samo POSLJEDNJE izdanje (Ahmedova odluka 23.9.2026): poslije objave novog izdanja
-  prethodno se prebacuje u nacrt (`gh release edit <tag> --draft=true`), ne briše se.
+- Javno je samo POSLJEDNJE izdanje (Ahmedova odluka 23.9.2026): prethodno se prebacuje u nacrt
+  (`gh release edit <tag> --draft=true`), ne briše se. Od 6.12.2026 (ABNP, Ahmed „kreni") to NE radi `--publish`,
+  nego poseban korak `publish_release.py --tag <tag> --retire-previous`, tek kad je sajt na novom izdanju i provjera
+  javnog sajta prošla (dugmad vode na tačne fajlove iz `tools/release_files.json`; README, koraci 6–6c).
 - Javna distribucija instalera nosi GPL obavezu za ffmpeg: uz izdanje mora stajati link na
   izvorni kod tog builda (vidi THIRD-PARTY-NOTICES u `tools/build_release.py`).
 - Ažuriranje čita posljednje izdanje repoa `abnps/video-download` običnim HTTPS-om (od v0.6.2,

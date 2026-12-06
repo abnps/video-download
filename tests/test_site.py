@@ -179,22 +179,34 @@ class SiteTest(unittest.TestCase):
                 self.assertIn('href="playlist.html"', home)
 
     def test_checksums_live_in_the_guide_and_buttons_show_only_a_check_mark(self):
-        """Ahmed 6.12.2026: SHA-256 u vodič verify.html; ispod dugmadi samo „✓ Zvanični fajl" koji vodi tamo."""
+        """Ahmed 6.12.2026: SHA-256 u vodič verify.html; ispod dugmadi samo „✓ Zvanični fajl" koji vodi na karticu
+        tog fajla. ABNP 6.12.2026: kartica ima isti naziv i link kao dugme, cijeli SHA-256 i „Kopiraj SHA-256"."""
         import site_verify
 
-        sums = build_site.checksum_urls(build_site.__version__, build_site.android_version_name())
+        files = build_site.RELEASE_FILES
         self.assertIn(site_verify.PAGE, build_site.sitemap_xml())
         for lang in build_site.LANGUAGES:
             prefix = build_site.TEXTS[lang]["dir"]
+            t = site_verify.TEXT[lang]
             with self.subTest(language=lang):
                 home = self.pages[prefix + "index.html"]
                 self.assertNotIn(".sha256", home)  # nijedan link na kontrolni zbir na početnoj
-                self.assertEqual(home.count(site_verify.badge(lang)), 4)  # Windows, Mac, Android, Linux
+                self.assertEqual(home.count('class="official"'), 4)  # Windows, Mac, Android, Linux
+                for key in ("win", "mac", "android", "linux"):
+                    self.assertEqual(home.count(site_verify.badge(lang, key)), 1)
                 guide = self.pages[prefix + site_verify.PAGE]
-                for url in sums.values():
-                    self.assertIn(f'href="{url}"', guide)
-                self.assertIn("Get-FileHash", guide)
-                self.assertIn("sha256sum", guide)
+                for key, entry in files.items():
+                    card = guide.split(f'id="{site_verify.anchor(key)}"', 1)[1].split("</section>", 1)[0]
+                    self.assertIn(f'href="{entry["url"]}"><code>{entry["name"]}</code>', card)
+                    self.assertIn(f'<code>{entry["sha256"]}</code>', card)
+                    self.assertIn(site_verify.copy_button(entry["sha256"], t["copy_sum"], t["copied"]), card)
+                    self.assertIn(f'href="{entry["url"]}.sha256"', card)
+                for _system, command in site_verify.COMMANDS:
+                    self.assertIn(site_verify.copy_button(command, t["copy"], t["copied"]), guide)
+                    self.assertNotIn("*", command)  # bez džokera: korisnik pokaže tačno svoj fajl
+                # Uputa spominje i kopiju koju browser preimenuje („… (1).exe").
+                self.assertIn(html.escape(site_verify.copy_name(files["win"]["name"])), guide)
+                self.assertIn("(1).exe", site_verify.copy_name(files["win"]["name"]))
 
     def test_legal_pages_carry_the_same_text_as_the_app(self):
         self.assertIn("vlastitih videa", self.pages["bs/terms.html"])
@@ -451,6 +463,184 @@ class WingetGuideTest(unittest.TestCase):
                 self.assertIn(build_site.INSTALLER_URL, page)
                 self.assertIn(f'href="{site_winget.PAGE}"', pages[prefix + "guides.html"])
                 self.assertIn(build_site.page_url(lang, site_winget.PAGE), sitemap)
+
+
+class StoreVersionTest(unittest.TestCase):
+    """Uz dugme svake prodavnice stoji verzija dodatka iz te prodavnice (Codexov pregled 6.12.2026)."""
+
+    def test_extension_page_shows_the_version_of_each_store(self):
+        import json
+
+        import store_versions
+
+        versions = store_versions.load()
+        manifest = json.loads((ROOT / "extension" / "manifest.json").read_text(encoding="utf-8"))["version"]
+        as_tuple = lambda v: tuple(int(part) for part in v.split("."))  # noqa: E731
+        for store, version in versions.items():
+            self.assertRegex(version, store_versions.VERSION)
+            self.assertLessEqual(as_tuple(version), as_tuple(manifest), store)  # prodavnica ne može biti ispred koda
+        for lang in build_site.LANGUAGES:
+            page = ROOT / "site" / ("" if lang == "en" else lang) / "extension.html"
+            shown = re.findall(r"<p class=\"meta\" data-store-version>([^<]+)</p>", page.read_text(encoding="utf-8"))
+            expected = [html.escape(build_site.STORE_VERSION[lang].format(version=versions[s])) for s in ("firefox", "edge")]
+            self.assertEqual(shown, expected, lang)
+
+    def test_versions_are_read_from_the_store_pages(self):
+        import io
+        import json
+
+        import store_versions
+
+        answers = {"addons.mozilla.org": {"current_version": {"version": "1.0.4"}},
+                   "microsoftedge.microsoft.com": {"version": "1.0.5"}}
+
+        def opener(request, timeout):
+            host = request.full_url.split("/")[2]
+            return io.BytesIO(json.dumps(answers[host]).encode())
+
+        self.assertEqual(store_versions.fetch(opener=opener), {"firefox": "1.0.4", "edge": "1.0.5"})
+        answers["microsoftedge.microsoft.com"] = {"version": "<script>"}
+        with self.assertRaises(ValueError):
+            store_versions.fetch(opener=opener)
+
+
+class ReleaseFilesTest(unittest.TestCase):
+    """ABNP 6.12.2026: dugmad, vodič i provjera javnog sajta čitaju jedan spisak izdanja (tačan fajl, ne /latest/)."""
+
+    @classmethod
+    def setUpClass(cls):
+        import release_files
+
+        cls.rf = release_files
+        cls.data = release_files.load()
+        cls.pages = build_site.build()
+
+    def release(self, **changes):
+        """Odgovor GitHub API-ja za izdanje iz spiska (+ stalne kopije bez broja, koje spisak ne smije uzeti)."""
+        assets = [{"name": entry["name"], "digest": f"sha256:{entry['sha256']}", "size": entry["size"]}
+                  for entry in self.data["files"].values()]
+        assets += [{"name": "VideoDownload-Setup.exe", "digest": "sha256:" + "0" * 64},
+                   {"name": "VideoDownload-android.apk", "digest": "sha256:" + "1" * 64}]
+        return {"tag_name": self.data["tag"], "draft": False, "prerelease": False, "assets": assets, **changes}
+
+    def opener(self, responses):
+        import io
+        import json
+
+        def open_url(request, timeout=None):
+            url = request.full_url
+            if url not in responses:
+                raise OSError(f"404 {url}")
+            body = responses[url]
+            return io.BytesIO(json.dumps(body).encode() if isinstance(body, dict) else body.encode())
+        return open_url
+
+    def github(self, release=None, sums=None):
+        responses = {f"{self.rf.API}/releases/tags/{self.data['tag']}": release or self.release()}
+        for entry in self.data["files"].values():
+            responses[entry["url"] + ".sha256"] = (sums or {}).get(entry["platform"], f"{entry['sha256']}  {entry['name']}\n")
+        return self.opener(responses)
+
+    def test_list_is_complete_and_never_ahead_of_the_app(self):
+        # Poslije podizanja verzije spisak ostaje na prethodnom javnom izdanju dok novo ne bude javno (README 6b).
+        as_tuple = lambda v: tuple(int(part) for part in v.split("."))  # noqa: E731
+        self.assertLessEqual(as_tuple(self.data["version"]), as_tuple(__version__))
+        self.assertEqual(list(self.data["files"]), [key for key, _ in self.rf.PLATFORMS])
+        for key, entry in self.data["files"].items():
+            with self.subTest(platform=key):
+                self.assertEqual(entry["url"], self.rf.download_url(self.data["tag"], entry["name"]))
+                self.assertNotIn("/latest/", entry["url"])
+
+    def test_version_and_size_next_to_the_buttons_come_from_the_list(self):
+        megabytes = round(self.data["files"]["win"]["size"] / 1024 / 1024)
+        for lang in build_site.LANGUAGES:
+            home = self.pages[build_site.TEXTS[lang]["dir"] + "index.html"]
+            with self.subTest(language=lang):
+                self.assertIn(f"<!-- version -->{build_site.TEXTS[lang]['version']} {self.data['version']} · "
+                              f"{megabytes} MB<!-- /version -->", home)
+                self.assertIn(f'"softwareVersion": "{self.data["version"]}"', home)
+
+    def test_every_download_link_on_the_site_is_a_file_from_the_list(self):
+        allowed = {entry["url"] for entry in self.data["files"].values()}
+        allowed |= {url + ".sha256" for url in allowed}
+        for name, text in self.pages.items():
+            with self.subTest(page=name):
+                self.assertNotIn("/releases/latest/download/", text)
+                for url in re.findall(r'href="(https://github\.com/abnps/video-download/releases/download/[^"]+)"', text):
+                    self.assertIn(url, allowed)
+        for lang in build_site.LANGUAGES:
+            home = self.pages[build_site.TEXTS[lang]["dir"] + "index.html"]
+            for entry in self.data["files"].values():
+                self.assertIn(f'href="{entry["url"]}"', home)
+            self.assertIn(f"chmod +x {self.data['files']['linux']['name']}", home)
+            self.assertIn(self.data["files"]["win"]["name"] + "<br>", home)  # ime u SmartScreen prozoru
+
+    def test_list_is_made_from_the_public_release_digest(self):
+        made = self.rf.from_release(self.release())
+        self.assertEqual(made, {"tag": self.data["tag"], "files": list(self.data["files"].values())})
+        # Samo Android (publish_android.py --android-update): novi APK u istom izdanju, stari ostaje → uzme se novi.
+        android = self.data["files"]["android"]
+        newer = android["name"].replace(self.data["version"], "9.9.9")
+        update = self.release()
+        update["assets"].append({"name": newer, "digest": "sha256:" + "a" * 64, "size": 1})
+        picked = {entry["platform"]: entry for entry in self.rf.from_release(update)["files"]}["android"]
+        self.assertEqual((picked["name"], picked["sha256"]), (newer, "a" * 64))
+        for broken in (self.release(draft=True), self.release(prerelease=True),
+                       self.release(assets=[asset for asset in self.release()["assets"] if not asset["name"].endswith(".dmg")]),
+                       self.release(assets=[{**asset, "digest": None} for asset in self.release()["assets"]])):
+            with self.assertRaises(ValueError):
+                self.rf.from_release(broken)
+        wrong = {"tag": self.data["tag"], "files": [{**entry, "url": entry["url"].replace("/download/", "/latest/download/")}
+                                                     for entry in self.data["files"].values()]}
+        self.assertTrue(self.rf.validate(wrong))
+
+    def test_check_compares_the_list_with_github(self):
+        self.assertEqual(self.rf.check(self.data, opener=self.github()), [])
+        other = self.release()
+        other["assets"][0] = {**other["assets"][0], "digest": "sha256:" + "f" * 64}
+        self.assertTrue(self.rf.check(self.data, opener=self.github(release=other)))
+        self.assertTrue(self.rf.check(self.data, opener=self.github(sums={"mac": "f" * 64 + "  x.dmg"})))
+        self.assertTrue(self.rf.check(self.data, opener=self.github(release=self.release(draft=True))))
+        self.assertTrue(self.rf.check(self.data, opener=self.opener({})))  # GitHub nedostupan: nije „usklađeno"
+
+    def test_live_check_reads_the_public_pages_and_retries(self):
+        import check_live_site
+
+        base = "https://primjer.test/"
+        site = {base + name: self.pages[name] for name in check_live_site.pages()}
+        stale = {url: text.replace(self.data["files"]["mac"]["url"], "https://github.com/abnps/video-download/"
+                                   "releases/latest/download/VideoDownload-macOS-arm64.dmg") for url, text in site.items()}
+
+        def opener(pages_by_round):
+            calls = {"round": 0}
+
+            def open_url(request, timeout=None):
+                import io
+                url = request.full_url.split("?provjera=", 1)[0]
+                self.assertIn("?provjera=", request.full_url)  # svaki put nova adresa: odgovor ne dolazi iz keša
+                current = pages_by_round[min(calls["round"], len(pages_by_round) - 1)]
+                return io.BytesIO(current[url].encode())
+            return open_url, calls
+
+        files = self.data["files"]
+        open_url, _ = opener([site])
+        self.assertEqual(check_live_site.check(base, files, opener=open_url, attempts=1), [])
+        open_url, _ = opener([stale])
+        problems = check_live_site.check(base, files, opener=open_url, attempts=2, sleep=lambda _: None)
+        self.assertTrue(any("/latest/" in problem for problem in problems))
+        self.assertTrue(any("nema dugmeta za mac" in problem for problem in problems))
+        # Pages kasni: prvi pokušaj vidi staru stranicu, drugi novu → usklađeno.
+        rounds = [stale, site]
+        open_url, calls = opener(rounds)
+        waits = []
+
+        def sleep(seconds):
+            waits.append(seconds)
+            calls["round"] += 1
+        self.assertEqual(check_live_site.check(base, files, opener=open_url, attempts=3, delay=5, sleep=sleep), [])
+        self.assertEqual(waits, [5])
+        guide = self.pages["verify.html"].replace(files["linux"]["sha256"], "0" * 64)
+        self.assertTrue(check_live_site.problems_in("verify.html", guide, files))
 
 
 if __name__ == "__main__":

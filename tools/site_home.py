@@ -641,9 +641,9 @@ def portable_line(lang: str, url: str, checksum_url: str = "") -> str:
     return f'<p class="meta portable"><a href="{url}" title="{tip}">{label}</a></p>'
 
 
-def verify_link(lang: str, url: str) -> str:
-    # Ispod dugmeta samo potvrda „✓ Zvanični fajl"; .sha256 i uputa su u vodiču verify.html (Ahmed 6.12.2026).
-    return site_verify.badge(lang)
+def verify_link(lang: str, key: str) -> str:
+    # Ispod dugmeta samo potvrda „✓ Zvanični fajl"; vodi na karticu tog fajla u vodiču verify.html (Ahmed 6.12.2026).
+    return site_verify.badge(lang, key)
 
 
 
@@ -791,7 +791,7 @@ def render(lang: str, *, up: str, switcher: str, alternates: str, footer: str, n
            checksums: dict | None = None, portable_url: str = "") -> str:
     h, labels = HOME[lang], app_labels(lang)
     esc = html.escape
-    verify = {key: verify_link(lang, url) if url else "" for key, url in (checksums or {}).items()}
+    verify = {key: verify_link(lang, key) if url else "" for key, url in (checksums or {}).items()}
     for key in ("win", "mac", "android", "linux"):
         verify.setdefault(key, "")
     portable_html = (portable_line(lang, portable_url, (checksums or {}).get("win_portable", ""))
@@ -832,6 +832,7 @@ def render(lang: str, *, up: str, switcher: str, alternates: str, footer: str, n
                            for i, (title, text) in enumerate(steps, 1))
     in_kicker, in_h2, in_sub, in_label, in_win = h["install"]
     d_title, d_body, d_more, d_dont, d_app, d_run = h["dialog"]
+    d_app = d_app.replace("VideoDownload-Setup.exe", installer_url.rsplit("/", 1)[-1])
     # Store prvi (glavno dugme i link malog dugmeta u zaglavlju), instaler odmah iza.
     store_hero = ("\n          " + store_button("btn", ' data-platform-download="win"')) if STORE_LIVE else ""
     exe_class = "btn ghost" if STORE_LIVE else "btn"

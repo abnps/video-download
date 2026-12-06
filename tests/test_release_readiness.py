@@ -1,5 +1,7 @@
 """Provjere nacrta izdanja ne smiju pokrenuti objavu kada neki fajl nedostaje."""
 
+import io
+import json
 import subprocess
 import sys
 import unittest
@@ -44,18 +46,18 @@ class ReleaseReadinessTest(unittest.TestCase):
         self.assertEqual(own.call_count, 3)
         own.assert_called_with(names)
 
-    def test_publish_moves_previous_release_to_draft(self):
-        # Javno je samo posljednje izdanje: novo postaje latest, prethodno ide u nacrt (ne briše se).
+    def test_publish_keeps_previous_release_public_until_the_site_moves(self):
+        # Novo postaje latest; prethodno ostaje javno dok sajt ne ponudi novo (ABNP 6.12.2026), pa ništa ne ide u nacrt.
         def fake_run(*args, **kwargs):
             if args[1:3] == ("release", "view") and publish_release.INSTALLERS_REPO in args:
                 raise subprocess.CalledProcessError(1, args)  # u repou za winget izdanja još nema
             return "v0.9.7"
 
-        with patch.object(publish_release, "run", side_effect=fake_run) as run:
+        with patch.object(publish_release, "run", side_effect=fake_run) as run, patch("sys.stdout", io.StringIO()):
             publish_release.publish_latest("v0.9.8")
         edits = [call.args for call in run.call_args_list if call.args[2] == "edit"]
         self.assertEqual(edits[0][3:], ("v0.9.8", "--repo", publish_release.REPO, "--draft=false", "--latest"))
-        self.assertEqual(edits[1][3:], ("v0.9.7", "--repo", publish_release.REPO, "--draft=true"))
+        self.assertFalse(any("--draft=true" in call.args for call in run.call_args_list))
         self.assertFalse(any("delete" in call.args for call in run.call_args_list))
         # Isti instaler ide i u repo za winget (stalni link).
         create = [call.args for call in run.call_args_list if call.args[1:3] == ("release", "create")]
@@ -119,7 +121,7 @@ class ReleaseReadinessTest(unittest.TestCase):
         self.assertEqual((manifest["installer"], manifest["version"]), (dmg_name, version))
 
     def test_windows_installer_built_on_github_is_signed_locally(self):
-        # Faza 5: GitHub gradi bez ključa; sign_windows potpiše release.json iz nacrta i vrati veličinu za sajt.
+        # Faza 5: GitHub gradi bez ključa; sign_windows potpiše release.json iz nacrta i vrati veličinu instalera.
         import hashlib
         import os
         import tempfile
@@ -287,6 +289,60 @@ class OwnDownloadsTest(unittest.TestCase):
             project.mkdir(parents=True)
             found = publish_release.tools_folder(project)
             self.assertTrue(found == project.parent / "Alati" or found.is_dir())
+
+
+class RetirePreviousTest(unittest.TestCase):
+    """ABNP 6.12.2026, Ahmed „kreni": prethodno izdanje ide u nacrt tek kad javni sajt nudi fajlove novog."""
+
+    def setUp(self):
+        import release_files
+
+        self.data = release_files.load()
+        self.tag = self.data["tag"]
+
+    def retire(self, latest=None, live=(), release=()):
+        calls = []
+
+        def fake_run(*args, **kwargs):
+            calls.append(args)
+            if args[1:3] == ("release", "view"):
+                return (latest or self.tag) + "\n"
+            if args[1:3] == ("release", "list"):
+                return json.dumps([{"tagName": self.tag, "isDraft": False}, {"tagName": "v0.0.1", "isDraft": False},
+                                   {"tagName": "v0.0.0", "isDraft": True}])
+            return ""
+
+        with patch.object(publish_release, "run", side_effect=fake_run), patch("sys.stdout", io.StringIO()):
+            result = publish_release.retire_previous(self.tag, live_check=lambda base, files: list(live),
+                                                     release_check=lambda data: list(release))
+        return result, [call for call in calls if call[1:3] == ("release", "edit")]
+
+    def test_previous_public_release_goes_to_draft_after_the_live_site_check(self):
+        old, edits = self.retire()
+        self.assertEqual(old, ["v0.0.1"])
+        self.assertEqual(edits, [("gh", "release", "edit", "v0.0.1", "--repo", publish_release.REPO, "--draft=true")])
+
+    def test_nothing_goes_to_draft_while_the_site_still_offers_the_old_files(self):
+        for kwargs in ({"live": ["index.html: link na /latest/"]}, {"release": ["mac: .sha256 ne odgovara"]},
+                       {"latest": "v0.0.2"}):
+            with self.subTest(**kwargs):
+                with self.assertRaises(publish_release.ReleaseError):
+                    self.retire(**kwargs)
+        with patch.object(publish_release, "run") as run:
+            with self.assertRaises(publish_release.ReleaseError):  # spisak je za drugo izdanje
+                publish_release.retire_previous("v0.0.2", live_check=lambda *a: [], release_check=lambda d: [])
+        run.assert_not_called()
+
+    def test_command_line_reports_a_refusal_without_claiming_anything_was_published(self):
+        stderr = io.StringIO()
+        with patch.object(publish_release, "retire_previous", side_effect=publish_release.ReleaseError("sajt kasni")), \
+                patch.object(sys, "argv", ["publish_release.py", "--tag", self.tag, "--retire-previous"]), \
+                patch("sys.stderr", stderr):
+            self.assertEqual(publish_release.main(), 1)
+        self.assertIn("nije vraćeno u nacrt", stderr.getvalue())
+        with patch.object(sys, "argv", ["publish_release.py", "--tag", self.tag, "--publish", "--retire-previous"]), \
+                patch("sys.stderr", io.StringIO()), self.assertRaises(SystemExit):
+            publish_release.main()
 
 
 if __name__ == "__main__":

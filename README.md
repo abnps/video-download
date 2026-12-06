@@ -51,6 +51,11 @@ izdanjima repoa `abnps/video-download` (GitHub → Releases).
 
 Zvanični sajt: https://abnps.github.io/video-download/ (folder `site/`, objavljuje ga GitHub Actions
 pri svakoj izmjeni). Poslije izmjene changeloga ili pravnih tekstova: `python tools/build_site.py`.
+Kad Firefox Add-ons ili Edge Add-ons odobri novu verziju dodatka: `python tools/store_versions.py`, pa
+`python tools/build_site.py` (verzija iz svake prodavnice stoji uz njeno dugme na stranici dodatka).
+Dugmad za preuzimanje i vodič `verify.html` čitaju spisak izdanja `tools/release_files.json` (tačan fajl,
+SHA-256): `python tools/release_files.py --tag v<verzija>` ga pravi iz javnog izdanja, `--check` ga uporedi s
+GitHubom, a poslije objave sajta `python tools/check_live_site.py` provjeri javne stranice (oboje radi i `pages.yml`).
 Glavni jezik je engleski; bosanski, njemački, španski i francuski su u `site/bs/`, `site/de/`, `site/es/`, `site/fr/`. Lokalni pregled: `python -m http.server 8765 --directory site`.
 Snimci dostignuća za svih 5 jezika nastaju komandom `python tools/site_achievement_screenshots.py`
 iz stvarnih dijaloga s izmišljenim napretkom; ništa se ne preuzima.
@@ -65,7 +70,9 @@ iz stvarnih dijaloga s izmišljenim napretkom; ništa se ne preuzima.
    uključuje self-test spakovane aplikacije). Build odbija da radi ako se paketi ili alati ne slažu
    sa `tools/build-lock.json`, prvo pokreće sve testove, a na kraju potpisuje `release.json` ključem
    `%USERPROFILE%\.videodl\release-signing-key.pem` (ključ nikad ne ide u repo; bez njega nema izdanja).
-3. Build osvježi i sajt (`site/`: verzija, veličina, „Šta je novo"); te izmjene idu u commit izdanja.
+3. Build osvježi i sajt (`site/`: „Šta je novo"); te izmjene idu u commit izdanja. Dugmad za preuzimanje,
+   verzija i veličina na sajtu ostaju iz spiska izdanja (`tools/release_files.json`) do koraka 6b, pa sajt do tada
+   cijeli nudi prethodno, javno izdanje.
    Pošalji taj commit i tag `v<verzija>`. Napravi **nacrt** izdanja sa Windows fajlovima; nacrt
    nije javni `latest` i ne mijenja linkove na sajtu:
 
@@ -78,8 +85,7 @@ gh release create v<verzija> "<instaler>.exe" "<instaler>.exe.sha256" "<folder i
    v<verzija> -f tag=v<verzija>`. Posao „Windows paket" pokreće sve testove, gradi instaler i MSIX bez privatnog
    ključa i dodaje instaler, `.sha256`, `VideoDownload-Setup.exe`, prenosivu verziju (`.zip`, njen `.sha256` i
    `VideoDownload-Windows-portable.zip`) i bilješke nacrtu (MSIX je artefakt posla).
-   Zatim lokalno: `python tools/sign_windows.py --tag v<verzija>` (dodaje `release.json` i `.sig` i upisuje
-   veličinu instalera na sajt; `site/` ide u commit izdanja).
+   Zatim lokalno: `python tools/sign_windows.py --tag v<verzija>` (dodaje `release.json` i `.sig`).
 
 4. Pokreni Mac paket za taj nacrt: `gh workflow run macos.yml --repo abnps/video-download
    --ref main -f tag=v<verzija>`. Posao gradi iz taga, provjerava verziju i da je izdanje nacrt,
@@ -99,17 +105,27 @@ gh release create v<verzija> "<instaler>.exe" "<instaler>.exe.sha256" "<folder i
 
    Samo Android (bez novog desktop izdanja): poveća se `versionCode`/`versionName`, commit i push, pa
    `python tools/publish_android.py --android-update` (APK u postojeće javno izdanje; provjerava potpis i veći versionCode).
+   Sajt i dalje nudi raniji APK (ostaje u izdanju) dok se ne osvježi spisak: `python tools/release_files.py --tag
+   <javni tag>` (uzme najnoviji APK), `python tools/build_site.py`, commit i push.
 
 6. Pokreni `python tools/publish_release.py --tag v<verzija>` da provjeri svih 19 fajlova,
    hashove, Windows manifest, Android potpis, verzije i nepromijenjen nacrt. Tek po odluci za
    objavu pokreni istu naredbu uz `--publish`; ona ponovi provjere i zatim objavi cjelinu kao `latest`.
-   Javno ostaje samo posljednje izdanje (Ahmedova odluka 23.9.2026): `--publish` poslije objave
-   prethodno izdanje sam vrati u nacrt (ne briše ga).
+   Prethodno izdanje tada OSTAJE javno: dugmad na sajtu još vode na njegove fajlove.
+
+6b. **Sajt na novo izdanje** (ABNP 6.12.2026): `python tools/release_files.py --tag v<verzija>` (spisak iz javnog
+   izdanja: tačni fajlovi i SHA-256), `python tools/build_site.py`, pa commit i push `tools/release_files.json` i
+   `site/`. Posao „Sajt" (`pages.yml`) prije objave uporedi spisak s GitHubom, a poslije objave provjeri javne
+   stranice (`tools/check_live_site.py`).
+
+6c. Kad je posao „Sajt" zelen: `python tools/publish_release.py --tag v<verzija> --retire-previous`. Još jednom
+   provjeri spisak i javni sajt i tek tada vrati prethodno izdanje u nacrt (javno je samo posljednje izdanje,
+   Ahmedova odluka 23.9.2026; ne briše se). Ako provjera ne prođe, ništa ne dira: prethodno ostaje javno.
 
 7. **winget** (`winget install abnps.VideoDownload`): `--publish` sam kopira instaler u
    `abnps/video-download-installers` (stalni link). Ako ta kopija pukne poslije objave, ponovi samo nju:
    `python tools/publish_release.py --tag v<verzija> --installers-only` (dopuni postojeće izdanje, ne pravi drugo).
-   Provjera bez `--publish` poslije objave uvijek pada: tada nema prethodnog izdanja za poređenje (nije kvar). Zatim novi opis paketa: kopiraj `tools/winget/*.yaml`, promijeni
+   Provjera bez `--publish` poslije objave uvijek pada: izdanje tada više nije nacrt (nije kvar). Zatim novi opis paketa: kopiraj `tools/winget/*.yaml`, promijeni
    `PackageVersion`, `ReleaseDate`, `InstallerUrl` i `InstallerSha256`, provjeri s `winget validate --manifest <folder>`
    i pošalji pull request u `microsoft/winget-pkgs` (folder `manifests/a/abnps/VideoDownload/<verzija>`).
 
