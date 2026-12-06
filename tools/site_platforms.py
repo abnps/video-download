@@ -14,6 +14,23 @@ REQ_KEYS = {"windows": "win_req", "macos": "mac_req", "linux": "linux_req", "and
 BTN_KEYS = {"windows": "win_btn", "macos": "mac_btn", "linux": "linux_btn", "android": "android_btn"}
 SIZES = {"windows": (860, 470), "macos": (860, 470), "linux": (860, 470), "android": (411, 891)}
 
+# Trake napretka na snimcima (Ahmed 6.12.2026: „nije animirana progres bar linija"). Snimak je zamrznut, pa sajt preko
+# svake trake crta isto kretanje kao program: na računaru boje sajta teku kroz traku (4 s) i preko popunjenog dijela
+# prelazi sjaj (1,6 s; videodl/widgets.py AnimatedProgress), na Androidu jednobojna traka sa sjajem (Progress.kt).
+# Popunjenost ostaje kao na snimku, da se slaže s brojem pored trake. Pikseli WebP slike (izmjereno 6.12.2026 na svih
+# 40 snimaka, isti na svim jezicima i u obje teme): vrsta, lijevo, gore, desno, dolje, kraj popunjenog dijela.
+# test_site provjerava da su trake na slikama baš tu; novi snimci s drugim rasporedom traže novo mjerenje.
+SHOT_PX = {"windows": (1720, 940), "macos": (1720, 940), "linux": (1720, 940), "android": (786, 1704)}
+BARS = {
+    "windows": (("flow", 330, 380, 1561, 399, 1094), ("flow", 272, 694, 1347, 705, 563)),
+    "macos": (("flow", 330, 304, 1561, 323, 1094), ("flow", 272, 610, 1347, 621, 563)),
+    "linux": (("flow", 330, 362, 1561, 381, 1094), ("flow", 272, 668, 1347, 679, 563)),
+    "android": (("video", 275, 318, 616, 328, 489), ("video", 275, 575, 616, 585, 369),
+                ("audio", 275, 831, 616, 841, 413)),
+}
+# Širina sjaja: 60 px u programu (snimak je dvostruke oštrine), na Androidu 60 dp (×3, pa umanjeno na 786 px).
+SHINE_PX = {"windows": 120, "macos": 120, "linux": 120, "android": 115}
+
 TEXT = {
     "en": {
         "kicker": "On every platform",
@@ -103,8 +120,24 @@ def _picture(up: str, system: str, lang: str, alt: str, eager: bool = False) -> 
             f'height="{height}" loading="{loading}" decoding="async"></picture>')
 
 
-def _device(up: str, system: str, lang: str, alt: str, *, active: bool = False) -> str:
-    """Okvir: prozor Windowsa, Maca ili Linuxa (naslovna traka) ili telefon; slika je pravi snimak programa."""
+def _live_bars(system: str) -> str:
+    """Žive trake preko snimka (BARS); položaj u procentima slike, pa prate svaku veličinu okvira."""
+    width, height = SHOT_PX[system]
+    bars = []
+    for kind, left, top, right, bottom, fill in BARS[system]:
+        # Lijevo je izmjeren već omekšani piksel ivice; desno, gore i dolje piksel više, da se pokrije i taj rub.
+        top, right, bottom = top - 1, right + 1, bottom + 1
+        span, filled, shine = right - left + 1, fill - left, SHINE_PX[system]
+        style = (f"left:{left / width * 100:.3f}%;top:{top / height * 100:.3f}%;width:{span / width * 100:.3f}%;"
+                 f"height:{(bottom - top + 1) / height * 100:.3f}%;--p:{filled / span:.4f};"
+                 f"--s:{shine / filled * 100:.2f}%;--r:{filled / shine:.3f}")
+        bars.append(f'<span class="live-bar live-{kind}" style="{style}"><i></i></span>')
+    return "".join(bars)
+
+
+def _device(up: str, system: str, lang: str, alt: str, *, active: bool = False, eager: bool = False) -> str:
+    """Okvir: prozor Windowsa, Maca ili Linuxa (naslovna traka) ili telefon; slika je pravi snimak programa.
+    Isti okvir koristi i vrh početne stranice (site_home.hero_shots)."""
     if system == "android":
         chrome = '<div class="phone-bar"><span>9:41</span><i></i></div>'
     elif system == "macos":
@@ -115,7 +148,7 @@ def _device(up: str, system: str, lang: str, alt: str, *, active: bool = False) 
         chrome = '<div class="win-bar"><b>Video Download</b><span class="caption-btns"><i>–</i><i>□</i><i>×</i></span></div>'
     state = " is-active" if active else ""
     return (f'<figure class="device device-{system}{state}" data-device="{system}">{chrome}'
-            f'{_picture(up, system, lang, alt)}</figure>')
+            f'<div class="screen">{_picture(up, system, lang, alt, eager)}{_live_bars(system)}</div></figure>')
 
 
 def render(lang: str, h: dict, up: str) -> str:

@@ -5,7 +5,7 @@ import vm from "node:vm";
 
 const source = await readFile(new URL("../../site/assets/site.js", import.meta.url), "utf8");
 
-function page(userAgent = "Windows", hash = "", touch = 0) {
+function page(userAgent = "Windows", hash = "", touch = 0, { reduce = true } = {}) {
   const node = (dataset = {}, attributes = {}) => ({
     dataset, attributes, hidden: false, handlers: {}, textContent: "Download", href: "",
     classList: { add() {}, remove() {}, toggle() {} },
@@ -24,16 +24,29 @@ function page(userAgent = "Windows", hash = "", touch = 0) {
   const panels = Object.fromEntries(names.map((name) => [`panel-${name}`, node()]));
   const choice = node(), short = node(), help = node(), events = {};
   const send = node(), shared = [];
-  const phone = Object.assign(node(), { hidden: true }), demo = [node(), node(), node()];
-  const how = [node({ how: "desktop" }), node({ how: "android" })];
+  // Vrh stranice: četiri snimka istim redom kao dugmad; bilježi se svako klizanje (WAAPI).
+  const shots = names.map((shot, i) => Object.assign(node({ shot }), {
+    hidden: i > 0, animations: [], querySelectorAll: () => [],
+    animate(keyframes, timing) {
+      const a = { keyframes, timing, cancel() { if (this.oncancel) this.oncancel(); },
+        finish() { if (this.onfinish) this.onfinish(); } };
+      this.animations.push(a);
+      return a;
+    },
+  }));
+  const shotBox = { clientWidth: 500, querySelectorAll: (selector) => (selector === "[data-shot]" ? shots : []) };
+  // Lijevi dio vrha: s dva dugmeta (Store i .exe, samo Windows) viši je nego s jednim.
+  const store = node({ platformDownload: "win" });
+  const copy = { style: {}, getBoundingClientRect: () => ({ height: store.hidden ? 400 : 464.4 }) };
+  const more = { style: {}, getBoundingClientRect: () => ({ height: requirements[0].hidden ? 180 : 199.6 }) };
+  const how = [node({ how: "desktop" }), node({ how: "android" }), node({ how: "desktop" })];  // koraci, Android, demo
   how[1].hidden = true;
   const iosNote = Object.assign(node(), { hidden: true, querySelector: (selector) => selector === "[data-send-link]" ? send : null });
-  const store = node({ platformDownload: "win" });
-  const singles = { header: node(), ".tabs": node(), ".platform-choice": choice,
+  const singles = { header: node(), ".tabs": node(), ".platform-choice": choice, "[data-shots]": shotBox,
     "[data-download-short]": short, "[data-install-help]": help, "[data-ios-note]": iosNote };
   const groups = { ".tabs a": tabs, "[data-platform]": choices, "a[data-platform-download]": links,
     "[data-platform-download]": [...links, store], "[data-platform-requirements]": requirements,
-    "[data-android-stage]": [phone], ".stage .app, .stage .anim-toggle, .stage .stage-note": demo, "[data-how]": how };
+    "[data-how]": how, ".hero-copy, .hero-more": [copy, more] };
   const location = { hash, href: `https://example.org/sajt/${hash}` };
   vm.runInNewContext(source, {
     document: { documentElement: node(), addEventListener() {},
@@ -41,12 +54,15 @@ function page(userAgent = "Windows", hash = "", touch = 0) {
       querySelectorAll: (selector) => groups[selector] || [], getElementById: (id) => panels[id] },
     window: {}, location, scrollY: 0,
     navigator: { userAgent, platform: userAgent, maxTouchPoints: touch, share: async (data) => { shared.push(data); } },
-    matchMedia: () => ({ matches: true }),
+    matchMedia: (query) => ({ matches: query.includes("reduce") ? reduce : true }),
     addEventListener: (event, callback) => { events[event] = callback; }, setTimeout() {}, clearTimeout() {},
   });
   return { choices, links, store, requirements, tabs, panels, choice, short, help, location, events, iosNote, send, shared,
-    phone, demo, how };
+    shots, how, copy, more };
 }
+
+const visible = (p) => p.shots.filter((s) => !s.hidden).map((s) => s.dataset.shot);
+const moves = (a) => Array.from(a.keyframes, (k) => k.transform);  // niz iz ovog konteksta, ne iz vm-a
 
 function selected(p, name) {
   assert.equal(p.choice.hidden, false);
@@ -79,15 +95,65 @@ test("iPhone i iPad dobiju poruku i „Pošalji link\", a Mac i Windows ne", asy
   selected(page("MacIntel"), "mac");
 });
 
-test("Android pokaže telefon i korake za telefon, a ostale platforme demo za računar", () => {
+test("na vrhu je snimak izabrane platforme; Android ima korake za telefon, ostali korake i demo za računar", () => {
   const p = page("Linux Android");
-  assert.equal(p.phone.hidden, false);
-  assert.ok(p.demo.every((d) => d.hidden));
-  assert.deepEqual(p.how.map((h) => h.hidden), [true, false]);
-  p.choices[0].handlers.click();  // ručno Windows: nazad na demo za računar
-  assert.equal(p.phone.hidden, true);
-  assert.ok(p.demo.every((d) => !d.hidden));
-  assert.deepEqual(p.how.map((h) => h.hidden), [false, true]);
+  assert.deepEqual(visible(p), ["android"]);
+  assert.deepEqual(p.how.map((h) => h.hidden), [true, false, true]);
+  p.choices[0].handlers.click();  // ručno Windows: snimak Windowsa, koraci i demo za računar
+  assert.deepEqual(visible(p), ["win"]);
+  assert.deepEqual(p.how.map((h) => h.hidden), [false, true, false]);
+  for (const [ua, name] of [["MacIntel", "mac"], ["Linux x86_64", "linux"], ["Windows", "win"]]) {
+    assert.deepEqual(visible(page(ua)), [name]);
+  }
+});
+
+test("ručni izbor klizi po redoslijedu dugmadi: udesno stari ide lijevo, ulijevo obrnuto", () => {
+  const p = page("Windows", "", 0, { reduce: false });
+  const [win, mac, android, linux] = p.shots;
+  assert.ok(p.shots.every((s) => !s.animations.length));  // prvi prikaz bez animacije
+  p.choices[1].handlers.click();  // Windows → macOS (udesno)
+  assert.deepEqual(moves(win.animations[0]), ["none", "translateX(-110px)"]);
+  assert.deepEqual(moves(mac.animations[0]), ["translateX(110px)", "none"]);
+  assert.ok(win.animations[0].timing.duration >= 250 && win.animations[0].timing.duration <= 300);
+  assert.deepEqual(visible(p), ["win", "mac"]);  // za vrijeme klizanja oba
+  win.animations[0].finish();
+  assert.deepEqual(visible(p), ["mac"]);
+  p.choices[3].handlers.click();  // macOS → Linux (udesno, preko Androida)
+  assert.deepEqual(moves(mac.animations[1]), ["none", "translateX(-110px)"]);
+  mac.animations[1].finish();
+  p.choices[2].handlers.click();  // Linux → Android (ulijevo)
+  assert.deepEqual(moves(linux.animations.at(-1)), ["none", "translateX(110px)"]);
+  assert.deepEqual(moves(android.animations[0]), ["translateX(-110px)", "none"]);
+  linux.animations.at(-1).finish();
+  assert.deepEqual(visible(p), ["android"]);
+});
+
+test("brzi klikovi prekinu prethodno klizanje, a ostaje samo posljednji izbor", () => {
+  const p = page("Windows", "", 0, { reduce: false });
+  p.choices[1].handlers.click();
+  p.choices[2].handlers.click();  // dok macOS još ulazi
+  assert.deepEqual(visible(p), ["mac", "android"]);
+  p.choices[3].handlers.click();
+  assert.deepEqual(visible(p), ["android", "linux"]);
+  p.shots[2].animations.at(-1).finish();
+  assert.deepEqual(visible(p), ["linux"]);
+});
+
+test("uz smanjeno kretanje i pri otvaranju adrese #panel-… snimak se samo zamijeni", () => {
+  const calm = page("Windows");  // reduce: true
+  calm.choices[2].handlers.click();
+  assert.deepEqual(visible(calm), ["android"]);
+  assert.ok(calm.shots.every((s) => !s.animations.length));
+  const linked = page("Windows", "#panel-linux", 0, { reduce: false });
+  assert.deepEqual(visible(linked), ["linux"]);
+  assert.ok(linked.shots.every((s) => !s.animations.length));
+});
+
+test("lijevi dio vrha drži visinu najduže varijante, pa izbor ne pomjera stranicu", () => {
+  const p = page("MacIntel");
+  assert.equal(p.copy.style.minHeight, "465px");  // Windows sa dva dugmeta, iako je izabran macOS
+  assert.equal(p.more.style.minHeight, "200px");
+  selected(p, "mac");  // mjerenje ne mijenja izbor
 });
 
 test("ručni izbor platforme usklađuje paket i upute bez skrola", () => {

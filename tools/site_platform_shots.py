@@ -51,12 +51,21 @@ def shoot_desktop(out: Path) -> list[Path]:
     window.clipboard_notice.hide()
     window.show()
     out.mkdir(parents=True, exist_ok=True)
+    # Na Macu je prvi snimak niži (1720×760 umjesto 1720×940, i 22.11. i 6.12.2026): prozor punu visinu dobije tek
+    # poslije prvog prikaza. Jedan probni snimak se zato baci, a svaki pravi mora imati tačnu veličinu.
+    from PySide6.QtGui import QImage
+
+    store_screenshots.shoot(window, app, LANGS[0], THEMES[0], out).unlink()
+    expected = (DESKTOP_SIZE[0] * 2, DESKTOP_SIZE[1] * 2)
     shots = []
     for lang in LANGS:
         for mode in THEMES:
             shot = store_screenshots.shoot(window, app, lang, mode, out)
             target = out / f"{name}-{mode}-{lang}.png"
             shot.replace(target)
+            image = QImage(str(target))
+            if (image.width(), image.height()) != expected:
+                raise SystemExit(f"{target.name}: {image.width()}×{image.height()}, očekivano {expected[0]}×{expected[1]}")
             shots.append(target)
             print(target)
     window.close()

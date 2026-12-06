@@ -188,8 +188,15 @@
   updateCounts();
   if (paste) {
     paste.addEventListener("click", () => { clearTimeout(idle); addRow(true); });
-    setTimeout(() => (calm || !paused) && addRow(), calm ? 0 : 900);
-    setTimeout(() => !busy && paste.classList.add("pulse"), 5000);
+    // Demo je u „Kako radi" (od 6.12.2026): prvi red i puls tek kad posjetilac dođe do njega.
+    const startDemo = () => {
+      setTimeout(() => (calm || !paused) && addRow(), calm ? 0 : 900);
+      setTimeout(() => !busy && paste.classList.add("pulse"), 5000);
+    };
+    if ("IntersectionObserver" in window) {
+      new IntersectionObserver(([e], o) => { if (e.isIntersecting) { o.disconnect(); startDemo(); } }, { threshold: 0.3 })
+        .observe(app || paste);
+    } else startDemo();
   }
   if (toggle) {
     toggle.addEventListener("click", () => {
@@ -283,15 +290,53 @@
     });
   });
 
+  // Vrh stranice (Ahmed 6.12.2026): pravi snimak programa za izabranu platformu. Kad posjetilac sam promijeni izbor,
+  // stari snimak klizne prema strani na koju se ide po redoslijedu dugmadi (Windows, macOS, Android, Linux), a novi uđe
+  // s druge strane; bez toga (prvi prikaz, adresa #panel-…, prefers-reduced-motion) snimak se samo zamijeni.
+  const shots = $("[data-shots]");
+  const shotList = shots ? $$("[data-shot]", shots) : [];
+  const shotOrder = shotList.map((s) => s.dataset.shot);
+  let shown = shotList.find((s) => !s.hidden), sliding = [];
+  const loadShot = (shot) => $$("img", shot).forEach((img) => { img.loading = "eager"; });
+  const showShot = (name, animate) => {
+    const next = shotList.find((s) => s.dataset.shot === name);
+    if (!next || next === shown) return;  // npr. klik na karticu uputstva pa #panel-… za istu platformu: klizanje teče dalje
+    sliding.forEach((a) => a.cancel());  // brzi klikovi: prethodno klizanje odmah završi
+    sliding = [];
+    shotList.forEach((s) => { if (s !== shown) s.hidden = true; });
+    const prev = shown;
+    shown = next;
+    loadShot(next);
+    next.hidden = false;
+    if (!animate || calm || !prev || typeof next.animate !== "function") { if (prev) prev.hidden = true; return; }
+    const side = Math.sign(shotOrder.indexOf(name) - shotOrder.indexOf(prev.dataset.shot));
+    const shift = Math.round(shots.clientWidth * 0.22) * side;
+    const timing = { duration: 280, easing: "cubic-bezier(.2, .7, .2, 1)" };
+    const out = prev.animate([{ transform: "none", opacity: 1 }, { transform: `translateX(${-shift}px)`, opacity: 0 }], timing);
+    const into = next.animate([{ transform: `translateX(${shift}px)`, opacity: 0 }, { transform: "none", opacity: 1 }], timing);
+    sliding = [out, into];
+    const done = () => { if (prev !== shown) prev.hidden = true; };
+    out.onfinish = done;
+    out.oncancel = done;
+  };
+  // Ostali snimci se učitaju tek kad je stranica gotova, da prvi prikaz ne bude teži.
+  if (shotList.length) {
+    const later = () => setTimeout(() => shotList.forEach(loadShot), 1200);
+    if (document.readyState === "complete") later(); else addEventListener("load", later);
+  }
+
   // Bez skripte su sve platforme vidljive; kartice i skrivanje uključujemo tek kad su spremne.
   const tabs = $$(".tabs a");
   const platforms = $$("[data-platform]");
   const downloads = $$("a[data-platform-download]");
-  const choosePlatform = (name) => {
-    if (!platforms.some((p) => p.dataset.platform === name)) return;
-    platforms.forEach((p) => p.setAttribute("aria-pressed", p.dataset.platform === name));
+  const showFor = (name) => {
     $$("[data-platform-download]").forEach((a) => { a.hidden = a.dataset.platformDownload !== name; });
     $$("[data-platform-requirements]").forEach((s) => { s.hidden = s.dataset.platformRequirements !== name; });
+  };
+  const choosePlatform = (name, animate = false) => {
+    if (!platforms.some((p) => p.dataset.platform === name)) return;
+    platforms.forEach((p) => p.setAttribute("aria-pressed", p.dataset.platform === name));
+    showFor(name);
     const chosen = downloads.find((a) => a.dataset.platformDownload === name);
     const short = $("[data-download-short]"), help = $("[data-install-help]");
     if (short && chosen) {
@@ -299,33 +344,32 @@
       short.setAttribute("aria-label", chosen.textContent.trim());
     }
     if (help) help.href = `#panel-${name}`;
-    // Android: na vrhu telefon i tri radnje umjesto demoa za računar, i koraci za telefon u „Kako radi".
+    showShot(name, animate);
+    // Android: u „Kako radi" koraci za telefon umjesto koraka i demoa za računar.
     const android = name === "android";
-    $$("[data-android-stage]").forEach((s) => { s.hidden = !android; });
-    $$(".stage .app, .stage .anim-toggle, .stage .stage-note").forEach((a) => { a.hidden = android; });
     $$("[data-how]").forEach((s) => { s.hidden = (s.dataset.how === "android") !== android; });
   };
-  const select = (tab) => {
+  const select = (tab, animate = false) => {
     tabs.forEach((t) => {
       const on = t === tab;
       t.setAttribute("aria-selected", on);
       t.tabIndex = on ? 0 : -1;
       document.getElementById(t.getAttribute("aria-controls")).hidden = !on;
     });
-    choosePlatform(tab.getAttribute("aria-controls").replace("panel-", ""));
+    choosePlatform(tab.getAttribute("aria-controls").replace("panel-", ""), animate);
   };
   platforms.forEach((p) => p.addEventListener("click", () => {
     const tab = tabs.find((t) => t.getAttribute("aria-controls") === `panel-${p.dataset.platform}`);
-    if (tab) select(tab);
+    if (tab) select(tab, true);
   }));
   tabs.forEach((tab, i) => {
     tab.setAttribute("role", "tab");
-    tab.addEventListener("click", () => select(tab));
+    tab.addEventListener("click", () => select(tab, true));
     tab.addEventListener("keydown", (e) => {
       if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
       e.preventDefault();
       const to = tabs[(i + (e.key === "ArrowRight" ? 1 : tabs.length - 1)) % tabs.length];
-      select(to); to.focus();
+      select(to, true); to.focus();
     });
   });
   if (tabs.length) { $(".tabs").setAttribute("role", "tablist"); select(tabs[0]); }
@@ -362,6 +406,27 @@
   }
   const choice = $(".platform-choice");
   if (choice && tabs.length && downloads.length) choice.hidden = false;
+  // Stalan prostor (Ahmed 6.12.2026): tekst na vrhu dobije visinu svoje najduže varijante (Windows ima dva dugmeta,
+  // zahtjevi su različite dužine), pa izbor platforme ne pomjera ništa ispod. Mjeri se ponovo kad se promijeni širina.
+  const holds = $$(".hero-copy, .hero-more");
+  if (holds.length && choice && !choice.hidden) {
+    const reserve = () => {
+      const current = platforms.find((p) => p.getAttribute("aria-pressed") === "true");
+      holds.forEach((el) => { el.style.minHeight = ""; });
+      const tallest = holds.map(() => 0);
+      for (const p of platforms) {
+        showFor(p.dataset.platform);
+        holds.forEach((el, i) => { tallest[i] = Math.max(tallest[i], Math.ceil(el.getBoundingClientRect().height)); });
+      }
+      if (current) showFor(current.dataset.platform);
+      holds.forEach((el, i) => { el.style.minHeight = `${tallest[i]}px`; });
+    };
+    let frame = 0;
+    reserve();
+    addEventListener("resize", () => { cancelAnimationFrame(frame); frame = requestAnimationFrame(reserve); }, { passive: true });
+    addEventListener("load", reserve);
+    if (document.fonts) document.fonts.ready.then(reserve);
+  }
   addEventListener("hashchange", selectHash);
   // Platforme u Funkcijama (Ahmed 22.11.2026): pri skrolu se smjenjuju u okviru koji stoji, dugmad biraju odmah.
   const plat = $("[data-platforms]");

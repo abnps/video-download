@@ -5,6 +5,7 @@ programu). Sajt nema kolačiće ni tuđe skripte: animacije su CSS + assets/site
 `prefers-reduced-motion`. Bez Microsoftovih znakova i slika — samo stil.
 """
 
+import datetime
 import html
 
 import site_platforms  # odjeljak „Na svakoj platformi" u Funkcijama
@@ -574,31 +575,26 @@ IOS_TEXT = {
 }
 
 
-# Android izabran gore (prijedlog iz pregleda 3.12.2026): umjesto demoa za računar telefon i tri radnje,
-# a „Kako radi" pokazuje korake za telefon. Slika je postojeći snimak aplikacije (site_platform_shots.py).
+# Android izabran gore (prijedlog iz pregleda 3.12.2026): „Kako radi" pokazuje korake za telefon umjesto
+# koraka i demoa za računar. Telefon na vrhu je snimak iz HERO_SHOTS.
 ANDROID_HERO = {
-    "en": ("Video Download on an Android phone", ("Share", "Video Download", "Choose quality"),
-           "Install once, then just share links.",
+    "en": ("Install once, then just share links.",
            (("Install the APK", "Download the APK from this site and allow installing from your browser."),
             ("Share a link", "In the video app or your browser tap Share and choose Video Download."),
             ("Choose quality", "Video or MP3: the file goes to the Gallery or Downloads."))),
-    "bs": ("Video Download na Android telefonu", ("Podijeli", "Video Download", "Izaberi kvalitet"),
-           "Instaliraj jednom, pa samo dijeli linkove.",
+    "bs": ("Instaliraj jednom, pa samo dijeli linkove.",
            (("Instaliraj APK", "Preuzmi APK sa ovog sajta i dozvoli instalaciju iz browsera."),
             ("Podijeli link", "U aplikaciji s videom ili u browseru dodirni Podijeli i izaberi Video Download."),
             ("Izaberi kvalitet", "Video ili MP3: fajl ide u Galeriju ili u Downloads."))),
-    "de": ("Video Download auf einem Android-Handy", ("Teilen", "Video Download", "Qualität wählen"),
-           "Einmal installieren, dann nur noch Links teilen.",
+    "de": ("Einmal installieren, dann nur noch Links teilen.",
            (("APK installieren", "Lade die APK von dieser Seite und erlaube die Installation aus dem Browser."),
             ("Link teilen", "Tippe in der Video-App oder im Browser auf Teilen und wähle Video Download."),
             ("Qualität wählen", "Video oder MP3: Die Datei kommt in die Galerie oder nach Downloads."))),
-    "es": ("Video Download en un móvil Android", ("Compartir", "Video Download", "Elegir calidad"),
-           "Instala una vez y luego solo comparte enlaces.",
+    "es": ("Instala una vez y luego solo comparte enlaces.",
            (("Instalar el APK", "Descarga el APK desde este sitio y permite la instalación desde el navegador."),
             ("Compartir un enlace", "En la app del vídeo o en el navegador toca Compartir y elige Video Download."),
             ("Elegir calidad", "Vídeo o MP3: el archivo va a la Galería o a Descargas."))),
-    "fr": ("Video Download sur un téléphone Android", ("Partager", "Video Download", "Choisir la qualité"),
-           "Installe une fois, puis partage simplement les liens.",
+    "fr": ("Installe une fois, puis partage simplement les liens.",
            (("Installer l’APK", "Télécharge l’APK depuis ce site et autorise l’installation depuis le navigateur."),
             ("Partager un lien", "Dans l’app vidéo ou le navigateur, touche Partager et choisis Video Download."),
             ("Choisir la qualité", "Vidéo ou MP3 : le fichier va dans la Galerie ou dans Téléchargements."))),
@@ -622,11 +618,36 @@ def tile_guide(key: str, lang: str) -> str:
     return f'\n          <p class="tile-link"><a href="{slug}.html">{label[lang]} →</a></p>'
 
 
-def android_stage(lang: str, up: str) -> str:
-    alt, actions, _sub, _steps = ANDROID_HERO[lang]
-    items = "".join(f"<li>{html.escape(action)}</li>" for action in actions)
-    return (f'<figure class="phone-stage" data-android-stage hidden>{site_platforms._picture(up, "android", lang, alt)}'
-            f'<ol class="phone-actions">{items}</ol></figure>')
+# Vrh stranice (Ahmed 6.12.2026): za svaku platformu pravi snimak programa u okviru tog sistema, istim redom kao
+# dugmad iznad (redoslijed određuje i smjer klizanja u site.js). Snimci su iz site_platform_shots.py: Windows lokalno,
+# Mac i Linux na GitHub mašinama (macOS 15, Ubuntu; site-shots.yml), Android iz prave aplikacije (Robolectric). Odmah
+# se učitava samo prvi; ostali su skriveni i učitaju se poslije (site.js), pa prvi prikaz nije teži.
+HERO_SHOTS = (("win", "windows"), ("mac", "macos"), ("android", "android"), ("linux", "linux"))
+# Dan snimanja svake platforme (oznaka ispod slike). 6.12.2026, sve iz main (1.0.11): Windows lokalno, Linux run
+# 47675396253, Mac run 47677425720 (alat s popravkom prvog snimka), Android lokalno (Robolectric; isti do bajta kao
+# snimak od 22.11.2026, glavni ekran se u 1.0.11 nije mijenjao).
+SHOTS_TAKEN = {"windows": "2026-12-06", "macos": "2026-12-06", "linux": "2026-12-06", "android": "2026-12-06"}
+SHOT_NOTE = {
+    "en": ("App screenshot · {name} · {date}", "%d %b %Y"),
+    "bs": ("Snimak programa · {name} · {date}", "%d.%m.%Y"),
+    "de": ("Screenshot des Programms · {name} · {date}", "%d.%m.%Y"),
+    "es": ("Captura del programa · {name} · {date}", "%d/%m/%Y"),
+    "fr": ("Capture du programme · {name} · {date}", "%d/%m/%Y"),
+}
+
+
+def hero_shots(lang: str, up: str) -> str:
+    alt = site_platforms.TEXT[lang]["alt"]
+    template, date_format = SHOT_NOTE[lang]
+    shots = []
+    for i, (key, system) in enumerate(HERO_SHOTS):
+        name = site_platforms.NAMES[system]
+        date = datetime.date.fromisoformat(SHOTS_TAKEN[system]).strftime(date_format).lstrip("0")
+        device = site_platforms._device(up, system, lang, alt.format(name=name), eager=(i == 0))
+        note = html.escape(template.format(name=name, date=date))
+        shots.append(f'<div class="shot" data-shot="{key}"{"" if i == 0 else " hidden"}>{device}'
+                     f'<p class="shot-note">{note}</p></div>')
+    return f'<div class="shots" data-shots>{"".join(shots)}</div>'
 
 
 def ios_note(lang: str) -> str:
@@ -824,7 +845,7 @@ def render(lang: str, *, up: str, switcher: str, alternates: str, footer: str, n
     ext_kicker, ext_h2, ext_sub, ext_list, ext_link = h["extension"]
     running, playing, mp3, streams, ext_aria = h["popup"]
     how_kicker, how_h2, how_sub, steps = h["how"]
-    android_sub, android_steps = ANDROID_HERO[lang][2], ANDROID_HERO[lang][3]
+    android_sub, android_steps = ANDROID_HERO[lang]
     android_steps_html = "\n".join(
         f'        <div class="step"><div class="n">{i}</div><h3>{html.escape(title)}</h3><p>{html.escape(text)}</p></div>'
         for i, (title, text) in enumerate(android_steps, 1))
@@ -894,7 +915,9 @@ def render(lang: str, *, up: str, switcher: str, alternates: str, footer: str, n
   <div class="hero">
     <div class="bloom" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
     <div class="wrap hero-grid">
-      <div data-reveal>
+      <!-- Ahmed 6.12.2026: tekst i dugme, pa snimak izabrane platforme, pa ostalo. Na širokom ekranu snimak stoji desno
+           (site.css), na uskom odmah ispod dugmeta, istim redom kao ovdje. -->
+      <div class="hero-copy" data-reveal>
         <div class="eyebrow"><span class="badge">{h["new"]}</span> {h["eyebrow"]}</div>
         <h1>{h["h1"][0]}<br><span class="grad">{h["h1"][1]}</span></h1>
         <p class="lead">{h["lead"]}</p>
@@ -914,6 +937,13 @@ def render(lang: str, *, up: str, switcher: str, alternates: str, footer: str, n
           <a class="btn" href="{linux_url}" data-platform-download="linux" data-linux>{download_icon}{h["linux_btn"]}</a>
         </div>
         {ios_note(lang)}
+      </div>
+
+      <div class="hero-shots" data-reveal style="--d:.15s">
+        {hero_shots(lang, up)}
+      </div>
+
+      <div class="hero-more" data-reveal style="--d:.05s">
         <ul class="promise">{promise}</ul>
         <div class="meta"><span data-platform-requirements="win">{version_line} · {h["win_req"]}</span>
           <span data-platform-requirements="mac" hidden>{esc(version_short)} · {h["mac_req"]}</span>
@@ -921,28 +951,6 @@ def render(lang: str, *, up: str, switcher: str, alternates: str, footer: str, n
           <span data-platform-requirements="linux" hidden>{esc(version_short)} · {h["linux_req"]}</span>
           · <a href="#install" data-install-help>{h["install_help"]}</a></div>
         <p class="note">{h["note"]}</p>
-      </div>
-
-      <div class="stage" data-reveal style="--d:.15s">
-        <!-- Ahmed 27.9.2026: bez vidljive oznake i dugmeta iznad demoa; pauza ostaje za tastaturu (vidi se tek na Tab). -->
-        <button class="anim-toggle" type="button" aria-pressed="false" data-pause="{esc(h["a11y"][1])}"
-                data-play="{esc(h["a11y"][2])}">{PAUSE_ICON}<span>{h["a11y"][1]}</span></button>
-        <div class="app" role="region" aria-label="{esc(h["a11y"][6])}">
-          <div class="app-title" aria-hidden="true"><img src="{up}assets/icon.png" alt="">Video Download<span class="dots">– ▢ ✕</span></div>
-          <div class="app-menu" aria-hidden="true"><span>{esc(labels["menus"][0])}</span><span>{esc(labels["menus"][1])}</span><span>{esc(labels["menus"][2])}</span><span class="app-menu-folder">{esc(labels["open_folder"])}</span></div>
-          <div class="app-tools">
-            <button class="paste" type="button">{esc(labels["paste"])}</button>
-            <div class="fmt" aria-hidden="true">{esc(labels["format"])}<span>⌄</span></div>
-            <div class="go" aria-hidden="true" data-download="{esc(labels["download"])}" data-stop="{esc(labels["stop"])}">{esc(labels["download"])}</div>
-            <div class="demo-settings" aria-hidden="true" title="{esc(labels["settings"])}">⚙</div>
-          </div>
-          <div class="app-filters" aria-hidden="true">{demo_filters}</div>
-          <div class="rows" aria-hidden="true">{preview_rows}</div>
-          <p class="sr" role="status" aria-live="polite" data-announce></p>
-          <div class="app-foot" aria-hidden="true"><span></span><span data-summary>{esc(labels["summary_done"].replace("{count}", "2"))}</span><span>{esc(labels["folder"])} <b>Video Download</b></span><span class="heart">{esc(labels["support"])}</span></div>
-        </div>
-        {android_stage(lang, up)}
-        <p class="stage-note">{h["try_it"].format(paste=esc(labels["paste"]))}</p>
       </div>
     </div>
 
@@ -1033,6 +1041,27 @@ def render(lang: str, *, up: str, switcher: str, alternates: str, footer: str, n
       <p class="sub" data-how="android" hidden>{html.escape(android_sub)}</p>
       <div class="steps" data-how="desktop">
 {steps_html}
+      </div>
+      <!-- Živi demo (bio na vrhu do 6.12.2026, Ahmed: ne uklanjati, premjestiti niže): koraci iznad, ovdje proba. -->
+      <div class="stage" data-how="desktop" data-reveal>
+        <!-- Ahmed 27.9.2026: bez vidljive oznake i dugmeta iznad demoa; pauza ostaje za tastaturu (vidi se tek na Tab). -->
+        <button class="anim-toggle" type="button" aria-pressed="false" data-pause="{esc(h["a11y"][1])}"
+                data-play="{esc(h["a11y"][2])}">{PAUSE_ICON}<span>{h["a11y"][1]}</span></button>
+        <div class="app" role="region" aria-label="{esc(h["a11y"][6])}">
+          <div class="app-title" aria-hidden="true"><img src="{up}assets/icon.png" alt="" loading="lazy">Video Download<span class="dots">– ▢ ✕</span></div>
+          <div class="app-menu" aria-hidden="true"><span>{esc(labels["menus"][0])}</span><span>{esc(labels["menus"][1])}</span><span>{esc(labels["menus"][2])}</span><span class="app-menu-folder">{esc(labels["open_folder"])}</span></div>
+          <div class="app-tools">
+            <button class="paste" type="button">{esc(labels["paste"])}</button>
+            <div class="fmt" aria-hidden="true">{esc(labels["format"])}<span>⌄</span></div>
+            <div class="go" aria-hidden="true" data-download="{esc(labels["download"])}" data-stop="{esc(labels["stop"])}">{esc(labels["download"])}</div>
+            <div class="demo-settings" aria-hidden="true" title="{esc(labels["settings"])}">⚙</div>
+          </div>
+          <div class="app-filters" aria-hidden="true">{demo_filters}</div>
+          <div class="rows" aria-hidden="true">{preview_rows}</div>
+          <p class="sr" role="status" aria-live="polite" data-announce></p>
+          <div class="app-foot" aria-hidden="true"><span></span><span data-summary>{esc(labels["summary_done"].replace("{count}", "2"))}</span><span>{esc(labels["folder"])} <b>Video Download</b></span><span class="heart">{esc(labels["support"])}</span></div>
+        </div>
+        <p class="stage-note">{h["try_it"].format(paste=esc(labels["paste"]))}</p>
       </div>
       <div class="steps" data-how="android" hidden>
 {android_steps_html}

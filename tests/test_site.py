@@ -172,11 +172,84 @@ class SiteTest(unittest.TestCase):
                     self.assertIn('href="index.html"', box)  # korak 1 (program) dolazi prije dugmeta dodatka
                     self.assertIn(build_site.STORE_STEPS[lang][0], box)
                 home = self.pages[prefix + "index.html"]
-                self.assertIn("data-android-stage hidden", home)
-                self.assertIn("platform-android-light-", home.split("data-android-stage", 1)[1][:400])
+                self.assertIn('data-shot="android" hidden><figure class="device device-android"', home)
                 self.assertEqual(home.count('class="steps" data-how='), 2)
                 self.assertIn('href="video-to-mp3.html"', home)
                 self.assertIn('href="playlist.html"', home)
+
+    def test_hero_shows_a_real_shot_for_each_platform(self):
+        """Ahmed 6.12.2026: na vrhu pravi snimak programa za izabranu platformu, istim redom kao dugmad. Mac je snimak
+        s macOS-a u Mac okviru (semafor lijevo), nikad Windows snimak; odmah se učitava samo prvi; demo je niže."""
+        names = site_home.site_platforms.NAMES
+        for lang in build_site.LANGUAGES:
+            home = self.pages[build_site.TEXTS[lang]["dir"] + "index.html"]
+            with self.subTest(lang=lang):
+                hero = home.split('<div class="hero-shots"', 1)[1].split('<div class="hero-more"', 1)[0]
+                self.assertEqual(re.findall(r'data-shot="(\w+)"', hero), ["win", "mac", "android", "linux"])
+                buttons = home.split('class="platform-choice"', 1)[1].split("</div>", 1)[0]
+                self.assertEqual(re.findall(r'data-platform="(\w+)"', buttons), ["win", "mac", "android", "linux"])
+                shots = dict(part.split('"', 1) for part in hero.split('<div class="shot" data-shot="')[1:])
+                chrome = {"win": ("device-windows", 'class="caption-btns"'), "mac": ("device-macos", 'class="lights"'),
+                          "android": ("device-android", 'class="phone-bar"'), "linux": ("device-linux", 'class="gnome-x"')}
+                for key, system in site_home.HERO_SHOTS:
+                    shot = shots[key]
+                    first = key == "win"
+                    self.assertEqual(shot.startswith(" hidden>"), not first)
+                    self.assertEqual(shot.count('loading="eager"'), 1 if first else 0)
+                    for part in chrome[key]:
+                        self.assertIn(part, shot)
+                    images = re.findall(r'assets/(platform-[a-z]+-(?:light|dark)-[a-z]+\.webp)', shot)
+                    self.assertEqual(images, [f"platform-{system}-dark-{lang}.webp", f"platform-{system}-light-{lang}.webp"])
+                    for image in images:
+                        self.assertTrue((build_site.SITE / "assets" / image).is_file(), image)
+                    self.assertIn(f"{names[system]} ·", shot.split('class="shot-note">', 1)[1])
+                self.assertNotIn("platform-windows", shots["mac"])
+                self.assertNotIn('class="app"', hero)
+                demo = home.split('<section id="how">', 1)[1].split("</section>", 1)[0]
+                self.assertIn('<div class="stage" data-how="desktop" data-reveal>', demo)
+                self.assertIn('class="paste"', demo)
+
+    def test_live_progress_bars_sit_on_the_bars_in_the_shots(self):
+        """Ahmed 6.12.2026: traka napretka na snimku se kreće kao u programu. Sajt je crta preko snimka na izmjerenom
+        mjestu (site_platforms.BARS); ako novi snimak pomjeri traku, test to javi prije objave."""
+        try:
+            from PIL import Image
+        except ImportError:
+            self.skipTest("nema Pillow")
+        platforms = site_home.site_platforms
+        tracks = {("desktop", "light"): (0xE6, 0xEB, 0xF5), ("desktop", "dark"): (0x23, 0x2B, 0x3A),
+                  ("android", "light"): (0xE3, 0xEC, 0xF8), ("android", "dark"): (0x33, 0x40, 0x4F)}
+
+        def near(a, b, tolerance):
+            return max(abs(x - y) for x, y in zip(a, b)) <= tolerance
+
+        for system, bars in platforms.BARS.items():
+            for theme in ("light", "dark"):
+                track = tracks[("android" if system == "android" else "desktop", theme)]
+                for lang in build_site.LANGUAGES:
+                    path = build_site.SITE / "assets" / f"platform-{system}-{theme}-{lang}.webp"
+                    image = Image.open(path).convert("RGB")
+                    self.assertEqual(image.size, platforms.SHOT_PX[system], path.name)
+                    px = image.load()
+                    for _kind, left, top, right, bottom, fill in bars:
+                        mid, centre = (top + bottom) // 2, (left + right) // 2
+                        with self.subTest(image=path.name, bar=top):
+                            self.assertTrue(near(px[fill + 3, mid], track, 12))   # podloga odmah iza popunjenog dijela
+                            self.assertTrue(near(px[right - 3, mid], track, 12))  # i do kraja trake
+                            self.assertFalse(near(px[fill - 3, mid], track, 30))  # popunjeni dio
+                            self.assertFalse(near(px[left + 2, mid], track, 30))
+                            self.assertFalse(near(px[left - 3, mid], px[left + 2, mid], 30))  # traka počinje tu
+                            self.assertFalse(near(px[right + 4, mid], track, 6))  # i tu završava
+                            self.assertFalse(near(px[centre, top - 4], track, 6))  # iznad i ispod je kartica
+                            self.assertFalse(near(px[centre, bottom + 4], track, 6))
+        for lang in build_site.LANGUAGES:
+            hero = self.pages[build_site.TEXTS[lang]["dir"] + "index.html"].split('<div class="hero-shots"', 1)[1]
+            hero = hero.split('<div class="hero-more"', 1)[0]
+            for key, system in site_home.HERO_SHOTS:
+                shot = hero.split(f'data-shot="{key}"', 1)[1].split('<p class="shot-note">', 1)[0]
+                self.assertEqual(shot.count('class="live-bar '), len(platforms.BARS[system]), (lang, system))
+        css = (build_site.SITE / "assets" / "site.css").read_text(encoding="utf-8")
+        self.assertIn("@media (prefers-reduced-motion: reduce) { .live-bar { display: none; } }", css)
 
     def test_checksums_live_in_the_guide_and_buttons_show_only_a_check_mark(self):
         """Ahmed 6.12.2026: SHA-256 u vodič verify.html; ispod dugmadi samo „✓ Zvanični fajl" koji vodi na karticu
