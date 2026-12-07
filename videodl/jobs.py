@@ -58,6 +58,9 @@ class QueueItem:
     channel_folder: bool = False
     # Titl iz govora je prekinut usred rada: „Pokušaj ponovo" ga pravi iz već preuzetog videa (download.py).
     speech_pending: bool = False
+    # Dijelovi prekinutog preuzimanja (.part i slično): sljedeći pokušaj nastavlja od njih, a brišu se kad se
+    # stavka ukloni ili završi (download.remove_partials).
+    partials: tuple[str, ...] = ()
 
     @property
     def played_duration(self) -> float | None:

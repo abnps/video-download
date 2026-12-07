@@ -13,14 +13,15 @@ from pathlib import Path
 from PySide6.QtCore import QRectF, QSize, Qt
 from PySide6.QtGui import QColor, QFont, QPainter
 from PySide6.QtWidgets import (
-    QApplication, QCheckBox, QComboBox, QDialog, QFileDialog, QFrame, QHBoxLayout, QLabel, QListWidget,
+    QApplication, QCheckBox, QComboBox, QDialog, QFileDialog, QFrame, QHBoxLayout, QLabel, QLineEdit, QListWidget,
     QListWidgetItem, QPushButton, QScrollArea, QStackedWidget, QVBoxLayout, QWidget,
 )
 
 from . import speech, theme
 from .browser import COOKIE_BROWSER_NAMES, COOKIE_BROWSERS
 from .gui_util import IF_EXISTS_CHOICES
-from .i18n import LANGUAGES, get_language, tr
+from .i18n import LANGUAGES, decimal, get_language, tr
+from .proxy import PROXY_MODES
 from .speech_dialogs import ensure_model, offer_model_removal
 from .widgets import ElidedLabel
 
@@ -210,6 +211,30 @@ class SettingsDialog(QDialog):
         self.cookie_file.setVisible(bool(window._cookie_txt) and not window._cookie_browser)
         self._row(card, _plain("settings.cookies"), None, self.cookies, extra=self.cookie_file)
         self._note(page, tr("cookies.note"))
+        # Proxy (spisak iz istraživanja 7.12.2026, D10): sistemski (kao ranije), bez proxyja ili ručna adresa.
+        card = self._card(page)
+        self.proxy = self._combo([(tr(f"proxy.{mode}"), mode) for mode in PROXY_MODES], window._proxy_mode)
+        self.proxy.currentIndexChanged.connect(self._change_proxy)
+        self.proxy_address = QLineEdit(window._proxy_address)
+        self.proxy_address.setPlaceholderText(tr("proxy.placeholder"))
+        self.proxy_address.setAccessibleName(tr("proxy.address"))
+        self.proxy_address.setClearButtonEnabled(True)
+        self.proxy_address.editingFinished.connect(self._change_proxy_address)
+        self.proxy_check = QPushButton(tr("proxy.check"))
+        self.proxy_check.clicked.connect(self._check_proxy)
+        self.proxy_result = QLabel()
+        self.proxy_result.setObjectName("rowDesc")
+        self.proxy_result.setWordWrap(True)
+        extra = QWidget()
+        box = QVBoxLayout(extra)
+        box.setContentsMargins(0, 0, 0, 0)
+        line = QHBoxLayout()
+        line.addWidget(self.proxy_address, 1)
+        line.addWidget(self.proxy_check)
+        box.addLayout(line)
+        box.addWidget(self.proxy_result)
+        self._row(card, tr("settings.proxy"), tr("settings.desc.proxy"), self.proxy, extra=extra)
+        self._show_proxy_address()
 
         # ---------- Ponašanje ----------
         page = self._page("⚙", tr("settings.group_behavior"))
@@ -414,6 +439,42 @@ class SettingsDialog(QDialog):
         self.setStyleSheet(settings_stylesheet())  # i ovaj prozor odmah u novoj temi
         for switch in self.findChildren(ToggleSwitch):
             switch.update()
+
+    # ---------- proxy ----------
+
+    def _change_proxy(self, _index: int) -> None:
+        self._window.set_proxy(self.proxy.currentData())
+        self.proxy_result.clear()
+        self._show_proxy_address()
+
+    def _show_proxy_address(self) -> None:
+        self.proxy_address.setVisible(self.proxy.currentData() == "manual")
+
+    def _change_proxy_address(self) -> bool:
+        """Ispravna adresa se odmah pamti (u punom obliku); neispravna se ne pamti i to se kaže."""
+        if not self._window.set_proxy(self.proxy.currentData(), self.proxy_address.text()):
+            self.proxy_result.setText(tr("proxy.invalid"))
+            return False
+        if self.proxy_address.text().strip() != self._window._proxy_address:
+            self.proxy_address.setText(self._window._proxy_address)
+            self.proxy_result.clear()
+        return True
+
+    def _check_proxy(self) -> None:
+        manual = self.proxy.currentData() == "manual"
+        if manual and (not self._change_proxy_address() or not self._window._proxy_address):
+            self.proxy_result.setText(tr("proxy.invalid"))
+            return
+        self.proxy_check.setEnabled(False)
+        self.proxy_result.setText(tr("proxy.checking"))
+        self._window.check_proxy(self._on_proxy_checked)
+
+    def _on_proxy_checked(self, seconds, error: str) -> None:
+        self.proxy_check.setEnabled(True)
+        if seconds is None:
+            self.proxy_result.setText(tr("proxy.failed", error=error))
+        else:
+            self.proxy_result.setText(tr("proxy.ok", seconds=decimal(f"{seconds:.1f}")))
 
     def _change_cookies(self, _index: int) -> None:
         choice = self.cookies.currentData()

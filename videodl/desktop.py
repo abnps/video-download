@@ -37,3 +37,39 @@ def power_off(platform: str = sys.platform, popen=subprocess.Popen) -> None:
         popen(["osascript", "-e", 'tell application "System Events" to shut down'])
     else:
         popen(["systemctl", "poweroff"])
+
+
+# Windows: SetThreadExecutionState (ES_CONTINUOUS | ES_SYSTEM_REQUIRED) važi dok ga ista nit ne vrati.
+_ES_CONTINUOUS = 0x80000000
+_ES_SYSTEM_REQUIRED = 0x00000001
+_awake_process = None  # macOS/Linux: pomoćni proces koji drži računar budnim dok radi
+
+
+def keep_awake(enabled: bool, platform: str = sys.platform, popen=subprocess.Popen, kernel32=None) -> None:
+    """Računar ne zaspi sam od neaktivnosti (zakazano preuzimanje u toku noći). Ekran se i dalje gasi, a ručno
+    uspavljivanje (poklopac, dugme) radi kao i inače. Zove se iz glavne niti."""
+    global _awake_process
+    if platform == "win32":
+        if kernel32 is None:
+            import ctypes
+
+            kernel32 = ctypes.windll.kernel32
+        kernel32.SetThreadExecutionState(_ES_CONTINUOUS | (_ES_SYSTEM_REQUIRED if enabled else 0))
+        return
+    if not enabled:
+        if _awake_process is not None:
+            _awake_process.terminate()
+            _awake_process = None
+        return
+    if _awake_process is not None and _awake_process.poll() is None:
+        return
+    if platform == "darwin":
+        command = ["caffeinate", "-i", "-w", str(os.getpid())]  # sam se gasi i kad se program sruši
+    else:
+        command = ["systemd-inhibit", "--what=idle:sleep", "--who=Video Download", "--why=Zakazano preuzimanje",
+                   "--mode=block", "sleep", "infinity"]
+    try:
+        _awake_process = popen(command, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                               stderr=subprocess.DEVNULL)
+    except OSError:
+        _awake_process = None  # nema alata: zakazivanje i dalje radi dok je računar budan

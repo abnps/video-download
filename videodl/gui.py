@@ -28,7 +28,7 @@ from PySide6.QtWidgets import (
 from . import __version__
 from .bridge import BridgeServer
 from .browser import COOKIE_BROWSER_NAMES, COOKIE_BROWSERS, BrowserRequest
-from .download import PROCESSING, DownloadResult, Progress, RateBudget, download
+from .download import PROCESSING, DownloadResult, Progress, RateBudget, download, remove_partials
 from .i18n import LANGUAGES, MESSAGE_BURN_FAILED, MESSAGE_EXISTS, decimal, MESSAGE_NOT_MEDIA, MESSAGE_PAUSE, MESSAGE_RETRY, get_language, pick_language, set_language, tr
 from .icons import icon
 from .jobs import DownloadQueue, ItemStatus, QueueItem
@@ -43,13 +43,16 @@ from .presets import (
 )
 from .probe import ProbeResult, probe
 from .playlist_dialog import choose_entries
+from .convert_dialog import ConvertDialog, pick_media_files
+from .proxy import DEFAULT_MODE as DEFAULT_PROXY_MODE, PROXY_MODES, check_connection, normalize as normalize_proxy, ydl_proxy
 from . import achievements, convert, diagnostics, release_signing, runtime, scheduler, store, support, theme, winshell
 from . import speech, updater, ytdlp_update
 from .widgets import (
     FILTERS, DropZone, FilterBar, QueueRow, display_message, filter_matches, format_size, search_matches, set_state,
 )
 from .now_panel import COMPACT_BELOW, BloomBackground, NowPanel, PageStack
-from .desktop import play_file, power_off, reveal
+from .desktop import keep_awake, play_file, power_off, reveal
+from .start_later import ask_start_time, describe, next_start, parse_time
 from .when_done import ShutdownCountdown
 from .dialogs import (  # noqa: F401 - i dalje dostupno kao videodl.gui.*
     AUDIO_EXTENSIONS, DISCORD_URL, HISTORY_KINDS, SITE_URL, BrowserHelpDialog, HistoryDialog, LegalDialog,
@@ -73,6 +76,7 @@ AUTO_RETRY_DELAY_MS = 5000
 # Red se čuva sam kratko poslije svake izmjene (više brzih izmjena = jedan upis), ne samo pri zatvaranju.
 QUEUE_SAVE_DELAY_MS = 500
 CLOSE_WAIT_SECONDS = 10  # zajednički rok za gašenje svih poslova pri zatvaranju
+SCHEDULE_CHECK_MS = 10_000  # zakazani početak: sat se gleda svakih 10 s (i odmah poslije buđenja računara)
 THUMBNAIL_CACHE_MAX = 300  # posljednjih N sličica ostaje u memoriji; starije se ponovo učitaju kad zatrebaju
 
 
@@ -113,7 +117,7 @@ def system_prefers_dark() -> bool:
 
 
 from .workers import (  # noqa: F401 - pozadinski poslovi; i dalje dostupni kao videodl.gui.*
-    ConvertJob, DownloadJob, ProbeJob, ThumbnailLoader, UpdateCheckJob, UpdateDownloadJob, YtdlpUpdateJob,
+    ConvertJob, DownloadJob, ProbeJob, ProxyCheckJob, ThumbnailLoader, UpdateCheckJob, UpdateDownloadJob, YtdlpUpdateJob,
     update_error_text,
 )
 
@@ -136,6 +140,21 @@ class MainWindow(PauseMixin, SupportMixin, ClipboardMixin, UpdatesMixin, QMainWi
         self._power_off = power_off_fn or power_off  # „Kad se sve preuzme → Ugasi računar" (testovi daju svoj)
         self._convert_fn = convert_fn or convert.convert_to_mp3
         self._convert_jobs: dict[int, ConvertJob] = {}
+        # Fajl → Pretvori fajlove s diska (D9). Testovi zamijene izbor fajlova i samo pretvaranje.
+        self._pick_media_files = pick_media_files
+        self._disk_convert_fn = convert.convert_file
+        self._convert_dialog: ConvertDialog | None = None
+        self._convert_target = convert.TARGETS[0]
+        # Preuzimanja → „Pokreni preuzimanje u…" (D10). Važi do zatvaranja programa, kao i gašenje računara.
+        self._ask_start_time = ask_start_time  # testovi daju svoj izbor vremena, sat i „drži budnim"
+        self._keep_awake = keep_awake
+        self._now = datetime.datetime.now
+        self._scheduled_at: datetime.datetime | None = None
+        self._scheduled_batch = False  # grupa koju je pokrenulo zakazivanje (računar budan dok ne završi)
+        self._awake = False
+        self._schedule_timer = QTimer(self)
+        self._schedule_timer.setInterval(SCHEDULE_CHECK_MS)
+        self._schedule_timer.timeout.connect(self._check_schedule)
         self._support = support.SupportState()
         self._support_dialog = None
         self._queue = DownloadQueue()
@@ -192,6 +211,10 @@ class MainWindow(PauseMixin, SupportMixin, ClipboardMixin, UpdatesMixin, QMainWi
         self._rate_budget = None
         self._name_template = DEFAULT_NAME_TEMPLATE
         self._if_exists = "skip"  # već preuzet fajl: „skip" (Već postoji) ili „replace" (preuzmi ponovo i zamijeni)
+        self._proxy_mode = DEFAULT_PROXY_MODE  # Postavke → Veza i prijava → Proxy (proxy.py)
+        self._proxy_address = ""  # ručna adresa, uvijek ispravna (normalize) ili prazna
+        self._proxy_check = None  # „Provjeri vezu" u toku (ProxyCheckJob)
+        self._proxy_check_fn = check_connection  # testovi daju svoj
         self._probing: set[str] = set()  # linkovi koji se upravo čitaju
         # Grupa preuzimanja od pokretanja dok sve ne stane: napredak u traci zadataka i obavještenje.
         self._batch: dict[int, float] = {}  # stavka -> udio 0..1
@@ -239,6 +262,8 @@ class MainWindow(PauseMixin, SupportMixin, ClipboardMixin, UpdatesMixin, QMainWi
         self.import_links_action = self.file_menu.addAction("", self._import_links)
         self.export_links_action = self.file_menu.addAction("", self._export_links)
         self.file_menu.addSeparator()
+        self.convert_files_action = self.file_menu.addAction("", self._convert_files)
+        self.file_menu.addSeparator()
         self.choose_folder_action = self.file_menu.addAction("", self._choose_folder)
         self.open_folder_action = self.file_menu.addAction("", self._open_folder)
         self.settings_action = self.file_menu.addAction("", self.show_settings)
@@ -251,6 +276,7 @@ class MainWindow(PauseMixin, SupportMixin, ClipboardMixin, UpdatesMixin, QMainWi
         self.start_action = self.downloads_menu.addAction("", self._start_all)
         self.start_action.setShortcut(QKeySequence("F5"))
         self.stop_action = self.downloads_menu.addAction("", self._stop_all)
+        self.schedule_action = self.downloads_menu.addAction("", self._toggle_schedule)
         self.downloads_menu.addSeparator()
         self.retry_failed_action = self.downloads_menu.addAction("", self._retry_failed)
         self.clear_action = self.downloads_menu.addAction("", self._clear_finished)
@@ -358,11 +384,13 @@ class MainWindow(PauseMixin, SupportMixin, ClipboardMixin, UpdatesMixin, QMainWi
         self.enter_links_action.setText(tr("menu.enter_links"))
         self.import_links_action.setText(tr("menu.import_links"))
         self.export_links_action.setText(tr("menu.export_links"))
+        self.convert_files_action.setText(tr("menu.convert_files"))
         self.choose_folder_action.setText(tr("menu.choose_folder"))
         self.open_folder_action.setText(tr("menu.open_folder"))
         self.exit_action.setText(tr("menu.exit"))
         self.downloads_menu.setTitle(tr("menu.downloads"))
         self.start_action.setText(tr("menu.start_all"))
+        self._show_schedule()
         self.stop_action.setText(tr("menu.stop"))
         self.retry_failed_action.setText(tr("menu.retry_failed"))
         self.clear_action.setText(tr("menu.clear_finished"))
@@ -636,6 +664,11 @@ class MainWindow(PauseMixin, SupportMixin, ClipboardMixin, UpdatesMixin, QMainWi
         self._open_when_done = self._settings.value("open_when_done", False, type=bool)
         if_exists = self._settings.value("if_exists", "skip", type=str)
         self._if_exists = if_exists if if_exists in IF_EXISTS_CHOICES else "skip"
+        mode = self._settings.value("proxy_mode", DEFAULT_PROXY_MODE, type=str)
+        self._proxy_mode = mode if mode in PROXY_MODES else DEFAULT_PROXY_MODE
+        self._proxy_address = normalize_proxy(self._settings.value("proxy_address", "", type=str)) or ""
+        target = self._settings.value("convert_target", convert.TARGETS[0], type=str)
+        self._convert_target = target if target in convert.TARGETS else convert.TARGETS[0]
         name_template = self._settings.value("name_template", DEFAULT_NAME_TEMPLATE, type=str)
         self._name_template = name_template if name_template in NAME_TEMPLATES else DEFAULT_NAME_TEMPLATE
         name = self._settings.value("theme", theme.DEFAULT_THEME, type=str)
@@ -678,6 +711,9 @@ class MainWindow(PauseMixin, SupportMixin, ClipboardMixin, UpdatesMixin, QMainWi
         self._settings.setValue("notify_done", self._notify_done)
         self._settings.setValue("open_when_done", self._open_when_done)
         self._settings.setValue("if_exists", self._if_exists)
+        self._settings.setValue("convert_target", self._convert_target)
+        self._settings.setValue("proxy_mode", self._proxy_mode)
+        self._settings.setValue("proxy_address", self._proxy_address)
         self._settings.setValue("name_template", self._name_template)
         self._settings.setValue("rate_limit", self._rate_limit)
         self._settings.setValue("theme", self._theme)
@@ -702,6 +738,7 @@ class MainWindow(PauseMixin, SupportMixin, ClipboardMixin, UpdatesMixin, QMainWi
             item.custom_format = bool(row.get("custom_format"))
             item.number = row.get("number")
             item.channel_folder = bool(row.get("channel_folder"))
+            item.partials = tuple(row.get("partials") or ())  # prekinuto pri zatvaranju: nastavlja od toga
             section = row.get("section")
             if isinstance(section, (list, tuple)) and len(section) == 2:
                 item.section = (float(section[0]), float(section[1]))
@@ -733,6 +770,7 @@ class MainWindow(PauseMixin, SupportMixin, ClipboardMixin, UpdatesMixin, QMainWi
         if self._split_chapters:
             options["split_chapters"] = True
         options.update(self._cookie_source())
+        options.update(self._proxy_option())
         if self._subtitles:
             options["subtitles"] = True
             options["subtitle_langs"] = subtitle_languages(get_language())
@@ -782,6 +820,40 @@ class MainWindow(PauseMixin, SupportMixin, ClipboardMixin, UpdatesMixin, QMainWi
         self._cookie_browser = browser if browser in COOKIE_BROWSERS else ""
         self._cookie_txt = "" if self._cookie_browser else cookie_txt
         self._save_settings()
+
+    def set_proxy(self, mode: str, address: str | None = None) -> bool:
+        """Postavke → Proxy. Ručna adresa se pamti samo kad je ispravna; False = adresa nije prihvaćena."""
+        if mode not in PROXY_MODES:
+            return False
+        accepted = True
+        if address is not None:
+            normalized = normalize_proxy(address)
+            accepted = bool(normalized) or not address.strip()
+            if accepted:
+                self._proxy_address = normalized or ""
+        self._proxy_mode = mode
+        self._save_settings()
+        return accepted
+
+    def check_proxy(self, on_result) -> None:
+        """„Provjeri vezu": `on_result(sekunde ili None, greška)` stiže u glavnoj niti."""
+        job = ProxyCheckJob(ydl_proxy(self._proxy_mode, self._proxy_address), self._proxy_check_fn)
+        self._proxy_check = job
+
+        def done(seconds, error: str) -> None:
+            if self._proxy_check is job:
+                self._proxy_check = None
+            job.deleteLater()
+            with contextlib.suppress(RuntimeError):  # Postavke su možda već zatvorene
+                on_result(seconds, error)
+
+        job.finished.connect(done)
+        job.start()
+
+    def _proxy_option(self) -> dict:
+        """{"proxy": …} za yt-dlp, ili prazno za sistemski proxy (isto kao ranije)."""
+        value = ydl_proxy(self._proxy_mode, self._proxy_address)
+        return {"proxy": value} if value else {}
 
     def _set_option(self, name: str, value) -> None:
         setattr(self, name, value)
@@ -960,6 +1032,30 @@ class MainWindow(PauseMixin, SupportMixin, ClipboardMixin, UpdatesMixin, QMainWi
         box.open()
 
     @Slot()
+    def _convert_files(self) -> None:
+        """Fajl → Pretvori fajlove s diska: izbor fajlova, pa prozor s izborom cilja i napretkom."""
+        if self._convert_dialog is not None and self._convert_dialog.busy():
+            self._convert_dialog.show()
+            self._convert_dialog.raise_()
+            self._convert_dialog.activateWindow()
+            return
+        files = self._pick_media_files(self, self._output_dir)
+        if not files:
+            return
+        if self._convert_dialog is not None:
+            self._convert_dialog.deleteLater()
+        dialog = ConvertDialog(files, self._convert_target, self._disk_convert_fn, self)
+        dialog.target_changed.connect(self._set_convert_target)
+        self._convert_dialog = dialog
+        dialog.show()
+
+    def _set_convert_target(self, target: str) -> None:
+        self._convert_target = target
+        self._settings.setValue("convert_target", target)
+
+    def _disk_converting(self) -> bool:
+        return self._convert_dialog is not None and self._convert_dialog.busy()
+
     def _export_links(self) -> None:
         if not self._queue.items():
             self._set_status(tr("status.export_empty"))
@@ -1007,7 +1103,7 @@ class MainWindow(PauseMixin, SupportMixin, ClipboardMixin, UpdatesMixin, QMainWi
         self._probing.update(urls)
         job = ProbeJob(self._next_probe_id, urls, self._output_dir, self._probe_fn, access, auto_start, preset,
                        {"whole_playlist": self._whole_playlist, "no_pacing": not self._pacer.enabled,
-                        **self._cookie_source()})
+                        **self._cookie_source(), **self._proxy_option()})
         self._next_probe_id += 1
         job.probed.connect(self._on_probed)
         job.failed.connect(self._on_probe_failed)
@@ -1177,6 +1273,8 @@ class MainWindow(PauseMixin, SupportMixin, ClipboardMixin, UpdatesMixin, QMainWi
         row = self._rows.get(item_id)
         if item is None or row is None or item.status != ItemStatus.ACTIVE:
             return
+        if progress.files and not set(progress.files) <= set(item.partials):
+            item.partials = tuple(dict.fromkeys((*item.partials, *progress.files)))  # i za zatvaranje usred posla
         audio = progress.label == "progress.audio" or get_preset(item.preset_key).is_audio
         row.show_progress(format_progress(progress), progress.fraction, "audio" if audio else "video")
         self.now_panel.update_progress(item_id, progress)
@@ -1190,6 +1288,8 @@ class MainWindow(PauseMixin, SupportMixin, ClipboardMixin, UpdatesMixin, QMainWi
         if job is not None:
             job.deleteLater()
         item = self._queue.get(item_id)
+        if item is not None:
+            self._track_partials(item, result)
         if item_id in self._batch:
             self._batch[item_id] = 1.0
         if result.cookie_warning:
@@ -1237,6 +1337,15 @@ class MainWindow(PauseMixin, SupportMixin, ClipboardMixin, UpdatesMixin, QMainWi
         self._start_next()
         self._check_batch_done()
         self._maybe_remind_support()
+
+    @staticmethod
+    def _track_partials(item: QueueItem, result: DownloadResult) -> None:
+        """Prekinuto ili pukla veza: dijelovi se pamte (nastavak od mjesta prekida). Gotovo ili druga greška: ostaci
+        ranijih pokušaja (npr. u drugom formatu) se brišu; sam gotov fajl nikad."""
+        item.partials = tuple(dict.fromkeys((*item.partials, *result.partials)))
+        if result.status == ItemStatus.DONE or (result.status == ItemStatus.FAILED and not result.partials):
+            remove_partials(item.partials, keep=result.filepath)
+            item.partials = ()
 
     def _next_speech_review(self) -> None:
         """Jedan po jedan pregled titla iz govora; preuzimanja za to vrijeme rade dalje."""
@@ -1300,6 +1409,9 @@ class MainWindow(PauseMixin, SupportMixin, ClipboardMixin, UpdatesMixin, QMainWi
             self._note_batch_partial(items)  # „Sačuvano 18 od 20" i „Ponovi neuspjele (2)" (gui_pause.py)
         self._batch.clear()
         self._taskbar.clear()
+        if self._scheduled_batch:  # noćno preuzimanje je gotovo: računar opet smije zaspati
+            self._scheduled_batch = False
+            self._set_awake(self._scheduled_at is not None)
         if not stopped and (done or failed):
             self._when_done(done)
         if stopped or not self._notify_done or not (done or failed):
@@ -1330,6 +1442,62 @@ class MainWindow(PauseMixin, SupportMixin, ClipboardMixin, UpdatesMixin, QMainWi
             self._shutdown_countdown = countdown
             self._bring_to_front()
             countdown.start()
+
+    # ---------- zakazani početak ----------
+
+    def _toggle_schedule(self) -> None:
+        if self._scheduled_at is not None:
+            self.cancel_schedule()
+            return
+        chosen = self._ask_start_time(self, parse_time(self._settings.value("schedule_time", "", type=str)))
+        if chosen:
+            self.schedule_start(*chosen)
+
+    def schedule_start(self, hour: int, minute: int) -> None:
+        """Sve što čeka (i što se do tada doda) kreće u hour:minute; danas ili, ako je prošlo, sutra."""
+        now = self._now()
+        self._scheduled_at = next_start(now, hour, minute)
+        self._settings.setValue("schedule_time", f"{hour:02d}:{minute:02d}")
+        self._schedule_timer.start()
+        self._set_awake(True)
+        self._show_schedule()
+        self._set_status(describe(self._scheduled_at, now))
+
+    def cancel_schedule(self) -> None:
+        if self._scheduled_at is None:
+            return
+        self._scheduled_at = None
+        self._schedule_timer.stop()
+        self._set_awake(self._scheduled_batch)
+        self._show_schedule()
+        self._set_status(tr("status.schedule_cancelled"))
+
+    def _check_schedule(self) -> None:
+        if self._scheduled_at is None or self._now() < self._scheduled_at:
+            return
+        self._scheduled_at = None
+        self._schedule_timer.stop()
+        self._show_schedule()
+        if self._closing:
+            return
+        self._start_all()
+        self._scheduled_batch = self._running or self._start_when_read
+        if self._scheduled_batch:
+            self._set_status(tr("status.schedule_started"))
+        else:
+            self._set_awake(False)  # nije bilo ničega za preuzimanje (poruka o tome ostaje)
+
+    def _show_schedule(self) -> None:
+        at = self._scheduled_at
+        self.schedule_action.setText(tr("menu.schedule_cancel", time=at.strftime("%H:%M")) if at
+                                     else tr("menu.schedule"))
+
+    def _set_awake(self, enabled: bool) -> None:
+        if enabled == self._awake:
+            return
+        self._awake = enabled
+        with contextlib.suppress(Exception):  # bez toga zakazivanje i dalje radi dok je računar budan
+            self._keep_awake(enabled)
 
     def _show_notification(self, title: str, body: str) -> None:
         if not QSystemTrayIcon.isSystemTrayAvailable():
@@ -1651,7 +1819,10 @@ class MainWindow(PauseMixin, SupportMixin, ClipboardMixin, UpdatesMixin, QMainWi
             self._save_timer.start()
 
     def _remove_item(self, item_id: int) -> None:
+        item = self._queue.get(item_id)
         if self._queue.remove(item_id):
+            if item is not None and item.partials:
+                remove_partials(item.partials, keep=item.filepath)  # uklonjeno: sačuvani dijelovi više ne trebaju
             self._drop_row(item_id)
         self._update_controls()
 
@@ -1831,6 +2002,8 @@ class MainWindow(PauseMixin, SupportMixin, ClipboardMixin, UpdatesMixin, QMainWi
         fajlove tek kad mu se proces ugasi; ranije završeni fajlovi se nikad ne diraju."""
         self._cancel_probes()
         jobs = list(self._download_jobs.values()) + list(self._convert_jobs.values())
+        if self._disk_converting():
+            jobs.append(self._convert_dialog.job)
         for job in jobs:
             job.cancel()
         deadline = time.monotonic() + wait_seconds
@@ -1846,7 +2019,7 @@ class MainWindow(PauseMixin, SupportMixin, ClipboardMixin, UpdatesMixin, QMainWi
             QApplication.restoreOverrideCursor()
 
     def closeEvent(self, event) -> None:
-        if self._download_jobs or self._convert_jobs:  # i nedovršeno pretvaranje u MP3 bi se izgubilo
+        if self._download_jobs or self._convert_jobs or self._disk_converting():  # i nedovršeno pretvaranje
             answer = QMessageBox.question(
                 self, tr("close.title"), tr("close.text"))
             if answer != QMessageBox.StandardButton.Yes:
@@ -1860,6 +2033,9 @@ class MainWindow(PauseMixin, SupportMixin, ClipboardMixin, UpdatesMixin, QMainWi
         self._manual.clear()
         self._retry_at.clear()
         self._save_timer.stop()
+        self._schedule_timer.stop()
+        self._scheduled_at = None
+        self._set_awake(False)
         self._stop_all_jobs(CLOSE_WAIT_SECONDS)
         self._save_settings()
         self._save_queue()

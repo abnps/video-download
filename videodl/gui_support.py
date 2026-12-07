@@ -161,6 +161,7 @@ class SupportMixin:
             "format": self.preset_combo.currentData(),
             "istovremeno": self._parallel,
             "hvatanje clipboarda": self._watch_clipboard,
+            "proxy": self._proxy_mode,  # samo izbor, nikad adresa (može nositi lozinku)
             "stavki u redu": len(self._queue.items()),
         }
         try:

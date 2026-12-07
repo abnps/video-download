@@ -632,7 +632,8 @@ class QueueRow(QFrame):
             self._set_status(tr("row.failed", message=display_message(item.message)), "failed")
             self._set_action("retry", theme.c("icon"), tr("row.retry_tip"))
         else:
-            self._set_status(tr("row.cancelled"), "muted")
+            # Preuzeti dijelovi su sačuvani: „Pokušaj ponovo" nastavlja od mjesta prekida.
+            self._set_status(tr("row.cancelled_kept" if item.partials else "row.cancelled"), "muted")
             self._set_action("retry", theme.c("icon"), tr("row.retry_tip"))
 
         converting = item.status == ItemStatus.DONE and item.convert_state == "running"

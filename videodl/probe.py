@@ -81,14 +81,16 @@ class ProbeResult:
 def probe(url: str, extract: Extractor | None = None, logger=None,
           http_headers: dict[str, str] | None = None, cookies: tuple[Cookie, ...] = (),
           whole_playlist: bool = False, cookie_browser: str | None = None,
-          cookie_txt: str | None = None, no_pacing: bool = False) -> ProbeResult:
+          cookie_txt: str | None = None, no_pacing: bool = False, proxy: str | None = None) -> ProbeResult:
     """`whole_playlist`: link videa koji je u plejlisti (watch?v=…&list=…) daje cijelu plejlistu.
-    `no_pacing`: Postavke → „Zaštita od blokade" isključena (bez razmaka pri čitanju plejliste)."""
+    `no_pacing`: Postavke → „Zaštita od blokade" isključena (bez razmaka pri čitanju plejliste).
+    `proxy`: yt-dlp opcija „proxy" iz Postavki (proxy.py); None = sistemski."""
     if is_obviously_not_media(url) or not is_web_url(url):
         raise NotMediaError(url)  # .exe, .zip, .pdf…, ili link koji nije http(s): ne treba ni pitati server
     injected = extract is not None
     sleep = request_sleep(url, enabled=not no_pacing)
-    extract = extract or _make_extractor(logger, http_headers, cookies, whole_playlist, cookie_browser, cookie_txt, sleep)
+    extract = extract or _make_extractor(logger, http_headers, cookies, whole_playlist, cookie_browser, cookie_txt, sleep,
+                                         proxy=proxy)
     cookie_warning = False
     try:
         info = extract(url)
@@ -105,7 +107,7 @@ def probe(url: str, extract: Extractor | None = None, logger=None,
         else:
             raise
         extract = _make_extractor(logger, http_headers, cookies, whole_playlist, cookie_browser, cookie_txt, sleep,
-                                  impersonate)
+                                  impersonate, proxy)
         info = extract(url)
     title = _title(info, url)
     if info.get("_type") not in _PLAYLIST_TYPES:
@@ -185,10 +187,12 @@ def pick_thumbnail(info: dict) -> str | None:
 def _make_extractor(logger, http_headers: dict[str, str] | None, cookies: tuple[Cookie, ...],
                     whole_playlist: bool = False, cookie_browser: str | None = None,
                     cookie_txt: str | None = None, sleep_requests: float = 0.0,
-                    impersonate: dict | None = None) -> Extractor:
+                    impersonate: dict | None = None, proxy: str | None = None) -> Extractor:
     def extract(url: str) -> dict:
         opts = base_options(logger)
         opts.update(impersonate or {})
+        if proxy:
+            opts["proxy"] = proxy
         opts["extract_flat"] = "in_playlist"
         if sleep_requests:
             opts["sleep_interval_requests"] = sleep_requests  # plejlista sa strogog sajta (pacing.py)

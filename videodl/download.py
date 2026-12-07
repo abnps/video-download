@@ -1,8 +1,10 @@
 """Preuzimanje jedne stavke: ukupan napredak, prekid i čišćenje privremenih fajlova."""
 
+import contextlib
 import glob
 import hashlib
 import os
+import re
 import shutil
 import subprocess
 import threading
@@ -18,7 +20,7 @@ from .presets import Preset, build_ydl_options, pick_subtitles, safe_folder_name
 from .i18n import (
     MESSAGE_BURN_FAILED, MESSAGE_NO_OUTPUT, MESSAGE_NO_SUBS, MESSAGE_NOT_MEDIA, MESSAGE_SPEECH, MESSAGE_SPEECH_FAILED,
 )
-from .ytdl import YdlLogger, error_message, impersonate_options, is_web_url, needs_impersonation
+from .ytdl import YdlLogger, error_message, impersonate_options, is_network_error, is_web_url, needs_impersonation
 from .ytdlp_update import ensure_ready
 
 DOWNLOADING = "downloading"
@@ -58,6 +60,9 @@ class Progress:
     speed: float | None = None  # bajtova u sekundi
     eta: int | None = None  # sekundi
     label: str = ""
+    # Fajlovi u koje se upravo piše (dijelovi za nastavak): prozor ih pamti uz stavku, i kad se program zatvori
+    # usred preuzimanja, da ih obriše ako se stavka ukloni.
+    files: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -72,6 +77,9 @@ class DownloadResult:
     subtitles: bool = False  # uz fajl je stvarno stigao titl (sa sajta ili iz govora), za dostignuće „Titlovano"
     # Prekinut titl iz govora: video je ostao, pa „Pokušaj ponovo" pravi titl iz njega (inače bi samo javio „gotovo").
     speech_pending: bool = False
+    # Prekinuto (ručno, zatvaranjem ili pucanjem veze): već preuzeti dijelovi ostaju, pa sljedeći pokušaj nastavlja
+    # od mjesta prekida (spisak iz istraživanja 7.12.2026, D10). Prozor ih briše kad se stavka ukloni.
+    partials: tuple[str, ...] = ()
 
 
 class RateBudget:
@@ -252,6 +260,35 @@ _SUBTITLE_EXTS = (".vtt", ".srt", ".ass", ".ssa", ".ttml", ".dfxp", ".sbv", ".lr
                   ".srv3")
 
 
+# „Naslov [id].f137.mp4": slika ili zvuk prije spajanja u jedan fajl (yt-dlp dodaje „.f<format>").
+_BEFORE_MERGE = re.compile(r"\.f[0-9A-Za-z_+-]+\.[0-9A-Za-z]+$")
+
+
+def is_partial_name(name: str) -> bool:
+    """Ime dijela nedovršenog preuzimanja (nikad gotovog fajla)."""
+    return name.endswith((".part", ".ytdl")) or "-Frag" in name or bool(_BEFORE_MERGE.search(name))
+
+
+def remove_partials(paths, keep: str | None = None, everything: bool = False) -> None:
+    """Briše sačuvane dijelove prekinutog preuzimanja: uz svaki zapamćeni fajl i njegov .ytdl i -FragN.
+    Bez `everything` gotov fajl se nikad ne dira (mogao ga je u međuvremenu napraviti drugi posao); privremeni
+    folder zvuka („.videodl-…") se briše cijeli. `keep` (npr. gotov fajl stavke) ostaje."""
+    keep = os.path.normcase(os.path.abspath(keep)) if keep else None
+    for path in paths:
+        if keep and os.path.normcase(os.path.abspath(path)) == keep:
+            continue
+        if os.path.isdir(path):
+            if os.path.basename(path).startswith(".videodl-"):
+                shutil.rmtree(path, ignore_errors=True)
+            continue
+        candidates = [path + ".ytdl", *glob.glob(glob.escape(path) + "-Frag*")]
+        if everything or is_partial_name(os.path.basename(path)):
+            candidates.append(path)
+        for candidate in candidates:
+            with contextlib.suppress(OSError):
+                os.remove(candidate)
+
+
 class _Attempt:
     def __init__(self, cancel_event: threading.Event, on_progress: Callable[[Progress], None],
                  clock: Callable[[], float] = time.monotonic, min_interval: float = 0.2):
@@ -284,7 +321,8 @@ class _Attempt:
         info = d.get("info_dict") or {}
         total = d.get("total_bytes") or d.get("total_bytes_estimate")
         fraction = self.parts.update(info.get("format_id"), d.get("downloaded_bytes") or 0, total)
-        self._emit(Progress(DOWNLOADING, fraction, d.get("speed"), d.get("eta"), _part_label(info)))
+        files = tuple(p for p in (d.get("tmpfilename"), d.get("filename")) if p)
+        self._emit(Progress(DOWNLOADING, fraction, d.get("speed"), d.get("eta"), _part_label(info), files))
 
     def postprocessor_hook(self, d: dict) -> None:
         key = d.get("postprocessor")
@@ -296,13 +334,16 @@ class _Attempt:
         self._emit(Progress(PROCESSING, None, label=_PP_LABELS.get(key, "pp.processing")), force=True)
 
     def cleanup(self) -> None:
+        remove_partials(self.touched, everything=True)
+
+    def keep(self) -> tuple[str, ...]:
+        """Prekid: dijelovi (.part, .ytdl, -FragN, slika ili zvuk prije spajanja) ostaju za nastavak. Gotov fajl
+        prekinut usred obrade (npr. dok se upisuje omot) briše se kao i ranije, pa se pravi ispočetka."""
         for path in self.touched:
-            fragments = glob.glob(glob.escape(path) + "-Frag*")
-            for candidate in (path, path + ".ytdl", *fragments):
-                try:
-                    os.remove(candidate)
-                except OSError:
-                    pass
+            if not is_partial_name(os.path.basename(path)):
+                with contextlib.suppress(OSError):
+                    os.remove(path)
+        return tuple(sorted(self.touched))
 
     def _check_cancel(self) -> None:
         if self._cancel.is_set():
@@ -342,17 +383,19 @@ def download(url: str, preset: Preset, output_dir: str, subfolder: str | None = 
              speech_pending: bool = False,
              impersonate: bool = False,
              overwrite: bool = False,
+             proxy: str | None = None,
              _isolated: bool = False) -> DownloadResult:
     """`burn_subtitles` (uz `subtitles`): titl se upisuje u sliku (burn.py) umjesto da stoji pored videa.
     `speech_subtitles` (uz `subtitles`): kad video nema nijedan titl, napravi se iz govora (speech.py). Takav titl
     se ne upisuje u sliku ovdje: program ga prvo pokaže korisniku na pregled (speech_dialogs.py).
     `speech_pending`: prethodni pokušaj je prekinut usred titla iz govora, pa se titl pravi i za postojeći video.
     `impersonate`: zahtjevi izgledaju kao iz browsera (ponovni pokušaj kad sajt odbije program, npr. Cloudflare).
-    `overwrite`: već preuzet fajl istog imena se preuzima ponovo i zamjenjuje (inače ostaje i javlja se „Već preuzeto")."""
+    `overwrite`: već preuzet fajl istog imena se preuzima ponovo i zamjenjuje (inače ostaje i javlja se „Već preuzeto").
+    `proxy`: yt-dlp opcija „proxy" iz Postavki (proxy.py); None = sistemski."""
     more = {"precise_cut": precise_cut, "number": number, "cookie_browser": cookie_browser, "cookie_txt": cookie_txt,
             "split_chapters": split_chapters, "split_dir": split_dir, "burn_subtitles": burn_subtitles,
             "speech_subtitles": speech_subtitles, "speech_pending": speech_pending, "impersonate": impersonate,
-            "overwrite": overwrite}
+            "overwrite": overwrite, "proxy": proxy}
     cancel_event = cancel_event or threading.Event()
     if cancel_event.is_set():
         return DownloadResult(ItemStatus.CANCELLED)
@@ -391,6 +434,8 @@ def download(url: str, preset: Preset, output_dir: str, subfolder: str | None = 
                                      split_chapters=split_chapters, split_dir=split_dir,
                                      embed_subtitles=not burn_subtitles, overwrite=overwrite)
             opts.update(cookie_opts)
+            if proxy:
+                opts["proxy"] = proxy
             if impersonate:
                 opts.update(impersonate_options())
             opts["progress_hooks"] = [attempt.progress_hook]
@@ -415,13 +460,15 @@ def download(url: str, preset: Preset, output_dir: str, subfolder: str | None = 
                 else:
                     info = ydl.extract_info(url, download=True)
     except DownloadCancelled:
-        attempt.cleanup()
-        return DownloadResult(ItemStatus.CANCELLED)
+        return DownloadResult(ItemStatus.CANCELLED, partials=attempt.keep())
     except Exception as exc:  # granica radne niti: svaka greška postaje status stavke
-        attempt.cleanup()
         # yt-dlp ponekad umota prekid u DownloadError; bitno je šta je korisnik tražio.
         if cancel_event.is_set():
-            return DownloadResult(ItemStatus.CANCELLED)
+            return DownloadResult(ItemStatus.CANCELLED, partials=attempt.keep())
+        if not (subtitles and SUBTITLE_ERROR in str(exc)) and is_network_error(error_message(exc)):
+            # Veza je pukla: preuzeto ostaje, pa novi pokušaj (sam ili ručni) nastavlja od tog mjesta.
+            return DownloadResult(ItemStatus.FAILED, message=error_message(exc), partials=attempt.keep())
+        attempt.cleanup()
         if subtitles and SUBTITLE_ERROR in str(exc):
             # yt-dlp zbog neuspjelog titla (npr. HTTP 429) prekida cijelo preuzimanje; video je važniji.
             result = download(url, preset, output_dir, subfolder, on_progress, cancel_event,
@@ -523,8 +570,16 @@ def _download_audio(url: str, preset: Preset, output_dir: str, subfolder: str | 
         _hide(work)
     except OSError as exc:
         return DownloadResult(ItemStatus.FAILED, message=str(exc))
+    result = None
+
+    def report(progress: Progress) -> None:  # prozor pamti privremeni folder, ne fajlove u njemu
+        on_progress(replace(progress, files=(str(work),)) if progress.files else progress)
+
     try:
-        result = download(url, preset, str(work), None, on_progress, cancel_event, _isolated=True, **options)
+        result = download(url, preset, str(work), None, on_progress and report, cancel_event, _isolated=True,
+                          **options)
+        if result.partials:
+            result = replace(result, partials=(str(work),))  # prekid: folder ostaje za nastavak
         if result.status != ItemStatus.DONE or not result.filepath:
             return result
         final = target / Path(result.filepath).name
@@ -540,7 +595,8 @@ def _download_audio(url: str, preset: Preset, output_dir: str, subfolder: str | 
         return DownloadResult(ItemStatus.DONE, str(final), result.message, result.already_existed,
                               cookie_warning=result.cookie_warning)
     finally:
-        shutil.rmtree(work, ignore_errors=True)
+        if result is None or result.status == ItemStatus.DONE or not result.partials:
+            shutil.rmtree(work, ignore_errors=True)
 
 
 def free_path(path: Path) -> Path:

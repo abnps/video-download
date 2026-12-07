@@ -199,6 +199,74 @@ class ConvertJob(QObject):
             self.finished.emit(self.item_id, None, str(exc) or exc.__class__.__name__)
 
 
+class DiskConvertJob(QObject):
+    """Fajlovi s diska, jedan po jedan, u pozadinskoj niti (D9): ffmpeg ne radi više poslova odjednom."""
+
+    file_started = Signal(int)  # redni broj fajla (od 0)
+    progress = Signal(int, object)  # redni broj, udio 0..1 ili None
+    file_finished = Signal(int, object, str)  # redni broj, putanja novog fajla ili None, poruka greške
+    finished = Signal()
+
+    def __init__(self, sources: list[str], target: str, convert_fn):
+        super().__init__()
+        self._sources = list(sources)
+        self._target = target
+        self._convert_fn = convert_fn
+        self._cancel = threading.Event()
+        self._thread = threading.Thread(target=self._run, daemon=True)
+
+    def start(self) -> None:
+        self._thread.start()
+
+    def cancel(self) -> None:
+        self._cancel.set()
+
+    def join(self, timeout: float) -> None:
+        self._thread.join(timeout)
+
+    def is_alive(self) -> bool:
+        return self._thread.is_alive()
+
+    @property
+    def cancelled(self) -> bool:
+        return self._cancel.is_set()
+
+    def _run(self) -> None:
+        for index, source in enumerate(self._sources):
+            if self._cancel.is_set():
+                break
+            self.file_started.emit(index)
+            try:
+                path = self._convert_fn(source, self._target, cancel_event=self._cancel,
+                                        on_progress=lambda fraction, i=index: self.progress.emit(i, fraction))
+                self.file_finished.emit(index, path, "")
+            except Exception as exc:  # granica radne niti: greška jednog fajla ne zaustavlja ostale
+                self.file_finished.emit(index, None, "" if self._cancel.is_set() else
+                                        (str(exc) or exc.__class__.__name__))
+        self.finished.emit()
+
+
+class ProxyCheckJob(QObject):
+    """Postavke → Proxy → „Provjeri vezu": jedan zahtjev preko izabranog proxyja, u pozadinskoj niti."""
+
+    finished = Signal(object, str)  # sekunde do odgovora ili None, poruka greške
+
+    def __init__(self, proxy_value: str | None, check):
+        super().__init__()
+        self._proxy = proxy_value
+        self._check = check
+
+    def start(self) -> None:
+        threading.Thread(target=self._run, daemon=True).start()
+
+    def _run(self) -> None:
+        try:
+            seconds = self._check(self._proxy)
+            self.finished.emit(seconds, "")
+        except Exception as exc:  # granica radne niti
+            self.finished.emit(None, str(exc) or exc.__class__.__name__)
+
+
 class YtdlpUpdateJob(QObject):
     """Provjera i preuzimanje yt-dlp-a u pozadinskoj niti (mreža ne smije blokirati prozor)."""
 

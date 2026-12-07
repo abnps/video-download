@@ -89,6 +89,10 @@ CAR_AUDIO_ARGS = ("-ar", "44100", "-ac", "2", "-id3v2_version", "3")
 
 PRESETS: tuple[Preset, ...] = (
     Preset("best", "bv*+ba/b", ("res", *_COMPATIBLE), "mp4"),
+    # 4K i 1440p (spisak iz istraživanja 7.12.2026, D10). Sajtovi ih uglavnom daju samo kao VP9 ili AV1, pa je MP4
+    # tada s tim kodekom: pušta ga Windows 10/11, noviji telefoni i TV; za stari uređaj je bolji 1080p.
+    Preset("2160p", "bv*+ba/b", ("res:2160", *_COMPATIBLE), "mp4"),
+    Preset("1440p", "bv*+ba/b", ("res:1440", *_COMPATIBLE), "mp4"),
     Preset("1080p", "bv*+ba/b", ("res:1080", *_COMPATIBLE), "mp4"),
     Preset("720p", "bv*+ba/b", ("res:720", *_COMPATIBLE), "mp4"),
     Preset("480p", "bv*+ba/b", ("res:480", *_COMPATIBLE), "mp4"),
@@ -315,7 +319,8 @@ def _escape(text: str) -> str:
 
 # Formati s ograničenom rezolucijom dobijaju oznaku u imenu: isti video u 720p i 1080p su dva fajla,
 # a 1080p poslije 720p se ne proglašava „već preuzetim". „Najbolji" i zvuk ostaju bez oznake.
-QUALITY_TAGGED = {"1080p": "1080p", "720p": "720p", "480p": "480p", "mp3car": "car"}  # MP3 za auto ≠ obični MP3
+QUALITY_TAGGED = {"2160p": "2160p", "1440p": "1440p", "1080p": "1080p", "720p": "720p", "480p": "480p",
+                  "mp3car": "car"}  # MP3 za auto ≠ obični MP3
 
 
 def _with_quality(template: str, preset: Preset) -> str:

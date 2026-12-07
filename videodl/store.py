@@ -18,7 +18,7 @@ MAX_HISTORY = 500
 FORMAT = 1  # verzija formata fajlova; noviji format se čita koliko se može, ali se ne prepisuje slijepo
 _QUEUE_FIELDS = ("url", "title", "preset_key", "output_dir", "subfolder", "status", "message", "filepath",
                  "http_headers", "filename_title", "thumbnail", "duration", "custom_format", "section", "adult",
-                 "video_id", "number", "size_estimates", "channel_folder")
+                 "video_id", "number", "size_estimates", "channel_folder", "partials")
 # Stanja koja nema smisla pamtiti: gotovo ide u istoriju, a prekinuto se ne vraća samo od sebe.
 _KEEP_STATUSES = (ItemStatus.WAITING, ItemStatus.ACTIVE, ItemStatus.FAILED)
 
@@ -90,6 +90,9 @@ def load_queue(path: Path) -> list[dict]:
             start, end = _number(section[0]), _number(section[1])
             if start is not None and end is not None and 0 <= start < end:
                 clean["section"] = [start, end]
+        partials = row.get("partials")
+        if isinstance(partials, list):
+            clean["partials"] = [path for path in partials if isinstance(path, str) and path]
         sizes = row.get("size_estimates")
         if isinstance(sizes, dict):
             clean["size_estimates"] = {key: value for key, value in sizes.items() if isinstance(key, str)
