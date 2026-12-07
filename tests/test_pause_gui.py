@@ -380,8 +380,8 @@ class PauseWindowTest(unittest.TestCase):
         self.addCleanup(dialog.deleteLater)
         self.assertTrue(dialog.pacing.isChecked() and dialog.recap.isChecked())
         pages = [dialog.nav.item(i).text().split("   ", 1)[1] for i in range(dialog.nav.count())]
-        self.assertEqual(pages, ["Preuzimanje", "Uz video", "Prijava na sajtove", "Ponašanje", "Izgled i jezik"])
-        self.assertEqual(dialog.pages.count(), 5)
+        self.assertEqual(pages, ["Preuzimanje", "Titlovi", "Fajl", "Veza i prijava", "Ponašanje", "Izgled i jezik"])
+        self.assertEqual(dialog.pages.count(), 6)
         self.assertEqual(dialog.language.accessibleName(), "Jezik")  # čitač ekrana zna šta bira
         self.assertGreaterEqual(dialog.nav.width(), 210)
         self.assertTrue(dialog.pacing_note.isHidden())

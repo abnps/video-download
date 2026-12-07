@@ -103,7 +103,8 @@ class MainWindowTest(unittest.TestCase):
 
     def make_window(self, download_fn, probe_fn=fake_probe, thumbnail_fetch=lambda url: None, parallel=1):
         window = MainWindow(settings=self.settings, probe_fn=probe_fn, download_fn=download_fn,
-                            thumbnail_fetch=thumbnail_fetch, data_dir_path=self.tmp.name)
+                            thumbnail_fetch=thumbnail_fetch, data_dir_path=self.tmp.name,
+                            pick_playlist=lambda parent, result: range(len(result.entries)))  # cijela plejlista
         window.set_output_dir(self.tmp.name)
         window.set_parallel(parallel)
         self.addCleanup(window.deleteLater)

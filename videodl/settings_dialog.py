@@ -19,6 +19,7 @@ from PySide6.QtWidgets import (
 
 from . import speech, theme
 from .browser import COOKIE_BROWSER_NAMES, COOKIE_BROWSERS
+from .gui_util import IF_EXISTS_CHOICES
 from .i18n import LANGUAGES, get_language, tr
 from .speech_dialogs import ensure_model, offer_model_removal
 from .widgets import ElidedLabel
@@ -141,11 +142,23 @@ class SettingsDialog(QDialog):
         self.name = self._combo([(tr(f"name.{key}"), key) for key in name_templates], window._name_template)
         self.name.currentIndexChanged.connect(lambda _i: window._set_option("_name_template", self.name.currentData()))
         self._row(card, _plain("menu.file_name"), tr("settings.desc.name"), self.name)
+        self.if_exists = self._combo([(tr(f"if_exists.{key}"), key) for key in IF_EXISTS_CHOICES], window._if_exists)
+        self.if_exists.currentIndexChanged.connect(
+            lambda _i: window._set_option("_if_exists", self.if_exists.currentData()))
+        self._row(card, tr("settings.if_exists"), tr("settings.desc.if_exists"), self.if_exists)
+        card = self._card(page)
+        self.playlist = self._switch(card, _plain("menu.whole_playlist"), "settings.desc.playlist", window._whole_playlist,
+                                     lambda on: window._set_option("_whole_playlist", on))
+        self.number_playlist = self._switch(card, _plain("settings.number_playlist"), "settings.desc.number",
+                                            window._number_playlist, lambda on: window._set_option("_number_playlist", on))
+        self.channel_folder = self._switch(card, _plain("settings.channel_folder"), "settings.desc.channel",
+                                           window._channel_folder,
+                                           lambda on: window._set_option("_channel_folder", on))
         # Kao „Smart Mode" kod drugih programa: izabrani format važi dalje.
         self._note(page, tr("settings.format_hint"))
 
-        # ---------- Uz video ----------
-        page = self._page("🎬", tr("settings.group_content"))
+        # ---------- Titlovi (spisak iz istraživanja 7.12.2026: „Uz video" podijeljeno na Titlovi i Fajl) ----------
+        page = self._page("💬", tr("settings.group_subtitles"))
         card = self._card(page)
         self.subtitles = self._switch(card, _plain("menu.subtitles"), "settings.desc.subtitles", window._subtitles,
                                       lambda on: window._set_option("_subtitles", on))
@@ -161,6 +174,10 @@ class SettingsDialog(QDialog):
                                        window._subtitles_speech and speech.model_ready(), self._change_speech)
             self.speech.setEnabled(window._subtitles)
             self.subtitles.toggled.connect(self.speech.setEnabled)
+
+        # ---------- Fajl ----------
+        page = self._page("🎬", tr("settings.group_file"))
+        card = self._card(page)
         self.thumbnail = self._switch(card, _plain("menu.thumbnail"), "settings.desc.thumbnail", window._thumbnail_cover,
                                       lambda on: window._set_option("_thumbnail_cover", on))
         self.chapters = self._switch(card, _plain("settings.chapters"), "settings.desc.chapters", window._chapters,
@@ -169,20 +186,13 @@ class SettingsDialog(QDialog):
                                          window._sponsorblock, lambda on: window._set_option("_sponsorblock", on),
                                          tip="settings.sponsorblock_tip")
         card = self._card(page)
-        self.playlist = self._switch(card, _plain("menu.whole_playlist"), "settings.desc.playlist", window._whole_playlist,
-                                     lambda on: window._set_option("_whole_playlist", on))
-        self.number_playlist = self._switch(card, _plain("settings.number_playlist"), "settings.desc.number",
-                                            window._number_playlist, lambda on: window._set_option("_number_playlist", on))
-        self.channel_folder = self._switch(card, _plain("settings.channel_folder"), "settings.desc.channel",
-                                           window._channel_folder,
-                                           lambda on: window._set_option("_channel_folder", on))
         self.precise_cut = self._switch(card, _plain("settings.precise_cut"), "settings.desc.precise", window._precise_cut,
                                         lambda on: window._set_option("_precise_cut", on), tip="settings.precise_cut_tip")
         self.split_chapters = self._switch(card, _plain("settings.split_chapters"), "settings.desc.split",
                                            window._split_chapters, lambda on: window._set_option("_split_chapters", on),
                                            tip="settings.split_chapters_tip")
 
-        # ---------- Prijava na sajtove: kolačići iz browsera ili cookies.txt (za video iza prijave) ----------
+        # ---------- Veza i prijava: kolačići iz browsera ili cookies.txt (za video iza prijave) ----------
         page = self._page("🔑", tr("settings.group_login"))
         card = self._card(page)
         self.cookies = QComboBox()

@@ -151,6 +151,28 @@ def is_network_error(message: str) -> bool:
     return bool(_NETWORK_ERROR.search(message or ""))
 
 
+# Sajt koji odbija programe (Cloudflare i sl.) vraća 403; isti zahtjev predstavljen kao browser često prođe.
+_BLOCKED = re.compile(r"http error 403|cloudflare|impersonat", re.IGNORECASE)
+
+
+def needs_impersonation(message: str) -> bool:
+    """Greška zbog koje vrijedi jednom ponoviti s `impersonate` (zahtjevi izgledaju kao iz browsera)."""
+    return bool(_BLOCKED.search(message or ""))
+
+
+def impersonate_options() -> dict:
+    """`impersonate` za yt-dlp, ili prazno kad curl_cffi nije u paketu (ili mu verzija nije podržana)."""
+    from .ytdlp_update import ensure_ready
+
+    ensure_ready()  # prvi uvoz yt-dlp-a mora biti nakon što se aktivira njegova najnovija verzija
+    try:
+        import yt_dlp.networking._curlcffi  # noqa: F401  (diže ImportError bez podržanog curl_cffi)
+        from yt_dlp.networking.impersonate import ImpersonateTarget
+    except ImportError:
+        return {}
+    return {"impersonate": ImpersonateTarget()}  # bilo koji browser koji curl_cffi zna
+
+
 def error_message(exc: BaseException) -> str:
     from .ytdlp_update import ensure_ready
 

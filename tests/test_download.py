@@ -87,6 +87,19 @@ class AttemptTest(unittest.TestCase):
         self.assertEqual(self.events[-1].label, "progress.audio")
         self.assertAlmostEqual(self.events[-1].fraction, 0.25)
 
+    def test_finished_with_elapsed_is_a_new_download(self):
+        # Isječak preko ffmpeg-a javlja samo „finished" s trajanjem (Astrina proba 7.12.2026).
+        self.hook(status="finished", filename="Isjecak [x].mp4", elapsed=1.5, downloaded_bytes=9, total_bytes=9)
+        self.assertTrue(self.attempt.real_download)
+
+    def test_finished_without_elapsed_means_the_file_already_existed(self):
+        self.hook(status="finished", filename="Stari [x].mp4", total_bytes=9)
+        self.assertFalse(self.attempt.real_download)
+
+    def test_finished_subtitle_is_not_a_new_video(self):
+        self.hook(status="finished", filename="Stari [x].en.vtt", elapsed=0.2, downloaded_bytes=9, total_bytes=9)
+        self.assertFalse(self.attempt.real_download)
+
     def test_cancel_raises_in_hooks(self):
         self.cancel.set()
         with self.assertRaises(DownloadCancelled):

@@ -98,10 +98,10 @@ QComboBox#presetCombo::drop-down {{ border: none; width: 28px; }}
 QComboBox#presetCombo::down-arrow {{ image: url("{chevron}"); width: 12px; height: 12px; }}
 QComboBox#presetCombo QAbstractItemView {{ border: 1px solid {k['combo_border']}; background: {k['card']};
     color: {k['text']}; selection-background-color: {k['selection']}; selection-color: {k['text']}; }}
-QCheckBox::indicator {{ width: 14px; height: 14px; border: 1px solid {k['check_border']}; border-radius: 3px;
+QCheckBox::indicator, QListView::indicator {{ width: 14px; height: 14px; border: 1px solid {k['check_border']}; border-radius: 3px;
     background: {k['bg']}; }}
 QCheckBox::indicator:hover {{ border-color: {k['combo_hover']}; }}
-QCheckBox::indicator:checked {{ background: #1e88e5; border-color: #1e88e5; image: url("{check}"); }}
+QCheckBox::indicator:checked, QListView::indicator:checked {{ background: #1e88e5; border-color: #1e88e5; image: url("{check}"); }}
 QCheckBox::indicator:disabled {{ background: {k['alt_base']}; border-color: {k['border']}; }}
 QCheckBox::indicator:checked:disabled {{ background: {k['hint']}; border-color: {k['hint']}; }}
 QLabel#warning {{ background: {k['warning_bg']}; color: {k['warning_fg']}; padding: 6px 12px;

@@ -2,6 +2,8 @@
 
 import functools
 import re
+from collections.abc import Iterable
+from dataclasses import dataclass
 import sys
 import urllib.request
 from pathlib import Path
@@ -12,7 +14,7 @@ from PySide6.QtGui import QColor, QPainter, QPixmap
 from .download import PROCESSING, Progress
 from .i18n import decimal, tr
 from .runtime import bundled_tool, find_tool
-from .ytdl import JS_RUNTIMES
+from .ytdl import JS_RUNTIMES, is_obviously_not_media, is_web_url
 
 
 _URL_PATTERN = re.compile(r"https?://[^\s<>\"']+", re.IGNORECASE)
@@ -102,6 +104,45 @@ def extract_urls(text: str) -> list[str]:
         if url not in urls:
             urls.append(url)
     return urls
+
+
+IF_EXISTS_CHOICES = ("skip", "replace")  # Postavke → Preuzimanje → „Ako fajl već postoji"
+
+MAX_LINK_FILE_BYTES = 5 * 1024 * 1024  # lista linkova je tekst; veći fajl je skoro sigurno pogrešno izabran
+
+
+@dataclass(frozen=True)
+class LinkList:
+    """Lista linkova iz TXT fajla: novi linkovi redom, i redovi koji su preskočeni (broj reda, tekst)."""
+    urls: tuple[str, ...]
+    invalid: tuple[tuple[int, str], ...]  # red bez linka, ili link koji sigurno nije video (.exe, .pdf…)
+    duplicates: tuple[tuple[int, str], ...]  # link koji je već ranije u fajlu ili već u listi programa
+
+
+def parse_link_list(text: str, known: Iterable[str] = ()) -> LinkList:
+    """Jedan ili više linkova po redu; prazni redovi i redovi koji počinju s # se ne broje."""
+    seen = set(known)
+    urls, invalid, duplicates = [], [], []
+    for number, line in enumerate((text or "").splitlines(), 1):
+        line = line.strip()
+        if not line or line.startswith("#"):
+            continue
+        found = [url for url in extract_urls(line) if is_web_url(url) and not is_obviously_not_media(url)]
+        if not found:
+            invalid.append((number, line))
+            continue
+        for url in found:
+            if url in seen:
+                duplicates.append((number, url))
+            else:
+                seen.add(url)
+                urls.append(url)
+    return LinkList(tuple(urls), tuple(invalid), tuple(duplicates))
+
+
+def link_list_text(urls: Iterable[str]) -> str:
+    """Sadržaj TXT fajla za izvoz: svaki link jednom, u svom redu, redom kao u listi."""
+    return "".join(f"{url}\n" for url in dict.fromkeys(urls))
 
 
 @functools.cache

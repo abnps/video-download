@@ -376,7 +376,7 @@ def labels(lang: str, issue_url: str) -> dict[str, str]:
 
     keys = {"paste": "toolbar.paste", "download": "toolbar.download", "downloads": "menu.downloads",
             "help": "menu.help", "subtitles": "menu.subtitles", "thumbnail": "menu.thumbnail",
-            "file": "menu.file", "settings": "menu.settings", "with_video": "settings.group_content",
+            "file": "menu.file", "settings": "menu.settings", "with_video": "settings.group_subtitles",
             "burn": "settings.burn", "speech": "settings.speech",
             "whole_playlist": "menu.whole_playlist", "parallel": "menu.parallel", "update_ytdlp": "menu.update_ytdlp",
             "report": "menu.report", "section": "row.section", "whole": "row.section_remove", "mp3": "preset.mp3",

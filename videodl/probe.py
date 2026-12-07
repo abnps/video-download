@@ -6,8 +6,8 @@ from urllib.parse import urlsplit
 
 from .browser import Cookie, cookie_options, is_cookie_read_error
 from .ytdl import (
-    LiveStreamError, NotMediaError, base_options, check_media, error_message, is_live, is_obviously_not_media,
-    is_web_url,
+    LiveStreamError, NotMediaError, base_options, check_media, error_message, impersonate_options, is_live,
+    is_obviously_not_media, is_web_url, needs_impersonation,
 )
 from .pacing import request_sleep
 from .sizes import estimate_sizes
@@ -93,13 +93,20 @@ def probe(url: str, extract: Extractor | None = None, logger=None,
     try:
         info = extract(url)
     except Exception as exc:
-        # Prijava iz Postavki je dodatak, ne uslov: ako se kolačići browsera ne mogu pročitati (npr. Edge radi),
-        # link se čita bez njih, pa javni video prolazi (Ahmed 10.11.2026, x.com uz izabran Edge).
-        if injected or cookies or not (cookie_browser or cookie_txt) or not is_cookie_read_error(error_message(exc)):
+        message = "" if injected else error_message(exc)
+        impersonate = {}
+        if not cookies and (cookie_browser or cookie_txt) and is_cookie_read_error(message):
+            # Prijava iz Postavki je dodatak, ne uslov: ako se kolačići browsera ne mogu pročitati (npr. Edge radi),
+            # link se čita bez njih, pa javni video prolazi (Ahmed 10.11.2026, x.com uz izabran Edge).
+            cookie_browser = cookie_txt = None
+            cookie_warning = True
+        elif needs_impersonation(message) and (impersonate := impersonate_options()):
+            pass  # sajt odbija program (403, Cloudflare): još jednom, sa zahtjevima kao iz browsera
+        else:
             raise
-        extract = _make_extractor(logger, http_headers, cookies, whole_playlist, None, None, sleep)
+        extract = _make_extractor(logger, http_headers, cookies, whole_playlist, cookie_browser, cookie_txt, sleep,
+                                  impersonate)
         info = extract(url)
-        cookie_warning = True
     title = _title(info, url)
     if info.get("_type") not in _PLAYLIST_TYPES:
         if is_live(info):
@@ -177,9 +184,11 @@ def pick_thumbnail(info: dict) -> str | None:
 
 def _make_extractor(logger, http_headers: dict[str, str] | None, cookies: tuple[Cookie, ...],
                     whole_playlist: bool = False, cookie_browser: str | None = None,
-                    cookie_txt: str | None = None, sleep_requests: float = 0.0) -> Extractor:
+                    cookie_txt: str | None = None, sleep_requests: float = 0.0,
+                    impersonate: dict | None = None) -> Extractor:
     def extract(url: str) -> dict:
         opts = base_options(logger)
+        opts.update(impersonate or {})
         opts["extract_flat"] = "in_playlist"
         if sleep_requests:
             opts["sleep_interval_requests"] = sleep_requests  # plejlista sa strogog sajta (pacing.py)

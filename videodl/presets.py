@@ -195,6 +195,8 @@ def _clock(value: float) -> str:
 # špice i sl. ostaju (to je dio videa koji neki žele).
 SPONSOR_CATEGORIES = ("sponsor", "selfpromo", "interaction")
 
+FRAGMENTS_AT_ONCE = 4  # dijelova HLS/DASH toka koji se preuzimaju istovremeno (bez ograničenja brzine)
+
 
 def build_ydl_options(preset: Preset, output_dir: str, subfolder: str | None = None,
                       logger=None, *, http_headers: dict[str, str] | None = None,
@@ -205,7 +207,8 @@ def build_ydl_options(preset: Preset, output_dir: str, subfolder: str | None = N
                       name_template: str | None = None, chapters: bool = False,
                       sponsorblock: bool = False, precise_cut: bool = True,
                       number: str | None = None, split_chapters: bool = False,
-                      split_dir: str | None = None, embed_subtitles: bool = True) -> dict:
+                      split_dir: str | None = None, embed_subtitles: bool = True,
+                      overwrite: bool = False) -> dict:
     target_dir = Path(output_dir)
     if subfolder:
         target_dir /= safe_folder_name(subfolder)
@@ -226,6 +229,10 @@ def build_ydl_options(preset: Preset, output_dir: str, subfolder: str | None = N
         opts["format_sort"] = list(preset.format_sort)
     if preset.merge_output_format:
         opts["merge_output_format"] = preset.merge_output_format
+        if preset.merge_output_format == "mp4" and not preset.is_converted:
+            # I fajl koji nije stigao kao MP4 (npr. .ogv) završi kao MP4 (download.CompatibleMp4PP); ovako
+            # yt-dlp prepozna već preuzet MP4 i ne skida ga ponovo.
+            opts["final_ext"] = "mp4"
     postprocessors = []
     if thumbnail:
         # Sličica postaje omot fajla (MP3 i MP4); jpg jer ga svi playeri prikazuju.
@@ -290,8 +297,14 @@ def build_ydl_options(preset: Preset, output_dir: str, subfolder: str | None = N
         # kadrova. Brzo: bez kodiranja, rez na najbližem ključnom kadru (može početi koju sekundu ranije).
         opts["download_ranges"] = _ytdlp_utils().download_range_func(None, [section])
         opts["force_keyframes_at_cuts"] = bool(precise_cut)
+    if overwrite:
+        opts["overwrites"] = True  # Postavke → „Ako fajl već postoji": preuzmi ponovo i zamijeni
     if ratelimit:
         opts["ratelimit"] = int(ratelimit)
+    else:
+        # HLS i DASH dolaze u mnogo malih dijelova: više njih odjednom je brže. Uz ograničenje brzine ostaje
+        # jedan po jedan, jer yt-dlp ograničava svaki dio posebno, pa bi zbir prešao limit iz Postavki.
+        opts["concurrent_fragment_downloads"] = FRAGMENTS_AT_ONCE
     return opts
 
 

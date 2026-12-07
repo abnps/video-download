@@ -42,13 +42,15 @@ from .presets import (
     direct_output_name, playlist_number, section_label, subtitle_languages, title_identity,
 )
 from .probe import ProbeResult, probe
+from .playlist_dialog import choose_entries
 from . import achievements, convert, diagnostics, release_signing, runtime, scheduler, store, support, theme, winshell
 from . import speech, updater, ytdlp_update
 from .widgets import (
     FILTERS, DropZone, FilterBar, QueueRow, display_message, filter_matches, format_size, search_matches, set_state,
 )
 from .now_panel import COMPACT_BELOW, BloomBackground, NowPanel, PageStack
-from .desktop import play_file, reveal
+from .desktop import play_file, power_off, reveal
+from .when_done import ShutdownCountdown
 from .dialogs import (  # noqa: F401 - i dalje dostupno kao videodl.gui.*
     AUDIO_EXTENSIONS, DISCORD_URL, HISTORY_KINDS, SITE_URL, BrowserHelpDialog, HistoryDialog, LegalDialog,
     AchievementDialog, AchievementsListDialog, SupportDialog, WhatsNewDialog, milestone_line, browser_exe, filter_history,
@@ -59,8 +61,9 @@ from .gui_pause import PauseMixin
 from .gui_support import SupportMixin
 from .gui_updates import UpdatesMixin
 from .gui_util import (  # noqa: F401 - pomoćne funkcije su i dalje dostupne kao videodl.gui.*
-    DEFAULT_PARALLEL, PARALLEL_CHOICES, RATE_CHOICES, adult_thumbnail, default_output_dir, extract_urls,
-    fetch_thumbnail, format_eta, format_progress, format_speed, missing_tools,
+    DEFAULT_PARALLEL, IF_EXISTS_CHOICES, MAX_LINK_FILE_BYTES, PARALLEL_CHOICES, RATE_CHOICES, LinkList, adult_thumbnail,
+    default_output_dir, extract_urls, fetch_thumbnail, format_eta, format_progress, format_speed, link_list_text,
+    missing_tools, parse_link_list,
 )
 
 
@@ -122,13 +125,15 @@ class MainWindow(PauseMixin, SupportMixin, ClipboardMixin, UpdatesMixin, QMainWi
 
     def __init__(self, settings: QSettings | None = None, probe_fn=probe, download_fn=download,
                  thumbnail_fetch=fetch_thumbnail, update_fetch=None, check_updates_on_start: bool = False,
-                 data_dir_path: Path | None = None, convert_fn=None):
+                 data_dir_path: Path | None = None, convert_fn=None, pick_playlist=None, power_off_fn=None):
         super().__init__()
         self.browser_request.connect(self._on_browser_request)
         self.focus_requested.connect(self._bring_to_front)
         self._settings = settings if settings is not None else QSettings("VideoDownload", "VideoDownload")
         self._probe_fn = probe_fn
         self._download_fn = download_fn
+        self._pick_playlist = pick_playlist or choose_entries  # izbor videa iz plejliste (testovi daju svoj)
+        self._power_off = power_off_fn or power_off  # „Kad se sve preuzme → Ugasi računar" (testovi daju svoj)
         self._convert_fn = convert_fn or convert.convert_to_mp3
         self._convert_jobs: dict[int, ConvertJob] = {}
         self._support = support.SupportState()
@@ -186,11 +191,13 @@ class MainWindow(PauseMixin, SupportMixin, ClipboardMixin, UpdatesMixin, QMainWi
         self._rate_limit = 0
         self._rate_budget = None
         self._name_template = DEFAULT_NAME_TEMPLATE
+        self._if_exists = "skip"  # već preuzet fajl: „skip" (Već postoji) ili „replace" (preuzmi ponovo i zamijeni)
         self._probing: set[str] = set()  # linkovi koji se upravo čitaju
         # Grupa preuzimanja od pokretanja dok sve ne stane: napredak u traci zadataka i obavještenje.
         self._batch: dict[int, float] = {}  # stavka -> udio 0..1
         self._batch_stopped = False
         self._notify_done = True
+        self._open_when_done = False  # meni Preuzimanja → „Kad se sve preuzme → Otvori folder"
         self._taskbar = winshell.TaskbarProgress(self)
         self._tray: QSystemTrayIcon | None = None
         self._notifier = self._show_notification
@@ -229,6 +236,8 @@ class MainWindow(PauseMixin, SupportMixin, ClipboardMixin, UpdatesMixin, QMainWi
         self.watch_clipboard_action.triggered.connect(lambda checked: self.set_watch_clipboard(checked))
         self.enter_links_action = self.file_menu.addAction("", self._enter_links)
         self.enter_links_action.setShortcut(QKeySequence("Ctrl+L"))
+        self.import_links_action = self.file_menu.addAction("", self._import_links)
+        self.export_links_action = self.file_menu.addAction("", self._export_links)
         self.file_menu.addSeparator()
         self.choose_folder_action = self.file_menu.addAction("", self._choose_folder)
         self.open_folder_action = self.file_menu.addAction("", self._open_folder)
@@ -248,15 +257,15 @@ class MainWindow(PauseMixin, SupportMixin, ClipboardMixin, UpdatesMixin, QMainWi
         self.remove_all_action = self.downloads_menu.addAction("", self._remove_all)
         self.history_action = self.downloads_menu.addAction("", self._show_history)
         self.downloads_menu.addSeparator()
-        self.subtitles_action = self.downloads_menu.addAction(
-            "", lambda checked: self._set_option("_subtitles", checked))
+        self.subtitles_action = self.downloads_menu.addAction("")
         self.subtitles_action.setCheckable(True)
-        self.thumbnail_action = self.downloads_menu.addAction(
-            "", lambda checked: self._set_option("_thumbnail_cover", checked))
+        self.subtitles_action.triggered.connect(lambda checked: self._set_option("_subtitles", checked))
+        self.thumbnail_action = self.downloads_menu.addAction("")
         self.thumbnail_action.setCheckable(True)
-        self.whole_playlist_action = self.downloads_menu.addAction(
-            "", lambda checked: self._set_option("_whole_playlist", checked))
+        self.thumbnail_action.triggered.connect(lambda checked: self._set_option("_thumbnail_cover", checked))
+        self.whole_playlist_action = self.downloads_menu.addAction("")
         self.whole_playlist_action.setCheckable(True)
+        self.whole_playlist_action.triggered.connect(lambda checked: self._set_option("_whole_playlist", checked))
         self.rate_menu = self.downloads_menu.addMenu("")
         self.rate_actions = QActionGroup(self)
         self.rate_actions.setExclusive(True)
@@ -276,9 +285,17 @@ class MainWindow(PauseMixin, SupportMixin, ClipboardMixin, UpdatesMixin, QMainWi
             action.triggered.connect(lambda _checked, value=key: self._set_option("_name_template", value))
             self.name_actions.addAction(action)
         self.downloads_menu.addSeparator()
-        self.notify_action = self.downloads_menu.addAction(
-            "", lambda checked: self._set_option("_notify_done", checked))
+        # addAction(tekst, funkcija) bi funkciju zvao bez stanja kvačice (TypeError, postavka se ne mijenja).
+        self.notify_action = self.downloads_menu.addAction("")
         self.notify_action.setCheckable(True)
+        self.notify_action.triggered.connect(lambda checked: self._set_option("_notify_done", checked))
+        self.when_done_menu = self.downloads_menu.addMenu("")
+        self.open_when_done_action = self.when_done_menu.addAction("")
+        self.open_when_done_action.setCheckable(True)
+        self.open_when_done_action.triggered.connect(lambda checked: self._set_option("_open_when_done", checked))
+        # Gašenje se ne pamti: važi samo do kraja ovog pokretanja, da se računar ne ugasi sam nekog drugog dana.
+        self.shutdown_when_done_action = self.when_done_menu.addAction("")
+        self.shutdown_when_done_action.setCheckable(True)
         self.parallel_menu = self.downloads_menu.addMenu("")
         self.parallel_actions = QActionGroup(self)
         self.parallel_actions.setExclusive(True)
@@ -339,6 +356,8 @@ class MainWindow(PauseMixin, SupportMixin, ClipboardMixin, UpdatesMixin, QMainWi
         self.clipboard_notice_off.setText(tr("clipboard.notice_off"))
         self.watch_clipboard_action.setChecked(self._watch_clipboard)
         self.enter_links_action.setText(tr("menu.enter_links"))
+        self.import_links_action.setText(tr("menu.import_links"))
+        self.export_links_action.setText(tr("menu.export_links"))
         self.choose_folder_action.setText(tr("menu.choose_folder"))
         self.open_folder_action.setText(tr("menu.open_folder"))
         self.exit_action.setText(tr("menu.exit"))
@@ -358,6 +377,9 @@ class MainWindow(PauseMixin, SupportMixin, ClipboardMixin, UpdatesMixin, QMainWi
             action.setText(tr("rate.value", value=value) if value else tr("rate.none"))
         self._sync_option_actions()
         self.notify_action.setText(tr("menu.notify_done"))
+        self.when_done_menu.setTitle(tr("menu.when_done"))
+        self.open_when_done_action.setText(tr("menu.when_done_open"))
+        self.shutdown_when_done_action.setText(tr("menu.when_done_shutdown"))
         self.name_menu.setTitle(tr("menu.file_name"))
         for action in self.name_actions.actions():
             action.setText(tr(f"name.{action.data()}"))
@@ -611,6 +633,9 @@ class MainWindow(PauseMixin, SupportMixin, ClipboardMixin, UpdatesMixin, QMainWi
         self._cookie_browser = browser if browser in COOKIE_BROWSERS else ""
         self._cookie_txt = self._settings.value("cookie_txt", "", type=str)
         self._notify_done = self._settings.value("notify_done", True, type=bool)
+        self._open_when_done = self._settings.value("open_when_done", False, type=bool)
+        if_exists = self._settings.value("if_exists", "skip", type=str)
+        self._if_exists = if_exists if if_exists in IF_EXISTS_CHOICES else "skip"
         name_template = self._settings.value("name_template", DEFAULT_NAME_TEMPLATE, type=str)
         self._name_template = name_template if name_template in NAME_TEMPLATES else DEFAULT_NAME_TEMPLATE
         name = self._settings.value("theme", theme.DEFAULT_THEME, type=str)
@@ -651,6 +676,8 @@ class MainWindow(PauseMixin, SupportMixin, ClipboardMixin, UpdatesMixin, QMainWi
         self._settings.setValue("cookie_browser", self._cookie_browser)
         self._settings.setValue("cookie_txt", self._cookie_txt)
         self._settings.setValue("notify_done", self._notify_done)
+        self._settings.setValue("open_when_done", self._open_when_done)
+        self._settings.setValue("if_exists", self._if_exists)
         self._settings.setValue("name_template", self._name_template)
         self._settings.setValue("rate_limit", self._rate_limit)
         self._settings.setValue("theme", self._theme)
@@ -721,6 +748,8 @@ class MainWindow(PauseMixin, SupportMixin, ClipboardMixin, UpdatesMixin, QMainWi
             options["chapters"] = True
         if self._sponsorblock:
             options["sponsorblock"] = True
+        if self._if_exists == "replace":
+            options["overwrite"] = True
         if item.force_id_name:
             options["name_template"] = DEFAULT_NAME_TEMPLATE  # naslov [id]: ne može se sudariti s drugim videom
         elif self._name_template != DEFAULT_NAME_TEMPLATE:
@@ -764,6 +793,7 @@ class MainWindow(PauseMixin, SupportMixin, ClipboardMixin, UpdatesMixin, QMainWi
         self.thumbnail_action.setChecked(self._thumbnail_cover)
         self.whole_playlist_action.setChecked(self._whole_playlist)
         self.notify_action.setChecked(self._notify_done)
+        self.open_when_done_action.setChecked(self._open_when_done)
         for action in self.name_actions.actions():
             action.setChecked(action.data() == self._name_template)
         for action in self.rate_actions.actions():
@@ -885,6 +915,71 @@ class MainWindow(PauseMixin, SupportMixin, ClipboardMixin, UpdatesMixin, QMainWi
         if ok:
             self.add_links_from_text(text, tr("status.no_links_entered"))
 
+    @Slot()
+    def _import_links(self) -> None:
+        path, _ = QFileDialog.getOpenFileName(self, tr("menu.import_links").rstrip("…"), self._output_dir,
+                                              tr("dialog.txt_filter"))
+        if path:
+            self.import_links_file(path)
+
+    def import_links_file(self, path: str) -> None:
+        """Linkovi iz TXT fajla idu u listu kao da su zalijepljeni; nevažeći i dupli redovi se pokažu u prozoru."""
+        try:
+            if os.path.getsize(path) > MAX_LINK_FILE_BYTES:
+                self._set_status(tr("status.import_too_big"))
+                return
+            text = Path(path).read_bytes().decode("utf-8-sig", errors="replace")
+        except OSError as exc:
+            self._set_status(tr("status.import_failed", message=exc.strerror or str(exc)))
+            return
+        links = parse_link_list(text, [item.url for item in self._queue.items()] + list(self._probing))
+        if links.urls:
+            self._start_probe(list(links.urls))
+        else:
+            self._set_status(tr("status.import_none"))
+        if links.invalid or links.duplicates:
+            self._show_import_report(links)
+
+    def _show_import_report(self, links: LinkList) -> None:
+        def short(text: str) -> str:
+            return text if len(text) <= 80 else text[:79] + "…"
+
+        lines = sorted([(number, tr("import.invalid_line", line=number, text=short(text)))
+                        for number, text in links.invalid]
+                       + [(number, tr("import.duplicate_line", line=number, url=short(url)))
+                          for number, url in links.duplicates])
+        shown = [line for _number, line in lines[:20]]
+        if len(lines) > 20:
+            shown.append(tr("import.more", count=len(lines) - 20))
+        box = QMessageBox(QMessageBox.Icon.Information, tr("import.report_title"),
+                          tr("import.report", added=len(links.urls), skipped=len(lines)), parent=self)
+        box.setInformativeText("\n".join(shown))
+        box.setStyleSheet("QLabel#qt_msgbox_informativelabel { min-width: 420px; }")  # red s linkom stane u jedan red
+        box.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
+        self._import_report = box  # testovi čitaju tekst; prozor ne blokira listu dok se linkovi čitaju
+        box.open()
+
+    @Slot()
+    def _export_links(self) -> None:
+        if not self._queue.items():
+            self._set_status(tr("status.export_empty"))
+            return
+        path, _ = QFileDialog.getSaveFileName(self, tr("menu.export_links").rstrip("…"),
+                                              os.path.join(self._output_dir, tr("export.file_name")),
+                                              tr("dialog.txt_filter"))
+        if path:
+            self.export_links_file(path)
+
+    def export_links_file(self, path: str) -> None:
+        """Svi linkovi iz liste (svaki jednom), za uvoz kasnije ili na drugom računaru."""
+        text = link_list_text(item.url for item in self._queue.items())
+        try:
+            Path(path).write_text(text, encoding="utf-8")
+        except OSError as exc:
+            self._set_status(tr("status.export_failed", message=exc.strerror or str(exc)))
+            return
+        self._set_status(tr("status.export_done", count=text.count("\n"), file=Path(path).name))
+
     def add_links_from_text(self, text: str, empty_message: str | None = None) -> None:
         urls = extract_urls(text)
         if not urls:
@@ -955,11 +1050,18 @@ class MainWindow(PauseMixin, SupportMixin, ClipboardMixin, UpdatesMixin, QMainWi
         if not result.entries:
             self._set_status(tr("status.playlist_empty", title=result.title))
             return
+        chosen = range(len(result.entries))
+        if result.is_playlist and len(result.entries) > 1 and not auto_start:
+            # Izbor videa, kao na Androidu; iz dodatka za browser plejlista kreće odmah, cijela.
+            chosen = self._pick_playlist(self, result)
+            if not chosen:
+                self._set_status(tr("status.playlist_skipped", title=result.title))
+                return
         subfolder = result.title if result.is_playlist else None
         preset_key = preset or self.preset_combo.currentData()
         added = []
         numbered = result.is_playlist and self._number_playlist
-        for index, entry in enumerate(result.entries, 1):
+        for index, entry in ((row + 1, result.entries[row]) for row in sorted(chosen)):
             # Folder po kanalu (Postavke): jedan video ide u podfolder kanala; plejlista već ima svoj folder.
             by_channel = subfolder is None and self._channel_folder and bool(entry.channel)
             item = self._queue.add(entry.url, entry.title, preset_key, output_dir,
@@ -976,7 +1078,7 @@ class MainWindow(PauseMixin, SupportMixin, ClipboardMixin, UpdatesMixin, QMainWi
         if auto_start and self._confirm_adult(added):  # iz browsera: kreće odmah, 18+ tek uz potvrdu
             self._manual.extend(item.id for item in added if item.adult_ok or not item.adult)
         if result.is_playlist:
-            self._set_status(tr("status.playlist_added", title=result.title, count=len(result.entries)))
+            self._set_status(tr("status.playlist_added", title=result.title, count=len(added)))
         elif auto_start:
             self._set_status(tr("status.from_browser", title=result.title))
         else:
@@ -1198,6 +1300,8 @@ class MainWindow(PauseMixin, SupportMixin, ClipboardMixin, UpdatesMixin, QMainWi
             self._note_batch_partial(items)  # „Sačuvano 18 od 20" i „Ponovi neuspjele (2)" (gui_pause.py)
         self._batch.clear()
         self._taskbar.clear()
+        if not stopped and (done or failed):
+            self._when_done(done)
         if stopped or not self._notify_done or not (done or failed):
             return
         if self.isActiveWindow() and not self.isMinimized():
@@ -1210,6 +1314,22 @@ class MainWindow(PauseMixin, SupportMixin, ClipboardMixin, UpdatesMixin, QMainWi
                 tr("notify.summary_ok", done=len(done))
         QApplication.alert(self)  # dugme u traci zadataka zatreperi
         self._notifier(title, body)
+
+    def _when_done(self, done: list) -> None:
+        """Meni Preuzimanja → „Kad se sve preuzme": otvori folder (zadnji fajl označen) i/ili ugasi računar."""
+        if self._open_when_done and done:
+            if done[-1].filepath and os.path.exists(done[-1].filepath):
+                reveal(done[-1].filepath)
+            else:
+                self._open_folder()
+        if self.shutdown_when_done_action.isChecked():
+            self.shutdown_when_done_action.setChecked(False)  # jednom: sljedeća preuzimanja ne gase računar
+            countdown = ShutdownCountdown(self._power_off, self)
+            countdown.finished.connect(
+                lambda _result: countdown.fired or self._set_status(tr("status.shutdown_cancelled")))
+            self._shutdown_countdown = countdown
+            self._bring_to_front()
+            countdown.start()
 
     def _show_notification(self, title: str, body: str) -> None:
         if not QSystemTrayIcon.isSystemTrayAvailable():

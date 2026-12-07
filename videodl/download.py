@@ -18,7 +18,7 @@ from .presets import Preset, build_ydl_options, pick_subtitles, safe_folder_name
 from .i18n import (
     MESSAGE_BURN_FAILED, MESSAGE_NO_OUTPUT, MESSAGE_NO_SUBS, MESSAGE_NOT_MEDIA, MESSAGE_SPEECH, MESSAGE_SPEECH_FAILED,
 )
-from .ytdl import YdlLogger, error_message, is_web_url
+from .ytdl import YdlLogger, error_message, impersonate_options, is_web_url, needs_impersonation
 from .ytdlp_update import ensure_ready
 
 DOWNLOADING = "downloading"
@@ -163,11 +163,93 @@ def _parts_recorder():
     return _parts_recorder_class
 
 
+# „MP4" mora biti MP4 (Astrina proba 7.12.2026): kad sajt nudi samo jedan fajl drugog spoja (npr. .ogv sa
+# Wikimedije), yt-dlp nema šta spojiti i korisnik dobije .ogv. Ovi kodeci ulaze u MP4 bez ponovnog kodiranja;
+# ostali (Theora, VP8, Vorbis…) se pretvaraju u H.264/AAC, isto kao kod titla upisanog u sliku (burn.py).
+MP4_VIDEO_CODECS = frozenset({"h264", "hevc", "av1", "vp9", "mpeg4"})
+MP4_AUDIO_CODECS = frozenset({"aac", "mp3", "ac3", "eac3", "opus"})
+
+
+def mp4_args(streams: list[dict]) -> list[str]:
+    """ffmpeg opcije koje od ovih staza prave MP4: kopija gdje MP4 prima kodek, inače H.264/AAC."""
+    video = [s for s in streams if s.get("codec_type") == "video"
+             and not (s.get("disposition") or {}).get("attached_pic")]
+    audio = [s for s in streams if s.get("codec_type") == "audio"]
+    args = ["-map", "0:V:0?", "-map", "0:a?", "-dn", "-sn"]
+    if all(s.get("codec_name") in MP4_VIDEO_CODECS for s in video):
+        args += ["-c:v", "copy"]
+    else:
+        args += ["-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-pix_fmt", "yuv420p"]
+    if all(s.get("codec_name") in MP4_AUDIO_CODECS for s in audio):
+        args += ["-c:a", "copy"]
+    else:
+        args += ["-c:a", "aac", "-b:a", "192k"]
+    return args + ["-movflags", "+faststart"]
+
+
+_mp4_class = None
+
+
+def _compatible_mp4():
+    """Korak poslije preuzimanja koji ne-MP4 fajl pretvara u MP4; pravi se kasno (nasljeđuje yt-dlp-ov ffmpeg)."""
+    global _mp4_class
+    if _mp4_class is None:
+        _load()
+        from yt_dlp.postprocessor.ffmpeg import FFmpegPostProcessor
+
+        class CompatibleMp4PP(FFmpegPostProcessor):
+            def __init__(self, is_new: Callable[[], bool]):
+                super().__init__()
+                self._is_new = is_new
+
+            def run(self, information):
+                path = information.get("filepath")
+                if not path or os.path.splitext(path)[1].lower() == ".mp4" or not os.path.isfile(path):
+                    return [], information
+                if not self._is_new():
+                    return [], information  # fajl od ranije (npr. .ogv iz starije verzije) se ne dira i ne briše
+                streams = self.get_metadata_object(path).get("streams") or []
+                stem = os.path.splitext(path)[0]
+                # Postojeći MP4 istog imena je drugi video (isti bi yt-dlp prepoznao i ne bi preuzimao): ne dira se.
+                target = Path(stem + ".mp4")
+                target = str(free_path(target) if target.exists() else target)
+                temp = stem + ".temp.mp4"
+                self.to_screen(f'Pretvaranje u MP4: "{path}"')
+                try:
+                    self.run_ffmpeg(path, temp, mp4_args(streams))
+                    os.replace(temp, target)
+                except BaseException:
+                    if os.path.exists(temp):
+                        os.remove(temp)
+                    raise
+                information["filepath"] = target
+                information["ext"] = "mp4"
+                return [path], information
+
+        _mp4_class = CompatibleMp4PP
+    return _mp4_class
+
+
+def _first_post_process(ydl, pp) -> None:
+    """Korak ide PRVI poslije preuzimanja, da se titl, omot i poglavlja upisuju već u MP4."""
+    chain = getattr(ydl, "_pps", {}).get("post_process") if isinstance(getattr(ydl, "_pps", None), dict) else None
+    if isinstance(chain, list):
+        chain.insert(0, pp)
+        pp.set_downloader(ydl)
+    else:  # druga verzija yt-dlp-a ili zamjena u testu: na kraj lanca
+        ydl.add_post_processor(pp, when="post_process")
+
+
 def __getattr__(name: str):
     # `from videodl.download import _PartsRecorderPP` (testovi) dobija istu, kasno napravljenu klasu.
     if name == "_PartsRecorderPP":
         return _parts_recorder()
     raise AttributeError(name)
+
+
+# Fajlovi titla koje yt-dlp preuzima istim putem kao video (javljaju napredak), ali nisu sam video.
+_SUBTITLE_EXTS = (".vtt", ".srt", ".ass", ".ssa", ".ttml", ".dfxp", ".sbv", ".lrc", ".json3", ".srv1", ".srv2",
+                  ".srv3")
 
 
 class _Attempt:
@@ -188,6 +270,13 @@ class _Attempt:
 
     def progress_hook(self, d: dict) -> None:
         self._check_cancel()
+        if d.get("status") == "finished" and d.get("elapsed") is not None:
+            # Isječak (ffmpeg kao preuzimač) ne javlja „downloading", samo „finished" s trajanjem. Fajl koji je
+            # već postojao javlja „finished" BEZ trajanja (Astrina proba 7.12.2026: prvi isječak u praznom
+            # folderu stajao je kao „Već preuzeto" i nije ušao u istoriju).
+            if not str(d.get("filename") or "").lower().endswith(_SUBTITLE_EXTS):
+                self.real_download = True
+            return
         if d.get("status") != "downloading":
             return
         self.real_download = True
@@ -251,14 +340,19 @@ def download(url: str, preset: Preset, output_dir: str, subfolder: str | None = 
              burn_subtitles: bool = False,
              speech_subtitles: bool = False,
              speech_pending: bool = False,
+             impersonate: bool = False,
+             overwrite: bool = False,
              _isolated: bool = False) -> DownloadResult:
     """`burn_subtitles` (uz `subtitles`): titl se upisuje u sliku (burn.py) umjesto da stoji pored videa.
     `speech_subtitles` (uz `subtitles`): kad video nema nijedan titl, napravi se iz govora (speech.py). Takav titl
     se ne upisuje u sliku ovdje: program ga prvo pokaže korisniku na pregled (speech_dialogs.py).
-    `speech_pending`: prethodni pokušaj je prekinut usred titla iz govora, pa se titl pravi i za postojeći video."""
+    `speech_pending`: prethodni pokušaj je prekinut usred titla iz govora, pa se titl pravi i za postojeći video.
+    `impersonate`: zahtjevi izgledaju kao iz browsera (ponovni pokušaj kad sajt odbije program, npr. Cloudflare).
+    `overwrite`: već preuzet fajl istog imena se preuzima ponovo i zamjenjuje (inače ostaje i javlja se „Već preuzeto")."""
     more = {"precise_cut": precise_cut, "number": number, "cookie_browser": cookie_browser, "cookie_txt": cookie_txt,
             "split_chapters": split_chapters, "split_dir": split_dir, "burn_subtitles": burn_subtitles,
-            "speech_subtitles": speech_subtitles, "speech_pending": speech_pending}
+            "speech_subtitles": speech_subtitles, "speech_pending": speech_pending, "impersonate": impersonate,
+            "overwrite": overwrite}
     cancel_event = cancel_event or threading.Event()
     if cancel_event.is_set():
         return DownloadResult(ItemStatus.CANCELLED)
@@ -295,8 +389,10 @@ def download(url: str, preset: Preset, output_dir: str, subfolder: str | None = 
                                      ratelimit=live.budget.share() if live else ratelimit,
                                      name_template=name_template, precise_cut=precise_cut, number=number,
                                      split_chapters=split_chapters, split_dir=split_dir,
-                                     embed_subtitles=not burn_subtitles)
+                                     embed_subtitles=not burn_subtitles, overwrite=overwrite)
             opts.update(cookie_opts)
+            if impersonate:
+                opts.update(impersonate_options())
             opts["progress_hooks"] = [attempt.progress_hook]
             if live:
                 # Udio se osvježava pri svakom javljanju napretka (drugo preuzimanje počelo ili završilo).
@@ -304,6 +400,8 @@ def download(url: str, preset: Preset, output_dir: str, subfolder: str | None = 
             opts["postprocessor_hooks"] = [attempt.postprocessor_hook]
             with YoutubeDL(opts) as ydl:
                 ydl.add_post_processor(_parts_recorder()(attempt.record_parts), when="before_dl")
+                if preset.merge_output_format == "mp4" and not preset.is_audio and not preset.is_converted:
+                    _first_post_process(ydl, _compatible_mp4()(lambda: attempt.real_download))
                 if subtitles and not preset.is_audio:
                     # Prvo se pročita koje titlove video ima, pa se uzme najviše jedan po jeziku
                     # (inače bi automatski prevodi dali po titl za svaki traženi jezik).
@@ -345,6 +443,14 @@ def download(url: str, preset: Preset, output_dir: str, subfolder: str | None = 
                               chapters=chapters, sponsorblock=sponsorblock, ratelimit=ratelimit,
                               name_template=name_template, _isolated=_isolated, **more)
             return replace(result, cookie_warning=True)
+        if not impersonate and needs_impersonation(message) and impersonate_options():
+            # Sajt odbija program (403, Cloudflare): isto preuzimanje još jednom, sa zahtjevima kao iz browsera.
+            more.update(impersonate=True)
+            return download(url, preset, output_dir, subfolder, on_progress, cancel_event,
+                            http_headers=http_headers, filename_title=filename_title, cookies=cookies,
+                            section=section, subtitles=subtitles, subtitle_langs=subtitle_langs, thumbnail=thumbnail,
+                            chapters=chapters, sponsorblock=sponsorblock, ratelimit=ratelimit,
+                            name_template=name_template, _isolated=_isolated, **more)
         return DownloadResult(ItemStatus.FAILED, message=message)
 
     filepath = _final_path(info)
@@ -408,6 +514,7 @@ def _download_audio(url: str, preset: Preset, output_dir: str, subfolder: str | 
         target /= safe_folder_name(subfolder)
     # Isto ime za isti link i format: prekinut pa ponovljen posao nastavlja svoje .part fajlove.
     key = hashlib.sha1(f"{url}|{preset.key}|{options.get('section')}".encode("utf-8")).hexdigest()[:10]
+    overwrite = options.pop("overwrite", False)  # odnosi se na gotov fajl pored videa, ne na privremeni folder
     work = target / f".videodl-{key}"
     if options.get("split_chapters"):
         options["split_dir"] = str(target)  # dijelovi idu u pravi folder, ne u privremeni (on se briše)
@@ -421,7 +528,7 @@ def _download_audio(url: str, preset: Preset, output_dir: str, subfolder: str | 
         if result.status != ItemStatus.DONE or not result.filepath:
             return result
         final = target / Path(result.filepath).name
-        if final.exists():
+        if final.exists() and not overwrite:
             if output_is_usable(str(final)):
                 # Isti zvučni fajl već postoji pored videa: ostaje taj, novi se odbacuje.
                 return DownloadResult(ItemStatus.DONE, str(final), result.message, already_existed=True,

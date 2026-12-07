@@ -26,3 +26,14 @@ def reveal(path: str, platform: str = sys.platform, popen=subprocess.Popen) -> N
 def play_file(path: str) -> None:
     """Otvara preuzeti fajl u podrazumijevanom playeru (Filmovi i TV, VLC…)."""
     QDesktopServices.openUrl(QUrl.fromLocalFile(path))
+
+
+def power_off(platform: str = sys.platform, popen=subprocess.Popen) -> None:
+    """Gasi računar („Kad se sve preuzme → Ugasi računar"). Prije toga program odbrojava 60 s uz „Ne gasi".
+    Bez prisile: program koji ima nesačuvan rad sam pita korisnika, kao pri običnom gašenju."""
+    if platform == "win32":
+        popen(["shutdown", "/s", "/t", "0"], creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+    elif platform == "darwin":
+        popen(["osascript", "-e", 'tell application "System Events" to shut down'])
+    else:
+        popen(["systemctl", "poweroff"])
