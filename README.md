@@ -23,10 +23,13 @@ uz svaki je `.sha256` za provjeru. Drugi sajtovi koji nude Video Download nisu n
 - Plejliste i kanali se razvijaju u listu (svaka plejlista dobija svoj podfolder).
 - Svaki red ima sličicu i trajanje; plavi link formata mijenja format samo tog
   videa, strelica preuzima samo taj video, × ga uklanja.
-- Formati: MP4 najbolji / do 1080p / 720p / 480p, samo zvuk MP3 ili M4A.
-- Ukupan napredak, brzina i preostalo vrijeme; „Zaustavi" prekida preuzimanje i
-  briše samo privremene fajlove tog pokušaja; neuspjeli red ima dugme „Pokušaj ponovo".
+- Formati: MP4 najbolji / do 4K / 1440p / 1080p / 720p / 480p, samo zvuk MP3 ili M4A.
+- Ukupan napredak, brzina i preostalo vrijeme; „Zaustavi" prekida preuzimanje, a sačuvani
+  dijelovi ostaju, pa se nastavlja od mjesta prekida (brišu se kad se red završi ili ukloni);
+  neuspjeli red ima dugme „Pokušaj ponovo".
 - Završen red ima dugme koje otvara fajl u Exploreru.
+- Fajl › Pretvori fajlove s diska (MP4, MP3, za auto), Fajl › Uvezi/Izvezi linkove (TXT),
+  Preuzimanja › Pokreni preuzimanje u…, Postavke › Veza i prijava › Proxy.
 - Ekstenzija za Edge/Chrome: prepoznaje video koji stranica pušta (MP4/WebM,
   HLS, DASH) i šalje ga aplikaciji; ako aplikacija nije pokrenuta, pokreće je.
 

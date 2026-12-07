@@ -73,11 +73,11 @@ HOME = {
         "features": ("Features", "Everything you need,<br>nothing you don't.",
                      "A simple window, with everything you expect from a good downloader underneath."),
         "tiles": {
-            "mp4": ("MP4 up to the best quality", "Best, 1080p, 720p or 480p. Picture and sound are merged into an MP4 (H.264/AAC when the site offers it) that plays on most devices."),
-            "audio": ("Audio only: MP3 or M4A", "For lectures, podcasts and music. A finished MP4 turns into an MP3 with one button."),
-            "copy": ("Copy a link, done", "The app notices a copied link and adds it to the queue."),
-            "playlists": ("Playlists, several at once", "Whole playlists, up to 4 downloads at the same time, automatic retry when the connection drops."),
-            "clips": ("Clips, subtitles, cover art", "Just a part of a video, subtitles in the MP4 and the thumbnail as the file's cover. No subtitles? The app "
+            "mp4": ("MP4 up to the best quality", "Best, 1080p, 720p or 480p, and on a computer also 4K and 1440p. Picture and sound are merged into an MP4 (H.264/AAC when the site offers it) that plays on most devices."),
+            "audio": ("Audio only: MP3 or M4A", "For lectures, podcasts and music. A finished MP4 turns into an MP3 with one button. On a computer, files from your disk convert to MP3, MP4 or a format for the car."),
+            "copy": ("Copy a link, done", "The app notices a copied link and adds it to the queue. On a computer, a long list of links comes in from a TXT file."),
+            "playlists": ("Playlists, several at once", "Whole playlists or just the videos you pick, up to 4 downloads at the same time, automatic retry when the connection drops."),
+            "clips": ("Clips, subtitles, cover art", "Just a part of a video, subtitles in the app's language or English in the MP4, and the thumbnail as the file's cover. No subtitles? The app "
                       "can create them from speech on your computer, also in Bosnian, Croatian and Serbian."),
             "theme": ("Light and dark theme", "Or same as your system. Progress on the taskbar and a notification at the end."),
             "platforms": ('Works almost everywhere', 'Windows 10 and 11, macOS (Apple chip), Linux and Android, plus the browser extension for Chrome, Edge and Firefox. Mac, Linux and Android are in beta.'),
@@ -121,6 +121,7 @@ HOME = {
                  "update checks go to GitHub and PyPI. SponsorBlock is asked only if you turn it on, and then only with 4 "
                  "characters of an encoded video ID. No accounts, statistics or tracking."),
                 ("How is it different from download websites?", "Download websites run everything on their server: your link and IP address go to them and to ad networks, and they pay for it with pop-ups, fake buttons and often a lower quality. Video Download works on your own computer or phone, without ads or accounts, in full quality, and your links go to no one but the site you download from."),
+                ("Is there a paid or Pro version?", "No. Everything is free for everyone, with no trial period and no daily limit: 4K, subtitles in your language, subtitles from speech, the browser extension, a list of links from a TXT file, a start at a set time, resuming a stopped download and converting files from your disk. A contribution unlocks nothing."),
                 ("Is it safe?", "The code is public on GitHub, every installer has a SHA-256 checksum, and the app installs only "
                  "updates digitally signed by us, on Windows, Mac, Linux and Android.")),
         "demo_titles": ("Mountain hike – Prokosko lake (4K)", "My live concert – filmed from the crowd",
@@ -148,11 +149,11 @@ HOME = {
         "features": ("Funkcije", "Sve što treba,<br>ništa viška.",
                      "Jednostavan prozor, a ispod njega sve što očekuješ od dobrog programa za preuzimanje."),
         "tiles": {
-            "mp4": ("MP4 do najboljeg kvaliteta", "Najbolji, 1080p, 720p ili 480p. Slika i zvuk se sami spajaju u MP4 (H.264/AAC kad ga sajt nudi) koji se pušta na većini uređaja."),
-            "audio": ("Samo zvuk: MP3 ili M4A", "Za predavanja, podcaste i muziku. Gotov MP4 se jednim dugmetom pretvara u MP3."),
-            "copy": ("Kopiraj link i gotovo", "Program sam primijeti kopiran link i doda ga u red."),
-            "playlists": ("Plejliste, više odjednom", "Cijele plejliste, do 4 preuzimanja istovremeno, automatski novi pokušaj kad pukne veza."),
-            "clips": ("Isječak, titlovi, omot", "Samo dio videa, titlovi u MP4 i sličica kao omot fajla. Nema titla? Program ga napravi iz govora, "
+            "mp4": ("MP4 do najboljeg kvaliteta", "Najbolji, 1080p, 720p ili 480p, a na računaru i 4K i 1440p. Slika i zvuk se sami spajaju u MP4 (H.264/AAC kad ga sajt nudi) koji se pušta na većini uređaja."),
+            "audio": ("Samo zvuk: MP3 ili M4A", "Za predavanja, podcaste i muziku. Gotov MP4 se jednim dugmetom pretvara u MP3. Na računaru i fajlove s diska pretvaraš u MP3, MP4 ili format za auto."),
+            "copy": ("Kopiraj link i gotovo", "Program sam primijeti kopiran link i doda ga u red. Na računaru dugu listu linkova uvezeš iz TXT fajla."),
+            "playlists": ("Plejliste, više odjednom", "Cijele plejliste ili samo videi koje izabereš, do 4 preuzimanja istovremeno, automatski novi pokušaj kad pukne veza."),
+            "clips": ("Isječak, titlovi, omot", "Samo dio videa, titlovi na jeziku programa ili engleskom u MP4 i sličica kao omot fajla. Nema titla? Program ga napravi iz govora, "
                       "na tvom računaru, i za bosanski, hrvatski i srpski."),
             "theme": ("Svijetla i tamna tema", "Ili kao sistem. Napredak na traci zadataka i obavještenje na kraju."),
             "platforms": ('Radi skoro svuda', 'Windows 10 i 11, macOS (Apple čip), Linux i Android, uz dodatak za Chrome, Edge i Firefox. Mac, Linux i Android su u probnoj fazi.'),
@@ -197,6 +198,7 @@ HOME = {
                  "ažuriranja ide na GitHub i PyPI. SponsorBlock se pita samo ako ga uključiš, i to samo s 4 znaka šifrovanog "
                  "ID-a videa. Nema naloga, statistike ni praćenja."),
                 ("Po čemu se razlikuje od sajtova za preuzimanje?", "Sajtovi za preuzimanje sve rade na svom serveru: tvoj link i IP adresa idu njima i reklamnim mrežama, a to plaćaš iskačućim prozorima, lažnim dugmadima i često slabijim kvalitetom. Video Download radi na tvom računaru ili telefonu, bez reklama i naloga, u punom kvalitetu, a tvoji linkovi ne idu nikome osim sajtu s kog preuzimaš."),
+                ("Postoji li plaćena ili Pro verzija?", "Ne. Sve je besplatno za sve, bez probnog roka i dnevnog ograničenja: 4K, titlovi na tvom jeziku, titl iz govora, dodatak za browser, lista linkova iz TXT fajla, početak u zadato vrijeme, nastavak prekinutog preuzimanja i pretvaranje fajlova s diska. Prilog ništa ne otključava."),
                 ("Da li je siguran?", "Kod je javan na GitHubu, svaki instaler ima SHA-256 zbir, a program instalira samo "
                  "ažuriranja koja smo mi digitalno potpisali, na Windowsu, Macu, Linuxu i Androidu.")),
         "demo_titles": ("Planinarska tura – Prokoško jezero (4K)", "Moj koncert uživo – snimak iz publike",
@@ -225,11 +227,11 @@ HOME = {
         "features": ("Funktionen", "Alles, was du brauchst.<br>Nichts, was du nicht brauchst.",
                      "Ein einfaches Fenster – und darunter alles, was du von einem guten Downloader erwartest."),
         "tiles": {
-            "mp4": ("MP4 bis zur besten Qualität", "Beste, 1080p, 720p oder 480p. Bild und Ton werden zu einer MP4 zusammengeführt (H.264/AAC, wenn die Seite es anbietet), die auf den meisten Geräten läuft."),
-            "audio": ("Nur Ton: MP3 oder M4A", "Für Vorträge, Podcasts und Musik. Eine fertige MP4 wird mit einem Knopf zur MP3."),
-            "copy": ("Link kopieren, fertig", "Die App bemerkt einen kopierten Link und fügt ihn der Liste hinzu."),
-            "playlists": ("Playlists, mehrere gleichzeitig", "Ganze Playlists, bis zu 4 Downloads gleichzeitig, automatisch ein neuer Versuch, wenn die Verbindung abbricht."),
-            "clips": ("Ausschnitte, Untertitel, Cover", "Nur ein Teil eines Videos, Untertitel in der MP4 und das Vorschaubild als Cover der Datei. Keine "
+            "mp4": ("MP4 bis zur besten Qualität", "Beste, 1080p, 720p oder 480p, am Computer auch 4K und 1440p. Bild und Ton werden zu einer MP4 zusammengeführt (H.264/AAC, wenn die Seite es anbietet), die auf den meisten Geräten läuft."),
+            "audio": ("Nur Ton: MP3 oder M4A", "Für Vorträge, Podcasts und Musik. Eine fertige MP4 wird mit einem Knopf zur MP3. Am Computer wandelst du auch Dateien von der Festplatte in MP3, MP4 oder ein Format fürs Auto um."),
+            "copy": ("Link kopieren, fertig", "Die App bemerkt einen kopierten Link und fügt ihn der Liste hinzu. Am Computer holst du eine lange Linkliste aus einer TXT-Datei."),
+            "playlists": ("Playlists, mehrere gleichzeitig", "Ganze Playlists oder nur die Videos, die du auswählst, bis zu 4 Downloads gleichzeitig, automatisch ein neuer Versuch, wenn die Verbindung abbricht."),
+            "clips": ("Ausschnitte, Untertitel, Cover", "Nur ein Teil eines Videos, Untertitel in der Sprache der App oder auf Englisch in der MP4 und das Vorschaubild als Cover der Datei. Keine "
                       "Untertitel? Das Programm erstellt sie aus der Sprache, auf deinem Computer."),
             "theme": ("Helles und dunkles Design", "Oder wie das System. Fortschritt in der Taskleiste und eine Benachrichtigung am Ende."),
             "platforms": ('Läuft fast überall', 'Windows 10 und 11, macOS (Apple-Chip), Linux und Android, dazu die Browser-Erweiterung für Chrome, Edge und Firefox. Mac, Linux und Android sind in der Beta.'),
@@ -279,6 +281,7 @@ HOME = {
                  "die Update-Prüfung an GitHub und PyPI. SponsorBlock wird nur gefragt, wenn du es einschaltest, und nur mit "
                  "4 Zeichen einer verschlüsselten Video-ID. Keine Konten, Statistiken oder Tracking."),
                 ("Was ist der Unterschied zu Download-Webseiten?", "Download-Webseiten erledigen alles auf ihrem Server: Dein Link und deine IP-Adresse gehen an sie und an Werbenetzwerke, bezahlt wird mit Pop-ups, falschen Knöpfen und oft schlechterer Qualität. Video Download läuft auf deinem eigenen Computer oder Handy, ohne Werbung und Konto, in voller Qualität, und deine Links gehen nur an die Seite, von der du lädst."),
+                ("Gibt es eine kostenpflichtige oder Pro-Version?", "Nein. Alles ist für alle kostenlos, ohne Testzeitraum und ohne Tageslimit: 4K, Untertitel in deiner Sprache, aus der Sprache erstellte Untertitel, die Browser-Erweiterung, eine Linkliste aus einer TXT-Datei, ein Start zu einer festen Uhrzeit, das Fortsetzen abgebrochener Downloads und das Umwandeln von Dateien auf der Festplatte. Ein Beitrag schaltet nichts frei."),
                 ("Ist die App sicher?", "Der Code ist öffentlich auf GitHub, jeder Installer hat eine SHA-256-Prüfsumme, und die "
                  "App installiert unter Windows, auf dem Mac, unter Linux und unter Android nur Updates, die wir digital signiert haben.")),
         "demo_titles": ("Bergwanderung – Prokoško-See (4K)", "Mein Live-Konzert – aus dem Publikum gefilmt",
@@ -307,11 +310,11 @@ HOME = {
         "features": ("Funciones", "Todo lo que necesitas,<br>nada que sobre.",
                      "Una ventana sencilla y, por debajo, todo lo que esperas de un buen descargador."),
         "tiles": {
-            "mp4": ("MP4 hasta la mejor calidad", "La mejor, 1080p, 720p o 480p. Imagen y sonido se unen en un MP4 (H.264/AAC si el sitio lo ofrece) que se reproduce en la mayoría de los dispositivos."),
-            "audio": ("Solo audio: MP3 o M4A", "Para clases, pódcasts y música. Un MP4 terminado se convierte en MP3 con un botón."),
-            "copy": ("Copia un enlace y listo", "La aplicación detecta un enlace copiado y lo añade a la cola."),
-            "playlists": ("Listas, varias a la vez", "Listas de reproducción completas, hasta 4 descargas a la vez y reintento automático si se corta la conexión."),
-            "clips": ("Fragmentos, subtítulos, portada", "Solo una parte del vídeo, subtítulos en el MP4 y la miniatura como portada del archivo. ¿Sin "
+            "mp4": ("MP4 hasta la mejor calidad", "La mejor, 1080p, 720p o 480p, y en el ordenador también 4K y 1440p. Imagen y sonido se unen en un MP4 (H.264/AAC si el sitio lo ofrece) que se reproduce en la mayoría de los dispositivos."),
+            "audio": ("Solo audio: MP3 o M4A", "Para clases, pódcasts y música. Un MP4 terminado se convierte en MP3 con un botón. En el ordenador también conviertes archivos del disco a MP3, MP4 o un formato para el coche."),
+            "copy": ("Copia un enlace y listo", "La aplicación detecta un enlace copiado y lo añade a la cola. En el ordenador, una lista larga de enlaces entra desde un archivo TXT."),
+            "playlists": ("Listas, varias a la vez", "Listas de reproducción completas o solo los vídeos que elijas, hasta 4 descargas a la vez y reintento automático si se corta la conexión."),
+            "clips": ("Fragmentos, subtítulos, portada", "Solo una parte del vídeo, subtítulos en el idioma de la aplicación o en inglés dentro del MP4 y la miniatura como portada del archivo. ¿Sin "
                       "subtítulos? El programa los crea a partir del habla, en tu ordenador."),
             "theme": ("Tema claro y oscuro", "O igual que el sistema. Progreso en la barra de tareas y un aviso al final."),
             "platforms": ('Funciona casi en todas partes', 'Windows 10 y 11, macOS (chip de Apple), Linux y Android, además de la extensión para Chrome, Edge y Firefox. Mac, Linux y Android están en beta.'),
@@ -360,6 +363,7 @@ HOME = {
                  "búsqueda de actualizaciones, a GitHub y PyPI. A SponsorBlock solo se consulta si lo activas, y solo con 4 "
                  "caracteres de un ID de vídeo cifrado. Sin cuentas, estadísticas ni rastreo."),
                 ("¿En qué se diferencia de las webs de descarga?", "Las webs de descarga lo hacen todo en su servidor: tu enlace y tu IP van a ellas y a redes publicitarias, y lo pagas con ventanas emergentes, botones falsos y a menudo menos calidad. Video Download funciona en tu propio ordenador o móvil, sin anuncios ni cuentas, con calidad completa, y tus enlaces solo van al sitio del que descargas."),
+                ("¿Hay una versión de pago o Pro?", "No. Todo es gratis para todos, sin periodo de prueba ni límite diario: 4K, subtítulos en tu idioma, subtítulos a partir del habla, la extensión del navegador, una lista de enlaces desde un archivo TXT, el inicio a una hora fijada, la reanudación de una descarga detenida y la conversión de archivos del disco. Una contribución no desbloquea nada."),
                 ("¿Es segura?", "El código es público en GitHub, cada instalador tiene una suma SHA-256 y la aplicación solo "
                  "instala actualizaciones firmadas digitalmente por nosotros, en Windows, Mac, Linux y Android.")),
         "demo_titles": ("Ruta de montaña – lago Prokoško (4K)", "Mi concierto en directo – grabado desde el público",
@@ -388,12 +392,12 @@ HOME = {
         "features": ("Fonctions", "Tout ce qu'il faut,<br>rien de superflu.",
                      "Une fenêtre simple, et en dessous tout ce qu'on attend d'un bon téléchargeur."),
         "tiles": {
-            "mp4": ("MP4 jusqu'à la meilleure qualité", "Meilleure, 1080p, 720p ou 480p. L'image et le son sont réunis dans un MP4 (H.264/AAC si le site le propose) lisible sur la plupart des appareils."),
-            "audio": ("Son uniquement : MP3 ou M4A", "Pour les cours, les podcasts et la musique. Un MP4 terminé devient un MP3 d'un seul bouton."),
-            "copy": ("Copiez un lien, c'est tout", "L'application repère un lien copié et l'ajoute à la file."),
-            "playlists": ("Playlists, plusieurs à la fois", "Des playlists entières, jusqu'à 4 téléchargements simultanés, nouvelle tentative automatique si la connexion coupe."),
-            "clips": ("Extraits, sous-titres, pochette", "Seulement une partie d'une vidéo, les sous-titres dans le MP4 et la miniature comme pochette du fichier. "
-                      "Pas de sous-titres ? Le programme les crée à partir de la parole, sur ton ordinateur."),
+            "mp4": ("MP4 jusqu'à la meilleure qualité", "Meilleure, 1080p, 720p ou 480p, et sur ordinateur aussi 4K et 1440p. L'image et le son sont réunis dans un MP4 (H.264/AAC si le site le propose) lisible sur la plupart des appareils."),
+            "audio": ("Son uniquement : MP3 ou M4A", "Pour les cours, les podcasts et la musique. Un MP4 terminé devient un MP3 d'un seul bouton. Sur ordinateur, vous convertissez aussi des fichiers du disque en MP3, MP4 ou dans un format pour la voiture."),
+            "copy": ("Copiez un lien, c'est tout", "L'application repère un lien copié et l'ajoute à la file. Sur ordinateur, une longue liste de liens s'importe depuis un fichier TXT."),
+            "playlists": ("Playlists, plusieurs à la fois", "Des playlists entières ou seulement les vidéos choisies, jusqu'à 4 téléchargements simultanés, nouvelle tentative automatique si la connexion coupe."),
+            "clips": ("Extraits, sous-titres, pochette", "Seulement une partie d'une vidéo, les sous-titres dans la langue de l'application ou en anglais dans le MP4 et la miniature comme pochette du fichier. "
+                      "Pas de sous-titres ? Le programme les crée à partir de la parole, sur votre ordinateur."),
             "theme": ("Thème clair et sombre", "Ou comme le système. La progression dans la barre des tâches et une notification à la fin."),
             "platforms": ('Fonctionne presque partout', "Windows 10 et 11, macOS (puce Apple), Linux et Android, plus l'extension pour Chrome, Edge et Firefox. Mac, Linux et Android sont en bêta."),
             "safe": ("Toujours à jour, et sûr", "L'application cherche elle-même les nouvelles versions, met à jour la partie qui "
@@ -443,6 +447,7 @@ HOME = {
                  "site, et la recherche de mises à jour vers GitHub et PyPI. SponsorBlock n'est interrogé que si vous "
                  "l'activez, et seulement avec 4 caractères d'un ID vidéo chiffré. Ni compte, ni statistiques, ni pistage."),
                 ("Quelle différence avec les sites de téléchargement ?", "Les sites de téléchargement font tout sur leur serveur : votre lien et votre adresse IP vont chez eux et chez des régies publicitaires, et vous le payez en pop-ups, faux boutons et souvent une qualité moindre. Video Download fonctionne sur votre propre ordinateur ou téléphone, sans pub ni compte, en qualité maximale, et vos liens ne vont qu'au site depuis lequel vous téléchargez."),
+                ("Existe-t-il une version payante ou Pro ?", "Non. Tout est gratuit pour tout le monde, sans période d'essai ni limite quotidienne : 4K, sous-titres dans votre langue, sous-titres à partir de la parole, l'extension de navigateur, une liste de liens depuis un fichier TXT, le démarrage à une heure choisie, la reprise d'un téléchargement interrompu et la conversion de fichiers du disque. Une contribution ne débloque rien."),
                 ("Est-ce sûr ?", "Le code est public sur GitHub, chaque programme d'installation a une somme SHA-256 et "
                  "l'application n'installe que des mises à jour signées par nous, sous Windows, sur Mac, sous Linux et sur Android.")),
         "demo_titles": ("Randonnée en montagne – lac de Prokoško (4K)", "Mon concert en direct – filmé depuis le public",
