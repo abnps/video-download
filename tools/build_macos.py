@@ -61,7 +61,7 @@ def check_environment(lock: dict) -> None:
             installed = importlib.metadata.version(package)
         except importlib.metadata.PackageNotFoundError:
             installed = None
-        if installed != version:
+        if not build_release.same_version(installed, version):  # yt-dlp: „2026.12.06" = „2026.12.6"
             problems.append(f"{package} {installed or 'nije instaliran'}, a traži se {version}")
     if problems:
         raise SystemExit("Okruženje se ne slaže s tools/build-lock.json:\n  " + "\n  ".join(problems))

@@ -85,6 +85,27 @@ class BuildLockTest(unittest.TestCase):
         self.assertFalse(build_release.same_version("2026.12.05", "2026.12.6"))
         self.assertFalse(build_release.same_version(None, "2026.12.6"))
 
+    def test_mac_and_linux_accept_the_same_version_written_differently(self):
+        # 8.12.2026: Mac i Linux paket 1.0.12 pali su na „yt-dlp 2026.12.06, a traži se 2026.12.6"
+        import importlib.metadata
+        import platform
+        from unittest import mock
+
+        import build_linux
+        import build_macos
+
+        lock = json.loads(json.dumps(self.lock))
+        lock["packages"]["yt-dlp"] = "2026.12.6"
+        lock["python"] = f"{sys.version_info.major}.{sys.version_info.minor}"
+        written = {**lock["packages"], "yt-dlp": "2026.12.06"}
+        for module, system, machine in ((build_macos, "darwin", "arm64"), (build_linux, "linux", "x86_64")):
+            with self.subTest(module=module.__name__), mock.patch.object(sys, "platform", system),                     mock.patch.object(platform, "machine", return_value=machine),                     mock.patch.object(importlib.metadata, "version", side_effect=written.__getitem__):
+                module.check_environment(lock)  # ne smije stati
+                written["yt-dlp"] = "2026.12.05"
+                with self.assertRaises(SystemExit):
+                    module.check_environment(lock)
+                written["yt-dlp"] = "2026.12.06"
+
     def test_cleanup_removes_readonly_output_without_leaving_old_files(self):
         build_release.BUILD.mkdir(parents=True, exist_ok=True)
         with tempfile.TemporaryDirectory(dir=build_release.BUILD) as temp:
