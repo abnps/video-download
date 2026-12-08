@@ -1,45 +1,45 @@
 {
-  "tag": "v1.0.11",
+  "tag": "v1.0.12",
   "files": [
     {
       "platform": "win",
-      "tag": "v1.0.11",
-      "name": "VideoDownload-Setup-1.0.11.exe",
-      "url": "https://github.com/abnps/video-download/releases/download/v1.0.11/VideoDownload-Setup-1.0.11.exe",
-      "sha256": "25ef87484716021ef3960ccf413d0e2df5c496a26d4dc1248d2df3553b3f03f6",
-      "size": 151597665
+      "tag": "v1.0.12",
+      "name": "VideoDownload-Setup-1.0.12.exe",
+      "url": "https://github.com/abnps/video-download/releases/download/v1.0.12/VideoDownload-Setup-1.0.12.exe",
+      "sha256": "74c2ed4620ae808de8eba4d3aa98551d91b4fe41fbe7da34c0be34fc8d0e69b5",
+      "size": 150214417
     },
     {
       "platform": "win_portable",
-      "tag": "v1.0.11",
-      "name": "VideoDownload-Windows-portable-1.0.11.zip",
-      "url": "https://github.com/abnps/video-download/releases/download/v1.0.11/VideoDownload-Windows-portable-1.0.11.zip",
-      "sha256": "3a1ff24b987f3302da6f0f497114d94a8baaaf8e8045c053aac63c46f78c5b18",
-      "size": 215048205
+      "tag": "v1.0.12",
+      "name": "VideoDownload-Windows-portable-1.0.12.zip",
+      "url": "https://github.com/abnps/video-download/releases/download/v1.0.12/VideoDownload-Windows-portable-1.0.12.zip",
+      "sha256": "d462a7bb256404eba467a8bd32ab901ea8fa4a56a72598f8a66f2e45ebb2fd0a",
+      "size": 212660083
     },
     {
       "platform": "mac",
-      "tag": "v1.0.11",
-      "name": "VideoDownload-macOS-arm64-1.0.11.dmg",
-      "url": "https://github.com/abnps/video-download/releases/download/v1.0.11/VideoDownload-macOS-arm64-1.0.11.dmg",
-      "sha256": "0cca9cc23413cc7da2897f6ef31a3547466e2c34de73f7eb231b59b689197c76",
-      "size": 198691107
+      "tag": "v1.0.12",
+      "name": "VideoDownload-macOS-arm64-1.0.12.dmg",
+      "url": "https://github.com/abnps/video-download/releases/download/v1.0.12/VideoDownload-macOS-arm64-1.0.12.dmg",
+      "sha256": "a16aa53ac021f80690bdef755c253f3921c7ee07c213e7b52c8e27aef4c9214f",
+      "size": 198905638
     },
     {
       "platform": "linux",
-      "tag": "v1.0.11",
-      "name": "VideoDownload-linux-x86_64-1.0.11.AppImage",
-      "url": "https://github.com/abnps/video-download/releases/download/v1.0.11/VideoDownload-linux-x86_64-1.0.11.AppImage",
-      "sha256": "7b883a7065177c42c1e84cf5a9998bfe6753a89617a235cd32c9b1d6cd87d0ac",
-      "size": 272964088
+      "tag": "v1.0.12",
+      "name": "VideoDownload-linux-x86_64-1.0.12.AppImage",
+      "url": "https://github.com/abnps/video-download/releases/download/v1.0.12/VideoDownload-linux-x86_64-1.0.12.AppImage",
+      "sha256": "995833e43b85632b61a4a028d4d07560c10da4d9e8237253d5e1155827a7fc24",
+      "size": 273046008
     },
     {
       "platform": "android",
-      "tag": "v1.0.11",
-      "name": "VideoDownload-android-1.0.11.apk",
-      "url": "https://github.com/abnps/video-download/releases/download/v1.0.11/VideoDownload-android-1.0.11.apk",
-      "sha256": "38c4c70e451b0fe8ea2c01175699e008b569bf06c5edb967916996529237102f",
-      "size": 30358746
+      "tag": "v1.0.12",
+      "name": "VideoDownload-android-1.0.12.apk",
+      "url": "https://github.com/abnps/video-download/releases/download/v1.0.12/VideoDownload-android-1.0.12.apk",
+      "sha256": "0a0180f43ca10d7d1c80d0d822ea36ab726cc2f1438ee6f8924d9f62e51d82f0",
+      "size": 30374494
     }
   ]
 }
