@@ -20,7 +20,7 @@
 <link rel="apple-touch-icon" href="../assets/icon.png">
 <meta name="theme-color" content="#f7f9fc" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0b0e14" media="(prefers-color-scheme: dark)">
-<link rel="stylesheet" href="../assets/site.css?v=e9f25069c1">
+<link rel="stylesheet" href="../assets/site.css?v=370b0642f0">
 <script>document.documentElement.classList.add("js")</script>
 <link rel="alternate" hreflang="en" href="https://abnps.github.io/video-download/changelog.html">
 <link rel="alternate" hreflang="bs" href="https://abnps.github.io/video-download/bs/changelog.html">
@@ -61,35 +61,50 @@
 <h1>Šta je novo</h1>
 <p class="lead">Sve verzije programa, od najnovije. Ista lista kao u programu (Pomoć → Šta je novo).</p>
 <p class="box"><a href="version-1.html"><b>Stigao je Video Download 1.0 — pogledaj šta je novo</b></a></p>
+<h2 id="v1-0-12">1.0.12 <small>8.12.2026</small></h2>
+<ul>
+<li>Računar: Pretvaranje fajlova s diska (Fajl → Pretvori fajlove s diska): u MP4 koji radi svuda, u MP3 ili u video i MP3 za auto. Original ostaje netaknut.</li>
+<li>Računar: Novi formati „do 4K (2160p)“ i „do 1440p“.</li>
+<li>Računar: Plejlista: prije dodavanja biraš koje videe želiš, a redni brojevi ostaju. Linkovi se uvoze i izvoze kao TXT fajl (Fajl → Uvezi linkove / Izvezi linkove).</li>
+<li>Računar: Zaustavljeno ili prekinuto preuzimanje nastavlja od mjesta prekida, i poslije ponovnog pokretanja programa.</li>
+<li>Računar: Preuzimanja → Pokreni preuzimanje u…: lista kreće u zadato vrijeme, a računar ne zaspi dok čeka. Kad se sve preuzme, program može otvoriti folder ili ugasiti računar.</li>
+<li>Računar: Postavke su na 6 preglednijih stranica, s izborom proxyja (sistemski, bez proxyja ili ručno) i dugmetom „Provjeri vezu“. Za fajl koji već postoji biraš da li se preskače ili zamjenjuje.</li>
+<li>Računar: Kad sajt odbije preuzimanje, program pokuša još jednom kao pravi browser. HLS i DASH snimci se preuzimaju po 4 dijela odjednom.</li>
+<li>Windows: Dugme s folderom na gotovom preuzimanju u Exploreru odjednom označi video, titlove i folder poglavlja.</li>
+<li>Računar: Ispravke: dva videa istog naslova više ne prepisuju jedan drugom poglavlja, titl preciznog isječka počinje s isječkom, isječak više ne javlja lažno „Već preuzeto“, izabrani MP4 je zaista MP4, ponovljen zadatak s titlom u slici ne upisuje titl dvaput, a kvačice u meniju Preuzimanja opet mijenjaju podešavanja.</li>
+<li>Računar: Ažuriranje yt-dlp-a u programu donosi i njegov pomoćni dio (yt-dlp-ejs), pa se poslije ažuriranja opet vide svi formati. Uključen je yt-dlp 2026.12.6.</li>
+<li>Računar: Dodatak za browser 1.0.6: klik u prozoru dodatka nalazi snimak i kad mu se link u međuvremenu osvježio.</li>
+<li>Android: Kad titl ne stigne, video se ipak sačuva („Završeno, bez titla“), a kartica nudi „Ponovi samo titl“. Nevažeći isječak se ne pokreće ni brzim ikonama, obavještenje novog posla ne mijenja naslov posla koji radi, a yt-dlp je 2026.12.6.</li>
+</ul>
 <h2 id="v1-0-11">1.0.11 <small>3.12.2026</small></h2>
 <ul>
-<li>Prije preuzimanja vidiš približnu veličinu fajla za izabrani format, a nova pretraga u listi preuzimanja traži po naslovu, linku ili imenu fajla (velika slova i kvačice nisu bitni).</li>
-<li>Prenosiva verzija za Windows: .zip bez instalacije, npr. za školski ili poslovni računar ili USB. Podešavanja ostaju u folderu programa.</li>
-<li>Nova opcija u Postavkama: folder po kanalu. Svaki video ide u podfolder s imenom kanala ili autora.</li>
-<li>Kad dio liste ne uspije, program kaže „Sačuvano 18 od 20“ i jednim klikom ponavlja samo neuspjele.</li>
-<li>Ispravke: MP3 se više ne odbacuje kad pored njega stoji prazan fajl istog imena, „Pokušaj ponovo“ poslije zaustavljenog titla iz govora sada pravi titl, a isječak se u statistici računa svojim trajanjem.</li>
-<li>Dodatak za browser 1.0.5: dva različita snimka s iste stranice ostaju odvojena, a stranica za prijavu se više ne nudi kao video.</li>
-<li>Sigurnost: ažurirani yt-dlp, curl_cffi, certifi, Node.js i Qt (PySide6).</li>
-<li>Android: pretraga u Preuzimanjima, gotov video pokazuje u koji je folder sačuvan, izbor foldera važi i dok posao čeka, neuspio titl se javlja, a kad Android 15 poslije 6 sati u pozadini zaustavi preuzimanja, ona čekaju na listi s „Pokušaj ponovo“.</li>
+<li>Računar: Prije preuzimanja vidiš približnu veličinu fajla za izabrani format, a nova pretraga u listi preuzimanja traži po naslovu, linku ili imenu fajla (velika slova i kvačice nisu bitni).</li>
+<li>Windows: Prenosiva verzija za Windows: .zip bez instalacije, npr. za školski ili poslovni računar ili USB. Podešavanja ostaju u folderu programa.</li>
+<li>Računar: Nova opcija u Postavkama: folder po kanalu. Svaki video ide u podfolder s imenom kanala ili autora.</li>
+<li>Računar: Kad dio liste ne uspije, program kaže „Sačuvano 18 od 20“ i jednim klikom ponavlja samo neuspjele.</li>
+<li>Računar: Ispravke: MP3 se više ne odbacuje kad pored njega stoji prazan fajl istog imena, „Pokušaj ponovo“ poslije zaustavljenog titla iz govora sada pravi titl, a isječak se u statistici računa svojim trajanjem.</li>
+<li>Računar: Dodatak za browser 1.0.5: dva različita snimka s iste stranice ostaju odvojena, a stranica za prijavu se više ne nudi kao video.</li>
+<li>Računar: Sigurnost: ažurirani yt-dlp, curl_cffi, certifi, Node.js i Qt (PySide6).</li>
+<li>Android: Pretraga u Preuzimanjima, gotov video pokazuje u koji je folder sačuvan, izbor foldera važi i dok posao čeka, neuspio titl se javlja, a kad Android 15 poslije 6 sati u pozadini zaustavi preuzimanja, ona čekaju na listi s „Pokušaj ponovo“.</li>
 </ul>
 <h2 id="v1-0-10">1.0.10 <small>22.11.2026</small></h2>
 <ul>
 <li>Sigurnost: ažurirane biblioteke za sigurne veze i raspakivanje podataka (certifi, urllib3, brotli), s ispravkama ozbiljnih propusta. Zato ovo ažuriranje preporučujemo svima.</li>
-<li>Politika privatnosti u programu i instaleru sada navodi i preuzimanje modela za titl iz govora (Hugging Face, samo kad ga uključiš) i gdje se model čuva.</li>
+<li>Računar: Politika privatnosti u programu i instaleru sada navodi i preuzimanje modela za titl iz govora (Hugging Face, samo kad ga uključiš) i gdje se model čuva.</li>
 </ul>
 <h2 id="v1-0-9">1.0.9 <small>15.11.2026</small></h2>
 <ul>
-<li>Novi izgled glavnog prozora u bojama sajta: kartica „Sada preuzima“ pokazuje video koji se upravo preuzima, s velikom trakom, brzinom, preostalim vremenom i grafikonom brzine; ispod je red onoga što slijedi.</li>
-<li>Titl iz govora: kad video nema titl, program ga može napraviti sam iz govora, na tvom računaru. Model se preuzima jednom (1,5 GB), a titl prije upisa u sliku možeš pregledati i ispraviti, jer može imati grešaka.</li>
-<li>Titlovi: novi izbor „Titl upiši u sliku“ (titl postaje dio slike i vidi se u svakom plejeru), a kad nema titla na jeziku programa ni na engleskom, uzima se titl na jeziku videa.</li>
+<li>Računar: Novi izgled glavnog prozora u bojama sajta: kartica „Sada preuzima“ pokazuje video koji se upravo preuzima, s velikom trakom, brzinom, preostalim vremenom i grafikonom brzine; ispod je red onoga što slijedi.</li>
+<li>Računar: Titl iz govora: kad video nema titl, program ga može napraviti sam iz govora, na tvom računaru. Model se preuzima jednom (1,5 GB), a titl prije upisa u sliku možeš pregledati i ispraviti, jer može imati grešaka.</li>
+<li>Računar: Titlovi: novi izbor „Titl upiši u sliku“ (titl postaje dio slike i vidi se u svakom plejeru), a kad nema titla na jeziku programa ni na engleskom, uzima se titl na jeziku videa.</li>
 <li>Zaštita od blokade: link dodat usred pauze odmah pokaže koliko se još čeka, isključivanje zaštite pauzu prekida odmah, a kad sajt pri čitanju linka traži potvrdu da nisi robot, link sačeka i sam se preuzme.</li>
 <li>Video Download je sada slobodan softver otvorenog koda (GNU GPL-3.0).</li>
-<li>Android: nova postavka „Titlovi uz video“ — titlovi na jeziku aplikacije i na engleskom uz svaki video, kao na računaru, i titl upisan u sliku.</li>
+<li>Android: Nova postavka „Titlovi uz video“ — titlovi na jeziku aplikacije i na engleskom uz svaki video, kao na računaru, i titl upisan u sliku.</li>
 </ul>
 <h2 id="v1-0-8">1.0.8 <small>8.11.2026</small></h2>
 <ul>
-<li>Postavke na računaru imaju novi izgled: stranice lijevo, a svaka opcija ima kratko objašnjenje i prekidač.</li>
-<li>Dodatak u browseru se odmah povezuje s programom i poslije naglog gašenja programa ili računara.</li>
+<li>Računar: Postavke na računaru imaju novi izgled: stranice lijevo, a svaka opcija ima kratko objašnjenje i prekidač.</li>
+<li>Računar: Dodatak u browseru se odmah povezuje s programom i poslije naglog gašenja programa ili računara.</li>
 </ul>
 <h2 id="v1-0-7">1.0.7 <small>2.11.2026</small></h2>
 <ul>
@@ -332,6 +347,6 @@
   </div>
 </footer>
 
-<script src="../assets/site.js?v=1965feb201" defer></script>
+<script src="../assets/site.js?v=aead814324" defer></script>
 </body>
 </html>

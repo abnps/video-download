@@ -48,8 +48,9 @@ function page(userAgent = "Windows", hash = "", touch = 0, { reduce = true, imag
   const how = [node({ how: "desktop" }), node({ how: "android" }), node({ how: "desktop" })];  // koraci, Android, demo
   how[1].hidden = true;
   const iosNote = Object.assign(node(), { hidden: true, querySelector: (selector) => selector === "[data-send-link]" ? send : null });
+  const cta = node();
   const singles = { header: node(), ".tabs": node(), ".platform-choice": choice, "[data-shots]": shotBox, ".hero-shots": heroShots,
-    "[data-download-short]": short, "[data-install-help]": help, "[data-ios-note]": iosNote };
+    "[data-download-short]": short, "[data-install-help]": help, "[data-ios-note]": iosNote, "[data-hero-cta]": cta };
   const groups = { ".tabs a": tabs, "[data-platform]": choices, "a[data-platform-download]": links,
     "[data-platform-download]": [...links, store], "[data-platform-requirements]": requirements,
     "[data-how]": how, ".hero-copy, .hero-more": [copy, more], "[data-shot-step]": arrows, "[data-shot-nav]": arrows,
@@ -66,7 +67,7 @@ function page(userAgent = "Windows", hash = "", touch = 0, { reduce = true, imag
     clearTimeout() {},
   });
   return { choices, links, store, requirements, tabs, panels, choice, short, help, location, events, iosNote, send, shared,
-    shots, how, copy, more, heroShots, vars, arrows, shotBox, timers };
+    shots, how, copy, more, heroShots, vars, arrows, shotBox, timers, cta };
 }
 
 // Snimak u okviru: <div class="screen"><picture><source srcset> <img></picture> … žive trake</div>.
@@ -111,8 +112,15 @@ test("iPhone i iPad dobiju poruku i „Pošalji link\", a Mac i Windows ne", asy
     assert.notEqual(p.choices.find((a) => a.attributes["aria-pressed"] === "true").dataset.platform, "mac");
     await p.send.handlers.click();
     assert.equal(p.shared[0].url, "https://example.org/sajt/");
+    assert.equal(p.cta.hidden, true);  // glavna akcija je „Pošalji link"
+    p.choices[0].handlers.click();  // ručni izbor sistema pokaže dugmad
+    assert.equal(p.cta.hidden, false);
   }
-  for (const ua of ["MacIntel", "Windows", "Linux Android"]) assert.equal(page(ua).iosNote.hidden, true);
+  for (const ua of ["MacIntel", "Windows", "Linux Android"]) {
+    const q = page(ua);
+    assert.equal(q.iosNote.hidden, true);
+    assert.equal(q.cta.hidden, false);
+  }
   selected(page("MacIntel"), "mac");
 });
 

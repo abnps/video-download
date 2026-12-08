@@ -10,6 +10,11 @@
     <string name="status_done">Terminado: %1$s</string>
     <string name="subtitles_clip_note">No con una parte del vídeo: los subtítulos siguen el vídeo completo</string>
     <string name="subtitles_not_saved">El vídeo se guardó, pero los subtítulos no</string>
+    <string name="subtitles_retry">Reintentar solo los subtítulos</string>
+    <string name="subtitles_retrying">Descargando subtítulos…</string>
+    <string name="subtitles_retry_saved">Subtítulos guardados en Descargas.</string>
+    <string name="subtitles_retry_none">La fuente sigue sin ofrecer estos subtítulos.</string>
+    <string name="subtitles_retry_failed">Subtítulos no descargados: %1$s</string>
     <string name="status_done_no_subtitles">Terminado, sin subtítulos: %1$s</string>
     <string name="status_time_limit">Android detuvo las descargas tras 6 horas en segundo plano. Abre la app y toca Reintentar.</string>
     <string name="phase_time_limit">Detenida por Android tras 6 horas en segundo plano</string>

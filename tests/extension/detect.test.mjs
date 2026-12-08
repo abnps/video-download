@@ -5,6 +5,7 @@ import {
   MAX_MEDIA_PER_TAB,
   MIN_FILE_BYTES,
   addMedia,
+  findMedia,
   classifyResponse,
   formatSize,
   kindLabel,
@@ -89,6 +90,16 @@ test("HTML stranica na .m3u8 adresi nije video, a pogrešno označen manifest je
   assert.equal(classifyResponse(response("https://a.ba/v/index.m3u8", "text/html")), null);
   assert.equal(classifyResponse(response("https://a.ba/v/index.m3u8", "text/html; charset=utf-8")), null);
   assert.equal(classifyResponse(response("https://a.ba/v/index.m3u8", "text/plain")).kind, "hls");
+});
+
+test("klik nalazi isti snimak i kad mu je potpis linka osvježen", () => {
+  const fresh = { kind: "hls", url: "https://cdn.a.ba/v/index.m3u8?id=7&token=NOVI", size: null, label: "x" };
+  const other = { kind: "hls", url: "https://cdn.a.ba/v/index.m3u8?id=8&token=NOVI", size: null, label: "y" };
+  const list = [fresh, other];
+  assert.equal(findMedia(list, "https://cdn.a.ba/v/index.m3u8?id=7&token=STARI"), fresh);
+  assert.equal(findMedia(list, fresh.url), fresh);
+  assert.equal(findMedia(list, "https://cdn.a.ba/v/index.m3u8?id=9&token=STARI"), null);
+  assert.equal(findMedia(list, "nije link"), null);
 });
 
 test("oznake i veličine za prikaz", () => {

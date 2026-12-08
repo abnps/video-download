@@ -312,7 +312,8 @@ class RetirePreviousTest(unittest.TestCase):
                                    {"tagName": "v0.0.0", "isDraft": True}])
             return ""
 
-        with patch.object(publish_release, "run", side_effect=fake_run), patch("sys.stdout", io.StringIO()):
+        # u pravom toku lokalna verzija i spisak sajta već su na istom izdanju (README, koraci 6b i 6c)
+        with patch.object(publish_release, "run", side_effect=fake_run), patch("sys.stdout", io.StringIO()),                 patch.object(publish_release, "__version__", self.tag.removeprefix("v")):
             result = publish_release.retire_previous(self.tag, live_check=lambda base, files: list(live),
                                                      release_check=lambda data: list(release))
         return result, [call for call in calls if call[1:3] == ("release", "edit")]

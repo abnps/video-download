@@ -61,6 +61,8 @@ class QueueItem:
     # Dijelovi prekinutog preuzimanja (.part i slično): sljedeći pokušaj nastavlja od njih, a brišu se kad se
     # stavka ukloni ili završi (download.remove_partials).
     partials: tuple[str, ...] = ()
+    # Titlovi i folder poglavlja istog preuzimanja (DownloadResult.extra_files), za „Prikaži u folderu".
+    extra_files: tuple[str, ...] = ()
 
     @property
     def played_duration(self) -> float | None:

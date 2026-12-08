@@ -99,6 +99,55 @@ class StandaloneLinuxHostTest(unittest.TestCase):
             self.assertEqual(module._linux_saved_language(), "de")
 
 
+class SecondReviewTest(unittest.TestCase):
+    """Codexov pregled 1.0.11 (6.12.2026)."""
+
+    def test_chapters_of_two_videos_with_same_title_go_to_different_folders(self):
+        from videodl.presets import PRESETS, build_ydl_options
+
+        opts = build_ydl_options(PRESETS[0], "C:/Videi", split_chapters=True)
+        self.assertIn("%(title).100B [%(id)s]", opts["outtmpl"]["chapter"])
+
+    def test_clip_subtitles_keep_only_the_range_and_start_at_zero(self):
+        from videodl.speech import Line, read_srt, write_srt
+
+        folder = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, folder, True)
+        path = str(folder / "film.en.srt")
+        write_srt([Line(0.0, 0.9, "Prije"), Line(1.2, 1.5, "Unutra"), Line(1.6, 2.4, "Preko kraja"),
+                   Line(3.0, 4.0, "Poslije")], path)
+        dl.clip_subtitle_file(path, (1.0, 1.8))
+        lines = read_srt(path)
+        self.assertEqual([line.text for line in lines], ["Unutra", "Preko kraja"])
+        self.assertAlmostEqual(lines[0].start, 0.2, places=2)
+        self.assertAlmostEqual(lines[1].end, 0.8, places=2)  # odrezano na kraj isječka
+
+
+class StreamIdentityTest(unittest.TestCase):
+    """Pregled 6.12.2026: dodatak i program isto prepoznaju koji je tok koji."""
+
+    def test_encoded_parameters_do_not_merge_two_streams(self):
+        from videodl.presets import direct_output_name, stream_fingerprint
+
+        joined = "https://cdn.test/s.mp4?x=a%26y%3Db"  # jedan parametar x s vrijednošću „a&y=b"
+        split = "https://cdn.test/s.mp4?x=a&y=b"  # dva parametra
+        self.assertNotEqual(stream_fingerprint(joined), stream_fingerprint(split))
+        self.assertNotEqual(direct_output_name("Isto", joined), direct_output_name("Isto", split))
+        # obični parametri zadržavaju otisak iz ranijih verzija (već preuzet fajl se i dalje prepoznaje)
+        import hashlib
+        old = hashlib.sha1(b"cdn.test/s.mp4?id=1&q=a b/c").hexdigest()[:8]
+        self.assertEqual(stream_fingerprint("https://cdn.test/s.mp4?q=a+b%2Fc&id=1&token=z"), old)
+
+    def test_program_and_extension_ignore_the_same_parameters(self):
+        import re
+
+        from videodl.presets import VOLATILE_PARAM_NAMES
+
+        detect = (Path(__file__).resolve().parents[1] / "extension" / "detect.js").read_text(encoding="utf-8")
+        names = re.search(r"const VOLATILE_PARAMS =\s*/\^\((.+?)\)\$/i;", detect).group(1).split("|")
+        self.assertEqual(sorted(names), sorted(VOLATILE_PARAM_NAMES))
+
+
 class WindowsButtonTextTest(unittest.TestCase):
     def test_exe_button_says_windows_10_and_11_next_to_the_store(self):
         import site_home

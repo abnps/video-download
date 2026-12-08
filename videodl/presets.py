@@ -293,7 +293,9 @@ def build_ydl_options(preset: Preset, output_dir: str, subfolder: str | None = N
     if postprocessors:
         opts["postprocessors"] = postprocessors
     if split:
-        chapter_dir = _escape(str(Path(split_dir) if split_dir else target_dir)) + os.sep + "%(title).100B"
+        # Folder nosi i ID snimka: dva različita videa istog naslova inače dijele folder i drugi prepiše
+        # poglavlja prvog (Codexov pregled 6.12.2026).
+        chapter_dir = _escape(str(Path(split_dir) if split_dir else target_dir)) + os.sep + "%(title).100B [%(id)s]"
         opts["outtmpl"] = {"default": opts["outtmpl"],
                            "chapter": chapter_dir + os.sep + "%(section_number)02d - %(section_title).100B.%(ext)s"}
     if section:
@@ -362,9 +364,19 @@ def _with_section(template: str, section: tuple[float, float] | None) -> str:
 
 # Parametri linka toka koji se mijenjaju pri svakom otvaranju stranice (potpis, rok važenja, keš): ne određuju
 # KOJI je video, pa ne ulaze u otisak. Ostali parametri (npr. ?id=2) ulaze: mogu biti drugi video.
-_VOLATILE_PARAMS = re.compile(
-    r"^(?:token|access_token|auth|signature|sig|hash|expires?|exp|e|st|hdnts|hdntl|hdnea|policy|key-pair-id"
-    r"|validfrom|validto|acl|_|cb|cachebuster|ts|timestamp|x-amz-.*|x-goog-.*)$", re.IGNORECASE)
+# Isti spisak ima dodatak (VOLATILE_PARAMS u extension/detect.js); test provjerava da su jednaki.
+VOLATILE_PARAM_NAMES = (
+    "token", "access_token", "auth", "auth_key", "signature", "sig", "hash", "hmac", "md5", "nonce", "expires?",
+    "exp", "e", "st", "t", "ts", "timestamp", "ttl", "hdnts", "hdntl", "hdnea", "policy", "key-pair-id",
+    "validfrom", "validto", "acl", "_", "cb", "cachebuster", "x-amz-.*", "x-goog-.*")
+_VOLATILE_PARAMS = re.compile(f"^(?:{'|'.join(VOLATILE_PARAM_NAMES)})$", re.IGNORECASE)
+
+
+def _query_part(text: str) -> str:
+    """Dekodiran ključ ili vrijednost, s ponovo kodiranim %, & i = (pregled 6.12.2026: „?x=a%26y%3Db" i
+    „?x=a&y=b" su dva toka, a ranije su dali isti otisak). Ostali znakovi ostaju kao ranije, pa obični linkovi
+    zadržavaju svoj otisak."""
+    return text.replace("%", "%25").replace("&", "%26").replace("=", "%3D")
 
 
 def stream_fingerprint(source_url: str | None) -> str:
@@ -373,7 +385,7 @@ def stream_fingerprint(source_url: str | None) -> str:
     stable = sorted((key, value) for key, value in parse_qsl(parts.query, keep_blank_values=True)
                     if not _VOLATILE_PARAMS.match(key))
     # Bez takvih parametara otisak je isti kao u ranijim verzijama, pa se već preuzeti fajl i dalje prepoznaje.
-    query = ("?" + "&".join(f"{key}={value}" for key, value in stable)) if stable else ""
+    query = ("?" + "&".join(f"{_query_part(key)}={_query_part(value)}" for key, value in stable)) if stable else ""
     return hashlib.sha1(f"{parts.netloc}{parts.path}{query}".encode("utf-8")).hexdigest()[:8]
 
 

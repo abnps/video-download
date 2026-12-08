@@ -92,6 +92,7 @@ class SubtitleDownloadTest(unittest.TestCase):
         self.assertEqual(len(srt), 1, list(folder.iterdir()))
         self.assertEqual(srt[0].name, video.stem + ".srt")  # isto ime kao video: playeri ga sami učitaju
         self.assertIn("Zdravo, ovo je titl.", srt[0].read_text(encoding="utf-8"))
+        self.assertEqual(result.extra_files, (str(srt[0]),))  # „Prikaži u folderu" označi i titl
 
     def test_subtitle_burned_into_the_picture(self):
         # Ahmed 12.11.2026: „titl upisan u sliku" — vidi se u svakom plejeru; fajla s titlom pored videa nema.
@@ -101,10 +102,29 @@ class SubtitleDownloadTest(unittest.TestCase):
         video = Path(result.filepath)
         self.assertNotIn("subtitle", self.streams(video))  # nije poseban (isključiv) titl
         self.assertEqual([p for p in folder.iterdir() if p.suffix in (".srt", ".vtt")], [])
+        self.assertEqual(result.extra_files, ())
         self.assertTrue(any(p.label == "pp.burn" for p in progress))
         plain, _ = self.run_download("sa-titlom.html")
         changed = sum(a != b for a, b in zip(self.frame(video), self.frame(plain.filepath)))
         self.assertGreater(changed, 50)  # u donjem dijelu slike sada stoji tekst
+
+    def test_repeated_job_does_not_burn_the_subtitle_twice(self):
+        # Pregled 6.12.2026: ponovljen zadatak je titl drugi put upisivao u već gotov MP4 i javljao novo preuzimanje.
+        output = tempfile.TemporaryDirectory()
+        self.addCleanup(output.cleanup)
+
+        def run():
+            return download(self.base + "sa-titlom.html", get_preset("best"), output.name, subtitles=True,
+                            subtitle_langs=subtitle_languages("bs"), burn_subtitles=True)
+
+        first = run()
+        self.assertEqual((first.status, first.already_existed), (ItemStatus.DONE, False))
+        before = Path(first.filepath).read_bytes()
+        with mock.patch.object(download_module, "burn_into_picture") as burn_again:
+            second = run()
+        self.assertEqual((second.status, second.already_existed), (ItemStatus.DONE, True))
+        burn_again.assert_not_called()
+        self.assertEqual(Path(second.filepath).read_bytes(), before)
 
     def test_failed_burn_keeps_the_video_and_the_subtitle_file(self):
         with mock.patch.object(download_module, "burn_into_picture", side_effect=burn.BurnError("ffmpeg: greška")):

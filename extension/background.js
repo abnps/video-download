@@ -1,4 +1,4 @@
-import { addMedia, classifyResponse, headerValue } from "./detect.js";
+import { addMedia, classifyResponse, findMedia, headerValue } from "./detect.js";
 import { pickLanguage, translate } from "./i18n.js";
 import { shouldWelcome } from "./install.js";
 import { MENU_ITEMS, menuTarget } from "./menus.js";
@@ -182,7 +182,7 @@ async function buildRequest(tabId, mediaUrl) {
   };
   if (mediaUrl) {
     const state = await loadState(tabId);
-    const media = state.media.find((item) => item.url === mediaUrl);
+    const media = findMedia(state.media, mediaUrl);  // i kad je potpis linka u međuvremenu osvježen
     if (!media) return { error: { ok: false, code: "media-gone" } };
     request.media = { url: media.url, kind: media.kind };
     request.headers.Referer = media.referer || tab.url;

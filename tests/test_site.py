@@ -96,7 +96,7 @@ class SiteTest(unittest.TestCase):
             index = self.pages[build_site.TEXTS[lang]["dir"] + "index.html"]
             with self.subTest(lang=lang):
                 self.assertIn(f"<html lang=\"{lang}\">", index)
-                self.assertIn(f"{label} {__version__} ·", index)
+                self.assertIn(f"{label} {build_site.RELEASE_VERSION} ·", index)  # javno izdanje (README, korak 6b)
                 for version, _date, items in changelog.entries(lang)[:build_site.NEWS_COUNT]:
                     self.assertIn(f"<h3>{version} <span>", index)
                     self.assertIn(f"<li>{html.escape(items[0])}</li>", index)
@@ -441,7 +441,7 @@ class SiteTest(unittest.TestCase):
             home = self.pages[build_site.TEXTS[lang]["dir"] + "index.html"]
             data = json.loads(re.search(r'<script type="application/ld\+json">(.*?)</script>', home, re.S).group(1))
             self.assertEqual(data["@type"], "SoftwareApplication")
-            self.assertEqual(data["softwareVersion"], __version__)
+            self.assertEqual(data["softwareVersion"], build_site.RELEASE_VERSION)
             self.assertEqual(data["offers"]["price"], "0")
 
     def test_share_button_uses_plain_links_only(self):

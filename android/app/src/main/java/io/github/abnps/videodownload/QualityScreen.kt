@@ -98,7 +98,10 @@ fun QualityScreen(info: VideoInfo, defaultHeight: Int, onBack: () -> Unit, onDow
     var clipTo by rememberSaveable(info.url) { mutableStateOf("") }
     val clipRange = parseClip(clipFrom, clipTo, info.duration)
     val mutedLabel = stringResource(R.string.mute_short)
+    // Isti uslov za glavno dugme i brze ikone: nevažeći isječak (npr. 2:00–1:00) ne pokreće cijeli video.
+    val canStart = !clip || clipRange != null
     fun start(asAudio: Boolean, asMp3: Boolean) {
+        if (!canStart) return
         val label = if (asAudio) (if (asMp3) DownloadService.MP3_LABEL else "M4A") else if (chosen.label > 0) "${chosen.label}p" else "MP4"
         val silent = mute && !asAudio
         // Video odavde troši jednokratnu postavku (kvačica je ono što važi), zvuk je ne dira.
@@ -127,8 +130,8 @@ fun QualityScreen(info: VideoInfo, defaultHeight: Int, onBack: () -> Unit, onDow
                 // izabranom kvalitetu, bez traženja dugmeta ispod. Isti posao kao glavno dugme.
                 // Gore desno, jer je dolje desno trajanje videa (dugmad su ga prekrivala).
                 Row(Modifier.align(Alignment.TopEnd).padding(10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    QuickButton(R.drawable.ic_music, stringResource(R.string.quick_audio)) { start(true, true) }
-                    QuickButton(R.drawable.ic_videocam, stringResource(R.string.quick_video)) { start(false, mp3) }
+                    QuickButton(R.drawable.ic_music, stringResource(R.string.quick_audio), canStart) { start(true, true) }
+                    QuickButton(R.drawable.ic_videocam, stringResource(R.string.quick_video), canStart) { start(false, mp3) }
                 }
             }
             Text(info.title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold, maxLines = 3,
@@ -189,7 +192,7 @@ fun QualityScreen(info: VideoInfo, defaultHeight: Int, onBack: () -> Unit, onDow
                 }
             }
         }
-        Button(onClick = { start(audio, mp3) }, enabled = !clip || clipRange != null, modifier = Modifier.fillMaxWidth().padding(20.dp).height(54.dp),
+        Button(onClick = { start(audio, mp3) }, enabled = canStart, modifier = Modifier.fillMaxWidth().padding(20.dp).height(54.dp),
             shape = RoundedCornerShape(12.dp)) {
             AppIcon(R.drawable.ic_download, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onPrimary)
             Text(stringResource(if (audio) R.string.download_btn_audio else R.string.download_btn_video),
@@ -210,9 +213,10 @@ internal fun sizePills(format: String, size: Double): List<String> =
 
 /** Okruglo dugme preko sličice (zvuk / video jednim dodirom). */
 @Composable
-internal fun QuickButton(icon: Int, description: String, onClick: () -> Unit) {
-    IconButton(onClick = onClick, modifier = Modifier.size(52.dp)
-        .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.92f), RoundedCornerShape(16.dp))
+internal fun QuickButton(icon: Int, description: String, enabled: Boolean = true, onClick: () -> Unit) {
+    IconButton(onClick = onClick, enabled = enabled, modifier = Modifier.size(52.dp)
+        .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = if (enabled) 0.92f else 0.4f),
+            RoundedCornerShape(16.dp))
         .semantics { contentDescription = description }) {
         AppIcon(icon, Modifier.size(26.dp), tint = MaterialTheme.colorScheme.onPrimaryContainer)
     }

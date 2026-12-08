@@ -215,6 +215,61 @@ class AndroidSubtitlesTest(unittest.TestCase):
 
 
 
+class AndroidSubtitlesOnlyTest(unittest.TestCase):
+    """„Ponovi samo titl": samo titl, bez videa; titl koji izvor ni sada ne da vraća praznu listu."""
+
+    @classmethod
+    def setUpClass(cls):
+        import functools
+        import http.server
+        import threading
+
+        cls.served = tempfile.TemporaryDirectory()
+        root = Path(cls.served.name)
+        (root / "clip.mp4").write_bytes(b"nije pravi video")
+        (root / "subs.vtt").write_text("WEBVTT\n\n00:00:00.000 --> 00:00:01.500\nZdravo, ovo je titl.\n",
+                                       encoding="utf-8")
+        page = ('<!doctype html><html><head><title>{0}</title></head><body><video controls>'
+                '<source src="clip.mp4" type="video/mp4">{1}</video></body></html>')
+        (root / "sa-titlom.html").write_text(page.format(
+            "Sa titlom", '<track kind="subtitles" srclang="en" src="subs.vtt">'), encoding="utf-8")
+        (root / "los-titl.html").write_text(page.format(
+            "Los titl", '<track kind="subtitles" srclang="en" src="nema.vtt">'), encoding="utf-8")
+        (root / "bez-titla.html").write_text(page.format("Bez titla", ""), encoding="utf-8")
+
+        class Quiet(http.server.SimpleHTTPRequestHandler):
+            def log_message(self, *args):
+                pass
+
+        cls.server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(Quiet, directory=str(root)))
+        threading.Thread(target=cls.server.serve_forever, daemon=True).start()
+        cls.base = f"http://127.0.0.1:{cls.server.server_address[1]}/"
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.server.shutdown()
+        cls.server.server_close()
+        cls.served.cleanup()
+
+    def run_page(self, page):
+        cache = tempfile.TemporaryDirectory()
+        self.addCleanup(cache.cleanup)
+        work = Path(cache.name) / "titl-1"
+        work.mkdir()
+        return [Path(path) for path in vd_core.subtitles_only(self.base + page, str(work), "bs")], work
+
+    def test_only_the_subtitle_is_downloaded(self):
+        files, work = self.run_page("sa-titlom.html")
+        self.assertEqual([path.name for path in files], ["titl.en.vtt"])
+        self.assertIn("Zdravo, ovo je titl.", files[0].read_text(encoding="utf-8"))
+        self.assertEqual(sorted(path.name for path in work.iterdir()), ["titl.en.vtt"])  # bez videa
+
+    def test_missing_subtitle_gives_an_empty_list(self):
+        for page in ("los-titl.html", "bez-titla.html"):
+            with self.subTest(page=page):
+                self.assertEqual(self.run_page(page)[0], [])
+
+
 class AndroidLoginMessagesTest(unittest.TestCase):
     """Poruke „samo za prijavljene" (TikTok, X) dnevnik vodi kao prijavu, ne kao opštu grešku."""
 

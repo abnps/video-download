@@ -246,6 +246,7 @@
  "row.download_tip": "Dieses Video herunterladen",
  "row.stop_tip": "Dieses Video stoppen",
  "row.reveal_tip": "Im Ordner anzeigen",
+ "row.reveal_all_tip": "Im Ordner anzeigen, mit Untertiteln und Kapiteln dieses Downloads",
  "row.retry_tip": "Erneut versuchen",
  "row.convert": "MP3",
  "row.convert_tip": "In MP3 umwandeln (MP4 bleibt erhalten)",

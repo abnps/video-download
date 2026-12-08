@@ -3,6 +3,7 @@
 import os
 import subprocess
 import sys
+import threading
 from PySide6.QtCore import QUrl
 from PySide6.QtGui import QDesktopServices
 
@@ -21,6 +22,68 @@ def reveal(path: str, platform: str = sys.platform, popen=subprocess.Popen) -> N
             return
         path = os.path.dirname(path)
     QDesktopServices.openUrl(QUrl.fromLocalFile(path))
+
+
+def reveal_all(paths, platform: str = sys.platform, popen=subprocess.Popen, select=None, run=None) -> None:
+    """Sve fajlove jednog preuzimanja (video, titlovi, folder poglavlja) označi zajedno u Exploreru, kad su u istom
+    folderu kao prvi (glavni) fajl. Na Macu i Linuxu, ili kad Explorer to ne prihvati, kao `reveal` glavnog fajla."""
+    existing = [path for path in dict.fromkeys(paths) if path and os.path.exists(path)]
+    if not existing:
+        return
+    main = existing[0]
+    folder = os.path.dirname(os.path.abspath(main))
+    together = [path for path in existing
+                if os.path.normcase(os.path.dirname(os.path.abspath(path))) == os.path.normcase(folder)]
+    if platform != "win32" or len(together) < 2 or not os.path.isfile(main):
+        reveal(main, platform, popen)
+        return
+
+    def show() -> None:
+        try:
+            (select or _select_in_explorer)(folder, together)
+        except OSError:
+            popen(f'explorer /select,"{os.path.normpath(main)}"')
+
+    # Shell poziv može potrajati dok se Explorer otvara: ne zadržava prozor programa.
+    (run or (lambda job: threading.Thread(target=job, daemon=True).start()))(show)
+
+
+def _select_in_explorer(folder: str, paths: list[str]) -> None:
+    """Explorer s označenim svim `paths` u `folder` (SHOpenFolderAndSelectItems; `explorer /select` prima samo
+    jedan fajl)."""
+    import ctypes
+    from ctypes import wintypes
+
+    shell32, ole32 = ctypes.windll.shell32, ctypes.windll.ole32
+    shell32.ILCreateFromPathW.argtypes = [wintypes.LPCWSTR]
+    shell32.ILCreateFromPathW.restype = ctypes.c_void_p
+    shell32.ILFree.argtypes = [ctypes.c_void_p]
+    shell32.SHOpenFolderAndSelectItems.argtypes = [ctypes.c_void_p, wintypes.UINT, ctypes.POINTER(ctypes.c_void_p),
+                                                   wintypes.DWORD]
+    shell32.SHOpenFolderAndSelectItems.restype = ctypes.c_long
+    initialized = ole32.CoInitializeEx(None, 0x2)  # COINIT_APARTMENTTHREADED; nit već može imati COM
+    pidls = []
+    try:
+        parent = shell32.ILCreateFromPathW(os.path.normpath(folder))
+        if not parent:
+            raise OSError(f"Explorer ne prepoznaje folder {folder}")
+        pidls.append(parent)
+        items = []
+        for path in paths:
+            pidl = shell32.ILCreateFromPathW(os.path.normpath(path))
+            if pidl:
+                pidls.append(pidl)
+                items.append(pidl)
+        if not items:
+            raise OSError("Explorer ne prepoznaje fajlove")
+        result = shell32.SHOpenFolderAndSelectItems(parent, len(items), (ctypes.c_void_p * len(items))(*items), 0)
+        if result < 0:
+            raise OSError(f"SHOpenFolderAndSelectItems: {result & 0xFFFFFFFF:#010x}")
+    finally:
+        for pidl in pidls:
+            shell32.ILFree(pidl)
+        if initialized >= 0:
+            ole32.CoUninitialize()
 
 
 def play_file(path: str) -> None:

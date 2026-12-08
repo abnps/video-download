@@ -20,7 +20,7 @@
 <link rel="apple-touch-icon" href="assets/icon.png">
 <meta name="theme-color" content="#f7f9fc" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0b0e14" media="(prefers-color-scheme: dark)">
-<link rel="stylesheet" href="assets/site.css?v=e9f25069c1">
+<link rel="stylesheet" href="assets/site.css?v=370b0642f0">
 <script>document.documentElement.classList.add("js")</script>
 <link rel="alternate" hreflang="en" href="https://abnps.github.io/video-download/changelog.html">
 <link rel="alternate" hreflang="bs" href="https://abnps.github.io/video-download/bs/changelog.html">
@@ -61,35 +61,50 @@
 <h1>What&#x27;s new</h1>
 <p class="lead">Every version of the app, newest first. The same list as in the app (Help → What's new).</p>
 <p class="box"><a href="version-1.html"><b>Video Download 1.0 is here — see what&#x27;s new</b></a></p>
+<h2 id="v1-0-12">1.0.12 <small>8.12.2026</small></h2>
+<ul>
+<li>Computer: Convert files from disk (File → Convert files from disk): to an MP4 that plays everywhere, to MP3, or to video and MP3 for the car. The original stays untouched.</li>
+<li>Computer: New formats “up to 4K (2160p)” and “up to 1440p”.</li>
+<li>Computer: Playlists: before adding, you pick the videos you want, and the numbering stays. Links are imported and exported as a TXT file (File → Import links / Export links).</li>
+<li>Computer: A stopped or interrupted download continues where it left off, even after the app is restarted.</li>
+<li>Computer: Downloads → Start downloading at…: the list starts at the set time, and the computer doesn&#x27;t sleep while it waits. When everything is downloaded, the app can open the folder or shut down the computer.</li>
+<li>Computer: Settings are on 6 clearer pages, with a proxy choice (system, no proxy or manual) and a “Test connection” button. For a file that already exists you choose whether it is skipped or replaced.</li>
+<li>Computer: When a site refuses the download, the app tries once more as a real browser. HLS and DASH streams download 4 parts at a time.</li>
+<li>Windows: The folder button on a finished download selects the video, the subtitles and the chapters folder in Explorer at once.</li>
+<li>Computer: Fixes: two videos with the same title no longer overwrite each other&#x27;s chapters, subtitles of a precise clip start with the clip, a clip no longer falsely says “Already downloaded”, the chosen MP4 really is an MP4, a repeated task with burned-in subtitles no longer writes them twice, and the checkmarks in the Downloads menu change the settings again.</li>
+<li>Computer: Updating yt-dlp inside the app also brings its helper part (yt-dlp-ejs), so all formats show up again after an update. yt-dlp 2026.12.6 is included.</li>
+<li>Computer: Browser extension 1.0.6: a click in the extension window finds the stream even when its link was refreshed in the meantime.</li>
+<li>Android: When subtitles don&#x27;t arrive, the video is still saved (“Done, without subtitles”), and the card offers “Retry just the subtitles”. An invalid clip can&#x27;t be started from the quick icons either, a new job&#x27;s notification no longer changes the title of the running job, and yt-dlp is 2026.12.6.</li>
+</ul>
 <h2 id="v1-0-11">1.0.11 <small>3.12.2026</small></h2>
 <ul>
-<li>Before downloading you see the approximate file size for the chosen format, and the new search in the download list finds items by title, link or file name (letter case and accents don&#x27;t matter).</li>
-<li>Portable version for Windows: a .zip without installation, e.g. for a school or work computer or a USB stick. Settings stay in the program folder.</li>
-<li>New option in Settings: folder per channel. Each video goes into a subfolder named after its channel or author.</li>
-<li>When part of a list fails, the app says “Saved 18 of 20” and retries only the failed ones with one click.</li>
-<li>Fixes: an MP3 is no longer thrown away when an empty file with the same name is next to it, “Retry” after stopped subtitles from speech now makes the subtitles, and a clip counts with its own length in the statistics.</li>
-<li>Browser extension 1.0.5: two different streams on the same page stay separate, and a sign-in page is no longer offered as a video.</li>
-<li>Security: updated yt-dlp, curl_cffi, certifi, Node.js and Qt (PySide6).</li>
-<li>Android: search in Downloads, a finished video shows which folder it was saved in, the chosen folder holds while a job waits, failed subtitles are reported, and when Android 15 stops downloads after 6 hours in the background they wait in the list with “Retry”.</li>
+<li>Computer: Before downloading you see the approximate file size for the chosen format, and the new search in the download list finds items by title, link or file name (letter case and accents don&#x27;t matter).</li>
+<li>Windows: Portable version for Windows: a .zip without installation, e.g. for a school or work computer or a USB stick. Settings stay in the program folder.</li>
+<li>Computer: New option in Settings: folder per channel. Each video goes into a subfolder named after its channel or author.</li>
+<li>Computer: When part of a list fails, the app says “Saved 18 of 20” and retries only the failed ones with one click.</li>
+<li>Computer: Fixes: an MP3 is no longer thrown away when an empty file with the same name is next to it, “Retry” after stopped subtitles from speech now makes the subtitles, and a clip counts with its own length in the statistics.</li>
+<li>Computer: Browser extension 1.0.5: two different streams on the same page stay separate, and a sign-in page is no longer offered as a video.</li>
+<li>Computer: Security: updated yt-dlp, curl_cffi, certifi, Node.js and Qt (PySide6).</li>
+<li>Android: Search in Downloads, a finished video shows which folder it was saved in, the chosen folder holds while a job waits, failed subtitles are reported, and when Android 15 stops downloads after 6 hours in the background they wait in the list with “Retry”.</li>
 </ul>
 <h2 id="v1-0-10">1.0.10 <small>22.11.2026</small></h2>
 <ul>
 <li>Security: updated libraries for secure connections and data decompression (certifi, urllib3, brotli), with fixes for serious vulnerabilities. We recommend this update to everyone.</li>
-<li>The privacy policy in the app and installer now also covers downloading the model for subtitles from speech (Hugging Face, only when you turn it on) and where the model is stored.</li>
+<li>Computer: The privacy policy in the app and installer now also covers downloading the model for subtitles from speech (Hugging Face, only when you turn it on) and where the model is stored.</li>
 </ul>
 <h2 id="v1-0-9">1.0.9 <small>15.11.2026</small></h2>
 <ul>
-<li>A new look for the main window in the colours of the site: the “Downloading now” card shows the video being downloaded, with a big progress bar, speed, time left and a speed graph; below is the queue of what comes next.</li>
-<li>Subtitles from speech: if a video has no subtitles, the app can create them from speech, on your computer. The model is downloaded once (1.5 GB), and you can review and fix the subtitles before they&#x27;re added to the picture, because they may contain mistakes.</li>
-<li>Subtitles: a new “Burn subtitles into the picture” option (the subtitles become part of the picture and show in every player), and if there are none in the app&#x27;s language or in English, subtitles in the video&#x27;s own language are used.</li>
+<li>Computer: A new look for the main window in the colours of the site: the “Downloading now” card shows the video being downloaded, with a big progress bar, speed, time left and a speed graph; below is the queue of what comes next.</li>
+<li>Computer: Subtitles from speech: if a video has no subtitles, the app can create them from speech, on your computer. The model is downloaded once (1.5 GB), and you can review and fix the subtitles before they&#x27;re added to the picture, because they may contain mistakes.</li>
+<li>Computer: Subtitles: a new “Burn subtitles into the picture” option (the subtitles become part of the picture and show in every player), and if there are none in the app&#x27;s language or in English, subtitles in the video&#x27;s own language are used.</li>
 <li>Block protection: a link added during a pause shows right away how long the wait is, turning protection off ends the pause immediately, and when a site asks you to confirm you&#x27;re not a robot while reading a link, the link waits and downloads on its own.</li>
 <li>Video Download is now free, open-source software (GNU GPL-3.0).</li>
-<li>Android: a new “Subtitles with the video” setting — subtitles in the app&#x27;s language and in English with every video, as on the computer, and subtitles burned into the picture.</li>
+<li>Android: A new “Subtitles with the video” setting — subtitles in the app&#x27;s language and in English with every video, as on the computer, and subtitles burned into the picture.</li>
 </ul>
 <h2 id="v1-0-8">1.0.8 <small>8.11.2026</small></h2>
 <ul>
-<li>Settings on the computer have a new look: pages on the left, and every option has a short explanation and a switch.</li>
-<li>The browser extension connects to the app right away, even after the app or computer was shut down abruptly.</li>
+<li>Computer: Settings on the computer have a new look: pages on the left, and every option has a short explanation and a switch.</li>
+<li>Computer: The browser extension connects to the app right away, even after the app or computer was shut down abruptly.</li>
 </ul>
 <h2 id="v1-0-7">1.0.7 <small>2.11.2026</small></h2>
 <ul>
@@ -332,6 +347,6 @@
   </div>
 </footer>
 
-<script src="assets/site.js?v=1965feb201" defer></script>
+<script src="assets/site.js?v=aead814324" defer></script>
 </body>
 </html>

@@ -10,6 +10,11 @@
     <string name="status_done">Završeno: %1$s</string>
     <string name="subtitles_clip_note">Ne ide uz dio videa: titl prati cijeli video</string>
     <string name="subtitles_not_saved">Video je sačuvan, ali titl nije</string>
+    <string name="subtitles_retry">Ponovi samo titl</string>
+    <string name="subtitles_retrying">Preuzimam titl…</string>
+    <string name="subtitles_retry_saved">Titl je spremljen u Preuzimanja.</string>
+    <string name="subtitles_retry_none">Izvor ni sada ne daje ovaj titl.</string>
+    <string name="subtitles_retry_failed">Titl nije preuzet: %1$s</string>
     <string name="status_done_no_subtitles">Završeno, bez titla: %1$s</string>
     <string name="status_time_limit">Android je zaustavio preuzimanja nakon 6 sati u pozadini. Otvori aplikaciju i dodirni „Pokušaj ponovno“.</string>
     <string name="phase_time_limit">Android je zaustavio nakon 6 sati u pozadini</string>

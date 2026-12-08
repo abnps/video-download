@@ -52,7 +52,11 @@ class DownloadService : Service() {
         }
         val job = intent?.getBundleExtra(EXTRA_JOB)?.let(Job::fromBundle) ?: return START_NOT_STICKY
         try {
-            startForeground(NOTIFICATION_ID, progressNotification(job.title, null), ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
+            // Dok jedan posao radi, novi ne mijenja naslov obavještenja: Zaustavi zaustavlja posao koji radi
+            // (Codexov pregled 6.12.2026).
+            val shown = running?.let { id -> Downloads.active.value.firstOrNull { it.job.id == id }?.job?.title }
+            startForeground(NOTIFICATION_ID, progressNotification(shown ?: job.title, null),
+                ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
         } catch (error: Exception) {
             // Android 15+: rok od 6 sati za preuzimanja u pozadini je potrošen (ForegroundServiceStartNotAllowedException).
             // Posao čeka na listi; otvaranje aplikacije vraća rok, pa „Pokušaj ponovo" tada radi.
@@ -152,7 +156,6 @@ class DownloadService : Service() {
                 notify(progressNotification(getString(R.string.status_saving), null))
             }
             if (job.id in cancelled) throw CancelledHere()
-            val size = file.length()
             val height = if (job.isAudio) 0 else videoHeight(file) // stvarna visina (za dostignuće „4K")
             var subtitleFiles = result.getOrNull(4)?.toString().orEmpty().split("|").filter { it.isNotEmpty() }.map(::File)
                 .filter { it.isFile }
@@ -190,12 +193,14 @@ class DownloadService : Service() {
                 }
             }
             if (job.id in cancelled) throw CancelledHere()
+            // Veličina gotovog fajla, poslije eventualnog upisa titla u sliku (ponovno kodiranje je mijenja).
+            val size = file.length()
             // Odredište s početka posla; uz titl Preuzimanja (saveLocation, DownloadState.kt).
             val location = saveLocation(job, Settings.location(this), subtitleFiles.isNotEmpty())
             val uri = MediaSaver.save(this, file, job.isAudio, location) { job.id in cancelled }
             // Svaki titl posebno: neuspio upis se ne prešućuje (Codexov pregled 3.12.2026), a prekid briše i titlove.
             val subtitleUris = mutableListOf<Uri>()
-            var subtitlesLost = false
+            var subtitlesLost = result.getOrNull(5)?.toString() == "1" // izvor oglasio titl, a nije ga dao
             subtitleFiles.forEach { sub ->
                 // „dio0.en.srt" → „Naslov [id].en.srt" (isto ime kao video, da ga plejer učita sam)
                 val renamed = File(work, file.nameWithoutExtension + "." + sub.name.substringAfter("."))
@@ -215,7 +220,7 @@ class DownloadService : Service() {
             History.addReplacingFailed(HistoryItem(job.id, job.title.ifBlank { result[0].toString() }, uri.toString(),
                 job.isAudio, formatLabel(job, file.extension), size, length, job.thumbnail, System.currentTimeMillis(),
                 adult = job.adult, error = if (subtitlesLost) getString(R.string.subtitles_not_saved) else "",
-                location = location.name), job.url)
+                url = if (subtitlesLost && !job.isAudio) job.url else "", location = location.name), job.url)
             finished = true
             Achievements.recordDownload(FinishedDownload(job.url, job.isAudio, job.hasClip, height, size,
                 job.subtitles && (burnedSubtitles || subtitleUris.isNotEmpty()), length, retried, job.playlistKey,

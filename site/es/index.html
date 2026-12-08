@@ -49,7 +49,7 @@
 <link rel="apple-touch-icon" href="../assets/icon.png">
 <meta name="theme-color" content="#f7f9fc" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0b0e14" media="(prefers-color-scheme: dark)">
-<link rel="stylesheet" href="../assets/site.css?v=e9f25069c1">
+<link rel="stylesheet" href="../assets/site.css?v=370b0642f0">
 <script>document.documentElement.classList.add("js")</script>
 <link rel="alternate" hreflang="en" href="https://abnps.github.io/video-download/">
 <link rel="alternate" hreflang="bs" href="https://abnps.github.io/video-download/bs/">
@@ -102,7 +102,7 @@
           <button type="button" data-platform="android" aria-pressed="false">Android</button>
           <button type="button" data-platform="linux" aria-pressed="false">Linux</button>
         </div>
-        <div class="cta">
+        <div class="cta" data-hero-cta>
           <a class="btn" href="https://apps.microsoft.com/detail/9NT46S6L7KGN" rel="noopener" data-platform-download="win">Microsoft Store · Windows 11</a>
           <a class="btn ghost" href="https://github.com/abnps/video-download/releases/download/v1.0.11/VideoDownload-Setup-1.0.11.exe" data-platform-download="win">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19h14"/></svg>
@@ -112,7 +112,7 @@
           <a class="btn" href="https://github.com/abnps/video-download/releases/download/v1.0.11/VideoDownload-android-1.0.11.apk" data-platform-download="android" data-android><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19h14"/></svg>Descargar para Android</a>
           <a class="btn" href="https://github.com/abnps/video-download/releases/download/v1.0.11/VideoDownload-linux-x86_64-1.0.11.AppImage" data-platform-download="linux" data-linux><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19h14"/></svg>Descargar para Linux</a>
         </div>
-        <p class="ios-note" data-ios-note hidden>Video Download no tiene versión para iPhone ni iPad. Envíate esta página y descárgalo en un ordenador o en un móvil Android. <button type="button" data-send-link>Enviar enlace</button></p>
+        <p class="ios-note" data-ios-note hidden>Video Download no tiene versión para iPhone ni iPad. Envíate esta página y descárgalo en un ordenador o en un móvil Android. <button type="button" class="btn" data-send-link>Enviar enlace</button></p>
       </div>
 
       <div class="hero-shots" data-reveal style="--d:.15s">
@@ -134,7 +134,7 @@
       <div class="stat"><b data-count="1800" data-suffix="+">1800+</b><span>sitios compatibles</span></div>
       <div class="stat"><b data-count="5">5</b><span>idiomas</span></div>
       <div class="stat"><b data-count="0">0</b><span>anuncios y rastreadores</span></div>
-      <div class="stat"><b data-count="4">4</b><span>descargas a la vez</span></div>
+      <div class="stat"><b data-count="4">4</b><span>descargas a la vez en el ordenador</span></div>
     </div>
   </div>
 
@@ -167,7 +167,7 @@
         <div class="tile" data-reveal>
           <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg></div>
           <h3>Listas, varias a la vez</h3>
-          <p>Listas de reproducción completas o solo los vídeos que elijas, hasta 4 descargas a la vez y reintento automático si se corta la conexión.</p>
+          <p>Listas de reproducción completas o solo los vídeos que elijas, hasta 4 descargas a la vez en el ordenador (en Android, una tras otra) y reintento automático si se corta la conexión.</p>
           <p class="tile-link"><a href="playlist.html">Cómo descargar una lista →</a></p>
         </div>
         <div class="tile" data-reveal style="--d:.05s">
@@ -395,25 +395,31 @@
       <h2 data-reveal>Mejor cada semana.</h2>
       <p class="sub" data-reveal>La misma lista que en la aplicación (Ayuda → Novedades).</p>
       <div class="news">
-        <div class="card" data-reveal><h3>1.0.11 <span>3.12.2026</span></h3><ul>
-          <li>Antes de descargar ves el tamaño aproximado del archivo para el formato elegido, y la nueva búsqueda en la lista de descargas encuentra elementos por título, enlace o nombre de archivo (no importan las mayúsculas ni los acentos).</li>
-          <li>Versión portátil para Windows: un .zip sin instalación, por ejemplo para un ordenador del colegio o del trabajo o una memoria USB. Los ajustes quedan en la carpeta del programa.</li>
-          <li>Nueva opción en Ajustes: carpeta por canal. Cada vídeo va a una subcarpeta con el nombre del canal o del autor.</li>
-          <li>Cuando falla parte de una lista, el programa dice «Guardados 18 de 20» y reintenta solo los fallidos con un clic.</li>
-          <li>Correcciones: un MP3 ya no se descarta cuando hay al lado un archivo vacío con el mismo nombre, «Reintentar» tras detener los subtítulos a partir del habla ahora crea los subtítulos, y un recorte cuenta en las estadísticas con su propia duración.</li>
-          <li>Extensión del navegador 1.0.5: dos transmisiones distintas de la misma página quedan separadas, y una página de inicio de sesión ya no se ofrece como vídeo.</li>
-          <li>Seguridad: yt-dlp, curl_cffi, certifi, Node.js y Qt (PySide6) actualizados.</li>
-          <li>Android: búsqueda en Descargas, un vídeo terminado muestra en qué carpeta se guardó, la carpeta elegida se mantiene mientras una tarea espera, se avisa si fallan los subtítulos, y cuando Android 15 detiene las descargas tras 6 horas en segundo plano, esperan en la lista con «Reintentar».</li></ul></div>
-        <div class="card" data-reveal style="--d:0.05s"><h3>1.0.10 <span>22.11.2026</span></h3><ul>
+        <div class="card" data-reveal><h3>1.0.12 <span>8.12.2026</span></h3><ul>
+          <li>Ordenador: Convertir archivos del disco (Archivo → Convertir archivos del disco): a un MP4 que se reproduce en todas partes, a MP3 o a vídeo y MP3 para el coche. El original queda intacto.</li>
+          <li>Ordenador: Nuevos formatos «hasta 4K (2160p)» y «hasta 1440p».</li>
+          <li>Ordenador: Listas de reproducción: antes de añadir eliges los vídeos que quieres, y la numeración se mantiene. Los enlaces se importan y exportan como archivo TXT (Archivo → Importar enlaces / Exportar enlaces).</li>
+          <li>Ordenador: Una descarga detenida o interrumpida continúa donde se quedó, incluso después de reiniciar el programa.</li>
+          <li>Ordenador: Descargas → Empezar a descargar a las…: la lista empieza a la hora fijada y el equipo no se suspende mientras espera. Cuando todo está descargado, el programa puede abrir la carpeta o apagar el equipo.</li>
+          <li>Ordenador: Los ajustes están en 6 páginas más claras, con elección de proxy (del sistema, sin proxy o manual) y el botón «Probar conexión». Para un archivo que ya existe eliges si se omite o se reemplaza.</li>
+          <li>Ordenador: Cuando un sitio rechaza la descarga, el programa lo intenta otra vez como un navegador real. Las transmisiones HLS y DASH se descargan de 4 partes a la vez.</li>
+          <li>Windows: El botón de carpeta de una descarga terminada selecciona en el Explorador el vídeo, los subtítulos y la carpeta de capítulos a la vez.</li>
+          <li>Ordenador: Correcciones: dos vídeos con el mismo título ya no se sobrescriben los capítulos, los subtítulos de un fragmento preciso empiezan con el fragmento, un fragmento ya no dice por error «Ya descargado», el MP4 elegido es de verdad un MP4, una tarea repetida con subtítulos incrustados ya no los escribe dos veces, y las casillas del menú Descargas vuelven a cambiar los ajustes.</li>
+          <li>Ordenador: Al actualizar yt-dlp dentro del programa también llega su parte auxiliar (yt-dlp-ejs), así que después de una actualización vuelven a verse todos los formatos. Incluye yt-dlp 2026.12.6.</li>
+          <li>Ordenador: Extensión del navegador 1.0.6: un clic en la ventana de la extensión encuentra la transmisión aunque su enlace se haya renovado mientras tanto.</li>
+          <li>Android: Cuando los subtítulos no llegan, el vídeo se guarda igualmente («Terminado, sin subtítulos») y la tarjeta ofrece «Reintentar solo los subtítulos». Un fragmento no válido tampoco se inicia desde los iconos rápidos, la notificación de un trabajo nuevo ya no cambia el título del que está en curso, y yt-dlp es 2026.12.6.</li></ul></div>
+        <div class="card" data-reveal style="--d:0.05s"><h3>1.0.11 <span>3.12.2026</span></h3><ul>
+          <li>Ordenador: Antes de descargar ves el tamaño aproximado del archivo para el formato elegido, y la nueva búsqueda en la lista de descargas encuentra elementos por título, enlace o nombre de archivo (no importan las mayúsculas ni los acentos).</li>
+          <li>Windows: Versión portátil para Windows: un .zip sin instalación, por ejemplo para un ordenador del colegio o del trabajo o una memoria USB. Los ajustes quedan en la carpeta del programa.</li>
+          <li>Ordenador: Nueva opción en Ajustes: carpeta por canal. Cada vídeo va a una subcarpeta con el nombre del canal o del autor.</li>
+          <li>Ordenador: Cuando falla parte de una lista, el programa dice «Guardados 18 de 20» y reintenta solo los fallidos con un clic.</li>
+          <li>Ordenador: Correcciones: un MP3 ya no se descarta cuando hay al lado un archivo vacío con el mismo nombre, «Reintentar» tras detener los subtítulos a partir del habla ahora crea los subtítulos, y un recorte cuenta en las estadísticas con su propia duración.</li>
+          <li>Ordenador: Extensión del navegador 1.0.5: dos transmisiones distintas de la misma página quedan separadas, y una página de inicio de sesión ya no se ofrece como vídeo.</li>
+          <li>Ordenador: Seguridad: yt-dlp, curl_cffi, certifi, Node.js y Qt (PySide6) actualizados.</li>
+          <li>Android: Búsqueda en Descargas, un vídeo terminado muestra en qué carpeta se guardó, la carpeta elegida se mantiene mientras una tarea espera, se avisa si fallan los subtítulos, y cuando Android 15 detiene las descargas tras 6 horas en segundo plano, esperan en la lista con «Reintentar».</li></ul></div>
+        <div class="card" data-reveal style="--d:0.10s"><h3>1.0.10 <span>22.11.2026</span></h3><ul>
           <li>Seguridad: bibliotecas actualizadas para conexiones seguras y descompresión de datos (certifi, urllib3, brotli), con correcciones de vulnerabilidades graves. Recomendamos esta actualización a todos.</li>
-          <li>La política de privacidad del programa y del instalador ahora también cubre la descarga del modelo para los subtítulos a partir del habla (Hugging Face, solo si los activas) y dónde se guarda el modelo.</li></ul></div>
-        <div class="card" data-reveal style="--d:0.10s"><h3>1.0.9 <span>15.11.2026</span></h3><ul>
-          <li>Nuevo aspecto de la ventana principal con los colores del sitio: la tarjeta «Descargando ahora» muestra el vídeo que se está descargando, con una barra grande, velocidad, tiempo restante y un gráfico de velocidad; debajo está la cola de lo que sigue.</li>
-          <li>Subtítulos a partir del habla: si un vídeo no tiene subtítulos, el programa puede crearlos a partir del habla, en tu ordenador. El modelo se descarga una vez (1,5 GB) y puedes revisar y corregir los subtítulos antes de añadirlos a la imagen, porque pueden tener errores.</li>
-          <li>Subtítulos: nueva opción «Grabar los subtítulos en la imagen» (pasan a formar parte de la imagen y se ven en cualquier reproductor), y si no los hay en el idioma del programa ni en inglés, se usan los del idioma del vídeo.</li>
-          <li>Protección contra bloqueos: un enlace añadido durante una pausa muestra enseguida cuánto falta, desactivar la protección termina la pausa al instante y, si un sitio pide confirmar que no eres un robot al leer un enlace, el enlace espera y se descarga solo.</li>
-          <li>Video Download es ahora software libre de código abierto (GNU GPL-3.0).</li>
-          <li>Android: nuevo ajuste «Subtítulos con el vídeo»: subtítulos en el idioma de la app y en inglés con cada vídeo, como en el ordenador, y subtítulos grabados en la imagen.</li></ul></div>
+          <li>Ordenador: La política de privacidad del programa y del instalador ahora también cubre la descarga del modelo para los subtítulos a partir del habla (Hugging Face, solo si los activas) y dónde se guarda el modelo.</li></ul></div>
       </div>
       <p class="more" data-reveal><a href="changelog.html">Todas las versiones →</a></p>
     </div>
@@ -489,6 +495,6 @@
 </footer>
 
 <script>window.VD_TEXT = {"progress": "Descargando · {p}% · {v} MB/s · quedan {s} s", "done": "Terminado · {m} MB", "decimal": ",", "finished": [{"title": "Clase: fundamentos de fotografía", "len": "45:10", "mb": 28.4, "speed": 8.1, "c1": "#3d5c7a", "c2": "#5b3fd1", "fmt": "MP4 720p", "audio": false}, {"title": "Pódcast #12 – una charla sobre viajes", "len": "1:13:08", "mb": 7.1, "speed": 2.8, "c1": "#7a6a3d", "c2": "#7a3d5c", "fmt": "MP3", "audio": true}], "demos": [{"title": "Ruta de montaña – lago Prokoško (4K)", "len": "12:34", "mb": 46.0, "speed": 9.6, "c1": "#3d7a5a", "c2": "#2b5a82", "fmt": "MP4 mejor", "audio": false}, {"title": "Mi concierto en directo – grabado desde el público", "len": "52:01", "mb": 38.2, "speed": 11.2, "c1": "#7a3d5c", "c2": "#a0306d", "fmt": "MP4 1080p", "audio": false}, {"title": "Clase: fundamentos de fotografía", "len": "45:10", "mb": 28.4, "speed": 8.1, "c1": "#3d5c7a", "c2": "#5b3fd1", "fmt": "MP4 720p", "audio": false}, {"title": "Pódcast #12 – una charla sobre viajes", "len": "1:13:08", "mb": 7.1, "speed": 2.8, "c1": "#7a6a3d", "c2": "#7a3d5c", "fmt": "MP3", "audio": true}], "added": "Añadido: {t}", "ended": "Terminado: {t}", "filters": {"all": "Todo ({count})", "active": "En curso ({count})", "waiting": "En espera ({count})", "done": "Terminados ({count})", "failed": "Fallidos ({count})"}, "summary_done": "terminados: {count}"};</script>
-<script src="../assets/site.js?v=1965feb201" defer></script>
+<script src="../assets/site.js?v=aead814324" defer></script>
 </body>
 </html>

@@ -246,6 +246,7 @@
  "row.download_tip": "Preuzmi ovaj video",
  "row.stop_tip": "Zaustavi ovaj video",
  "row.reveal_tip": "Prikaži u folderu",
+ "row.reveal_all_tip": "Prikaži u folderu, s titlovima i poglavljima ovog preuzimanja",
  "row.retry_tip": "Pokušaj ponovo",
  "row.convert": "MP3",
  "row.convert_tip": "Pretvori u MP3 (MP4 ostaje)",

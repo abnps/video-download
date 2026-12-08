@@ -188,6 +188,20 @@ def tool_source(name: str) -> Path:
     return Path(found).resolve()
 
 
+def same_version(installed: str | None, wanted: str) -> bool:
+    """Ista verzija i kad je zapis drukčiji: yt-dlp sa PyPI-ja za sebe kaže „2026.12.06", a pip i spisak „2026.12.6"."""
+    if installed is None:
+        return False
+    try:
+        from packaging.version import InvalidVersion, Version
+    except ImportError:
+        return installed == wanted
+    try:
+        return Version(installed) == Version(wanted)
+    except InvalidVersion:
+        return installed == wanted
+
+
 def verify_environment(lock: dict | None = None) -> list[str]:
     """Razlike između okruženja i build-lock.json (prazno = sve odgovara)."""
     import importlib.metadata
@@ -202,7 +216,7 @@ def verify_environment(lock: dict | None = None) -> list[str]:
             installed = importlib.metadata.version(package)
         except importlib.metadata.PackageNotFoundError:
             installed = None
-        if installed != version:
+        if not same_version(installed, version):
             problems.append(f"{package} {installed or 'nije instaliran'}, a traži se {version}")
     for name, spec in lock["tools"].items():
         try:

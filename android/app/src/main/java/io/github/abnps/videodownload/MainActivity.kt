@@ -298,7 +298,21 @@ class MainActivity : ComponentActivity() {
             Toast.makeText(this, R.string.link_copied, Toast.LENGTH_SHORT).show()
         },
         copyReport = { copyReport() },
+        subtitles = { item -> retrySubtitles(item) },
     )
+
+    /** „Ponovi samo titl": samo titl, van glavne niti; video i kartica ostaju (titl ide u Preuzimanja). */
+    private fun retrySubtitles(item: HistoryItem) {
+        val context = applicationContext
+        lifecycleScope.launch {
+            val outcome = withContext(Dispatchers.IO) { runCatching { SubtitleRetry.run(context, item) } }
+            val message = outcome.fold(
+                onSuccess = { saved -> getString(if (saved > 0) R.string.subtitles_retry_saved else R.string.subtitles_retry_none) },
+                onFailure = { error -> getString(R.string.subtitles_retry_failed, DownloadService.cleanError(context, error.message)) },
+            )
+            Toast.makeText(context, message, Toast.LENGTH_LONG).show()
+        }
+    }
 
     // Fajl koji aplikacija više ne „posjeduje" (npr. poslije ponovne instalacije) Android briše tek uz svoju potvrdu.
     private var pendingDelete: HistoryItem? = null

@@ -246,6 +246,7 @@
  "row.download_tip": "Télécharger cette vidéo",
  "row.stop_tip": "Arrêter cette vidéo",
  "row.reveal_tip": "Afficher dans le dossier",
+ "row.reveal_all_tip": "Afficher dans le dossier, avec les sous-titres et chapitres de ce téléchargement",
  "row.retry_tip": "Réessayer",
  "row.convert": "MP3",
  "row.convert_tip": "Convertir en MP3 (le MP4 est conservé)",

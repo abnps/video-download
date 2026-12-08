@@ -227,6 +227,8 @@ section .more { text-align: center; margin-top: 26px; font-weight: 600; }
 .ios-note button { font: inherit; font-weight: 600; color: var(--blue); background: none; border: 0; padding: 0;
   cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
 .ios-note button:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+.ios-note .btn { display: flex; width: fit-content; margin-top: 12px; }
+[data-hero-cta][hidden] { display: none; }
 
 /* ---------- živi demo programa ---------- */
 .stage { perspective: 1400px; }

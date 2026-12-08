@@ -40,6 +40,37 @@ class ChangelogTest(unittest.TestCase):
                 for items in notes.values():
                     self.assertTrue(all(item.strip() for item in items))
 
+    def test_platform_tags_cover_every_item_and_are_required_from_1_0_12(self):
+        """Ahmed 6.12.2026: svaka platforma pokazuje samo svoje izmjene (npr. Android ne pokazuje Windows)."""
+        known = set(changelog.PLATFORMS) | set(changelog.GROUPS)
+        for version, _date, notes in changelog.CHANGES:
+            with self.subTest(version=version):
+                tags = changelog.PLATFORM_TAGS.get(version)
+                if parse_version(version) >= changelog.FIRST_TAGGED:
+                    self.assertIsNotNone(tags, "nova verzija mora imati PLATFORM_TAGS")
+                if tags is None:
+                    continue
+                self.assertEqual(len(tags), len(notes["en"]))
+                for tag in tags:
+                    if tag:
+                        self.assertTrue({part.strip() for part in tag.split(",")} <= known, tag)
+
+    def test_each_platform_sees_only_its_own_changes(self):
+        android = dict((v, items) for v, _d, items in changelog.entries("bs", "android"))
+        mac = dict((v, items) for v, _d, items in changelog.entries("bs", "mac"))
+        windows = dict((v, items) for v, _d, items in changelog.entries("bs", "windows"))
+        self.assertFalse(any("Prenosiva verzija za Windows" in item for item in android["1.0.11"]))
+        self.assertFalse(any("Prenosiva verzija za Windows" in item for item in mac["1.0.11"]))
+        self.assertTrue(any("Prenosiva verzija za Windows" in item for item in windows["1.0.11"]))
+        self.assertTrue(all(not item.startswith("Android:") for item in android["1.0.11"]))
+        self.assertFalse(any("Pretraga u Preuzimanjima" in item for item in windows["1.0.11"]))
+        # GitHub i sajt: sve stavke, a one za jednu platformu s natpisom
+        notes = changelog.release_notes("1.0.11")
+        self.assertIn("- Android: Pretraga u Preuzimanjima", notes)
+        self.assertIn("- Windows: Prenosiva verzija", notes)
+        html = changelog.to_html("bs", "1.0.11", platform="android")
+        self.assertNotIn("Prenosiva verzija", html)
+
     def test_html_and_release_notes(self):
         html = changelog.to_html("de", __version__)
         self.assertIn(__version__, html)

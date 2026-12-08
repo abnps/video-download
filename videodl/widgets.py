@@ -2,6 +2,7 @@
 
 import os
 import re
+import sys
 import unicodedata
 import zlib
 
@@ -627,7 +628,9 @@ class QueueRow(QFrame):
             elif item.convert_state == "failed":
                 text, state = tr("row.convert_failed", error=item.convert_message), "failed"
             self._set_status(text, state)
-            self._set_action("folder", theme.c("icon"), tr("row.reveal_tip"))
+            # Na Windowsu „Prikaži u folderu" označi i titlove i folder poglavlja (desktop.reveal_all).
+            many = bool(item.extra_files) and sys.platform == "win32"
+            self._set_action("folder", theme.c("icon"), tr("row.reveal_all_tip" if many else "row.reveal_tip"))
         elif item.status == ItemStatus.FAILED:
             self._set_status(tr("row.failed", message=display_message(item.message)), "failed")
             self._set_action("retry", theme.c("icon"), tr("row.retry_tip"))

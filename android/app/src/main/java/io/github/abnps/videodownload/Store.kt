@@ -119,6 +119,10 @@ object History {
     @Synchronized
     fun remove(id: Long) = save(mutable.value.filterNot { it.id == id })
 
+    /** Ista stavka s izmjenom (npr. titl je naknadno sačuvan, SubtitleRetry); mjesto na listi ostaje. */
+    @Synchronized
+    fun replace(item: HistoryItem) = save(mutable.value.map { if (it.id == item.id) item else it })
+
     /** Novi ishod za link: ranija crvena kartica istog linka nestaje tek sada (ne već pri „Pokušaj ponovo",
      *  pa neuspjelo ponovno čitanje linka ne gubi karticu), a nove greške se ne gomilaju. */
     @Synchronized

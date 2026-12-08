@@ -49,7 +49,7 @@
 <link rel="apple-touch-icon" href="../assets/icon.png">
 <meta name="theme-color" content="#f7f9fc" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0b0e14" media="(prefers-color-scheme: dark)">
-<link rel="stylesheet" href="../assets/site.css?v=e9f25069c1">
+<link rel="stylesheet" href="../assets/site.css?v=370b0642f0">
 <script>document.documentElement.classList.add("js")</script>
 <link rel="alternate" hreflang="en" href="https://abnps.github.io/video-download/">
 <link rel="alternate" hreflang="bs" href="https://abnps.github.io/video-download/bs/">
@@ -102,7 +102,7 @@
           <button type="button" data-platform="android" aria-pressed="false">Android</button>
           <button type="button" data-platform="linux" aria-pressed="false">Linux</button>
         </div>
-        <div class="cta">
+        <div class="cta" data-hero-cta>
           <a class="btn" href="https://apps.microsoft.com/detail/9NT46S6L7KGN" rel="noopener" data-platform-download="win">Microsoft Store · Windows 11</a>
           <a class="btn ghost" href="https://github.com/abnps/video-download/releases/download/v1.0.11/VideoDownload-Setup-1.0.11.exe" data-platform-download="win">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19h14"/></svg>
@@ -112,7 +112,7 @@
           <a class="btn" href="https://github.com/abnps/video-download/releases/download/v1.0.11/VideoDownload-android-1.0.11.apk" data-platform-download="android" data-android><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19h14"/></svg>Télécharger pour Android</a>
           <a class="btn" href="https://github.com/abnps/video-download/releases/download/v1.0.11/VideoDownload-linux-x86_64-1.0.11.AppImage" data-platform-download="linux" data-linux><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19h14"/></svg>Télécharger pour Linux</a>
         </div>
-        <p class="ios-note" data-ios-note hidden>Video Download n’existe pas pour iPhone et iPad. Envoie-toi cette page et télécharge-le sur un ordinateur ou un téléphone Android. <button type="button" data-send-link>Envoyer le lien</button></p>
+        <p class="ios-note" data-ios-note hidden>Video Download n’existe pas pour iPhone et iPad. Envoie-toi cette page et télécharge-le sur un ordinateur ou un téléphone Android. <button type="button" class="btn" data-send-link>Envoyer le lien</button></p>
       </div>
 
       <div class="hero-shots" data-reveal style="--d:.15s">
@@ -134,7 +134,7 @@
       <div class="stat"><b data-count="1800" data-suffix="+">1800+</b><span>sites pris en charge</span></div>
       <div class="stat"><b data-count="5">5</b><span>langues</span></div>
       <div class="stat"><b data-count="0">0</b><span>publicités et traqueurs</span></div>
-      <div class="stat"><b data-count="4">4</b><span>téléchargements simultanés</span></div>
+      <div class="stat"><b data-count="4">4</b><span>téléchargements simultanés sur ordinateur</span></div>
     </div>
   </div>
 
@@ -167,7 +167,7 @@
         <div class="tile" data-reveal>
           <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg></div>
           <h3>Playlists, plusieurs à la fois</h3>
-          <p>Des playlists entières ou seulement les vidéos choisies, jusqu'à 4 téléchargements simultanés, nouvelle tentative automatique si la connexion coupe.</p>
+          <p>Des playlists entières ou seulement les vidéos choisies, jusqu'à 4 téléchargements simultanés sur ordinateur (l’un après l’autre sur Android), nouvelle tentative automatique si la connexion coupe.</p>
           <p class="tile-link"><a href="playlist.html">Comment télécharger une playlist →</a></p>
         </div>
         <div class="tile" data-reveal style="--d:.05s">
@@ -395,25 +395,31 @@
       <h2 data-reveal>Meilleur chaque semaine.</h2>
       <p class="sub" data-reveal>La même liste que dans l'application (Aide → Nouveautés).</p>
       <div class="news">
-        <div class="card" data-reveal><h3>1.0.11 <span>3.12.2026</span></h3><ul>
-          <li>Avant le téléchargement, tu vois la taille approximative du fichier pour le format choisi, et la nouvelle recherche dans la liste des téléchargements trouve les éléments par titre, lien ou nom de fichier (majuscules et accents n’ont pas d’importance).</li>
-          <li>Version portable pour Windows : un .zip sans installation, par exemple pour un ordinateur d’école ou de travail ou une clé USB. Les réglages restent dans le dossier du programme.</li>
-          <li>Nouvelle option dans les Paramètres : dossier par chaîne. Chaque vidéo va dans un sous-dossier au nom de la chaîne ou de l’auteur.</li>
-          <li>Quand une partie d’une liste échoue, le programme indique « 18 sur 20 enregistrés » et réessaie seulement les échecs en un clic.</li>
-          <li>Corrections : un MP3 n’est plus écarté quand un fichier vide du même nom se trouve à côté, « Réessayer » après l’arrêt des sous-titres à partir de la parole crée maintenant les sous-titres, et un extrait compte dans les statistiques avec sa propre durée.</li>
-          <li>Extension du navigateur 1.0.5 : deux flux différents de la même page restent séparés, et une page de connexion n’est plus proposée comme vidéo.</li>
-          <li>Sécurité : yt-dlp, curl_cffi, certifi, Node.js et Qt (PySide6) mis à jour.</li>
-          <li>Android : recherche dans les Téléchargements, une vidéo terminée indique dans quel dossier elle a été enregistrée, le dossier choisi reste valable pendant qu’une tâche attend, l’échec des sous-titres est signalé, et quand Android 15 arrête les téléchargements après 6 heures en arrière-plan, ils attendent dans la liste avec « Réessayer ».</li></ul></div>
-        <div class="card" data-reveal style="--d:0.05s"><h3>1.0.10 <span>22.11.2026</span></h3><ul>
+        <div class="card" data-reveal><h3>1.0.12 <span>8.12.2026</span></h3><ul>
+          <li>Ordinateur: Convertir des fichiers du disque (Fichier → Convertir des fichiers du disque) : en MP4 lisible partout, en MP3 ou en vidéo et MP3 pour la voiture. L’original reste intact.</li>
+          <li>Ordinateur: Nouveaux formats « jusqu’à 4K (2160p) » et « jusqu’à 1440p ».</li>
+          <li>Ordinateur: Playlists : avant l’ajout, vous choisissez les vidéos voulues, et la numérotation est conservée. Les liens s’importent et s’exportent en fichier TXT (Fichier → Importer des liens / Exporter les liens).</li>
+          <li>Ordinateur: Un téléchargement arrêté ou interrompu reprend là où il s’était arrêté, même après le redémarrage du programme.</li>
+          <li>Ordinateur: Téléchargements → Lancer le téléchargement à… : la liste démarre à l’heure choisie, et l’ordinateur ne se met pas en veille pendant l’attente. Quand tout est téléchargé, le programme peut ouvrir le dossier ou éteindre l’ordinateur.</li>
+          <li>Ordinateur: Les paramètres sont sur 6 pages plus claires, avec le choix du proxy (système, sans proxy ou manuel) et un bouton « Tester la connexion ». Pour un fichier qui existe déjà, vous choisissez s’il est ignoré ou remplacé.</li>
+          <li>Ordinateur: Quand un site refuse le téléchargement, le programme réessaie une fois comme un vrai navigateur. Les flux HLS et DASH se téléchargent 4 morceaux à la fois.</li>
+          <li>Windows: Le bouton dossier d’un téléchargement terminé sélectionne dans l’Explorateur la vidéo, les sous-titres et le dossier des chapitres en une fois.</li>
+          <li>Ordinateur: Corrections : deux vidéos du même titre n’écrasent plus les chapitres l’une de l’autre, les sous-titres d’un extrait précis commencent avec l’extrait, un extrait n’affiche plus à tort « Déjà téléchargé », le MP4 choisi est vraiment un MP4, une tâche répétée avec sous-titres incrustés ne les écrit plus deux fois, et les coches du menu Téléchargements modifient de nouveau les paramètres.</li>
+          <li>Ordinateur: La mise à jour de yt-dlp dans le programme apporte aussi sa partie auxiliaire (yt-dlp-ejs), donc tous les formats réapparaissent après une mise à jour. yt-dlp 2026.12.6 est inclus.</li>
+          <li>Ordinateur: Extension du navigateur 1.0.6 : un clic dans la fenêtre de l’extension trouve le flux même si son lien a été renouvelé entre-temps.</li>
+          <li>Android: Quand les sous-titres n’arrivent pas, la vidéo est quand même enregistrée (« Terminé, sans sous-titres ») et la carte propose « Réessayer seulement les sous-titres ». Un extrait non valide ne démarre pas non plus depuis les icônes rapides, la notification d’une nouvelle tâche ne change plus le titre de celle en cours, et yt-dlp est en 2026.12.6.</li></ul></div>
+        <div class="card" data-reveal style="--d:0.05s"><h3>1.0.11 <span>3.12.2026</span></h3><ul>
+          <li>Ordinateur: Avant le téléchargement, tu vois la taille approximative du fichier pour le format choisi, et la nouvelle recherche dans la liste des téléchargements trouve les éléments par titre, lien ou nom de fichier (majuscules et accents n’ont pas d’importance).</li>
+          <li>Windows: Version portable pour Windows : un .zip sans installation, par exemple pour un ordinateur d’école ou de travail ou une clé USB. Les réglages restent dans le dossier du programme.</li>
+          <li>Ordinateur: Nouvelle option dans les Paramètres : dossier par chaîne. Chaque vidéo va dans un sous-dossier au nom de la chaîne ou de l’auteur.</li>
+          <li>Ordinateur: Quand une partie d’une liste échoue, le programme indique « 18 sur 20 enregistrés » et réessaie seulement les échecs en un clic.</li>
+          <li>Ordinateur: Corrections : un MP3 n’est plus écarté quand un fichier vide du même nom se trouve à côté, « Réessayer » après l’arrêt des sous-titres à partir de la parole crée maintenant les sous-titres, et un extrait compte dans les statistiques avec sa propre durée.</li>
+          <li>Ordinateur: Extension du navigateur 1.0.5 : deux flux différents de la même page restent séparés, et une page de connexion n’est plus proposée comme vidéo.</li>
+          <li>Ordinateur: Sécurité : yt-dlp, curl_cffi, certifi, Node.js et Qt (PySide6) mis à jour.</li>
+          <li>Android: Recherche dans les Téléchargements, une vidéo terminée indique dans quel dossier elle a été enregistrée, le dossier choisi reste valable pendant qu’une tâche attend, l’échec des sous-titres est signalé, et quand Android 15 arrête les téléchargements après 6 heures en arrière-plan, ils attendent dans la liste avec « Réessayer ».</li></ul></div>
+        <div class="card" data-reveal style="--d:0.10s"><h3>1.0.10 <span>22.11.2026</span></h3><ul>
           <li>Sécurité : bibliothèques mises à jour pour les connexions sécurisées et la décompression des données (certifi, urllib3, brotli), avec des corrections de failles graves. Nous recommandons cette mise à jour à tous.</li>
-          <li>La politique de confidentialité du programme et de l’installateur couvre désormais aussi le téléchargement du modèle pour les sous-titres à partir de la parole (Hugging Face, seulement si tu les actives) et l’endroit où le modèle est enregistré.</li></ul></div>
-        <div class="card" data-reveal style="--d:0.10s"><h3>1.0.9 <span>15.11.2026</span></h3><ul>
-          <li>Nouvel aspect de la fenêtre principale aux couleurs du site : la carte « En cours de téléchargement » montre la vidéo en cours, avec une grande barre, la vitesse, le temps restant et un graphique de vitesse ; en dessous, la file de ce qui suit.</li>
-          <li>Sous-titres à partir de la parole : si une vidéo n’a pas de sous-titres, le programme peut les créer à partir de la parole, sur ton ordinateur. Le modèle est téléchargé une fois (1,5 Go) et tu peux vérifier et corriger les sous-titres avant de les ajouter à l’image, car ils peuvent contenir des erreurs.</li>
-          <li>Sous-titres : nouvelle option « Incruster les sous-titres dans l’image » (ils font partie de l’image et s’affichent dans tous les lecteurs), et s’il n’y en a ni dans la langue du programme ni en anglais, ceux de la langue de la vidéo sont utilisés.</li>
-          <li>Protection contre les blocages : un lien ajouté pendant une pause affiche tout de suite l’attente restante, désactiver la protection met fin à la pause immédiatement, et quand un site demande de confirmer que tu n’es pas un robot à la lecture d’un lien, le lien attend et se télécharge tout seul.</li>
-          <li>Video Download est désormais un logiciel libre et open source (GNU GPL-3.0).</li>
-          <li>Android : nouveau réglage « Sous-titres avec la vidéo » — sous-titres dans la langue de l’application et en anglais avec chaque vidéo, comme sur l’ordinateur, et sous-titres incrustés dans l’image.</li></ul></div>
+          <li>Ordinateur: La politique de confidentialité du programme et de l’installateur couvre désormais aussi le téléchargement du modèle pour les sous-titres à partir de la parole (Hugging Face, seulement si tu les actives) et l’endroit où le modèle est enregistré.</li></ul></div>
       </div>
       <p class="more" data-reveal><a href="changelog.html">Toutes les versions →</a></p>
     </div>
@@ -489,6 +495,6 @@
 </footer>
 
 <script>window.VD_TEXT = {"progress": "Téléchargement · {p}% · {v} MB/s · encore {s} s", "done": "Terminé · {m} MB", "decimal": ",", "finished": [{"title": "Cours : les bases de la photographie", "len": "45:10", "mb": 28.4, "speed": 8.1, "c1": "#3d5c7a", "c2": "#5b3fd1", "fmt": "MP4 720p", "audio": false}, {"title": "Podcast #12 – une discussion sur le voyage", "len": "1:13:08", "mb": 7.1, "speed": 2.8, "c1": "#7a6a3d", "c2": "#7a3d5c", "fmt": "MP3", "audio": true}], "demos": [{"title": "Randonnée en montagne – lac de Prokoško (4K)", "len": "12:34", "mb": 46.0, "speed": 9.6, "c1": "#3d7a5a", "c2": "#2b5a82", "fmt": "MP4 meilleure", "audio": false}, {"title": "Mon concert en direct – filmé depuis le public", "len": "52:01", "mb": 38.2, "speed": 11.2, "c1": "#7a3d5c", "c2": "#a0306d", "fmt": "MP4 1080p", "audio": false}, {"title": "Cours : les bases de la photographie", "len": "45:10", "mb": 28.4, "speed": 8.1, "c1": "#3d5c7a", "c2": "#5b3fd1", "fmt": "MP4 720p", "audio": false}, {"title": "Podcast #12 – une discussion sur le voyage", "len": "1:13:08", "mb": 7.1, "speed": 2.8, "c1": "#7a6a3d", "c2": "#7a3d5c", "fmt": "MP3", "audio": true}], "added": "Ajouté : {t}", "ended": "Terminé : {t}", "filters": {"all": "Tout ({count})", "active": "En cours ({count})", "waiting": "En attente ({count})", "done": "Terminés ({count})", "failed": "Échoués ({count})"}, "summary_done": "terminés : {count}"};</script>
-<script src="../assets/site.js?v=1965feb201" defer></script>
+<script src="../assets/site.js?v=aead814324" defer></script>
 </body>
 </html>

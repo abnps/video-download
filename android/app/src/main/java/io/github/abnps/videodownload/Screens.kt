@@ -142,6 +142,8 @@ class ItemActions(
     val delete: (HistoryItem) -> Unit = {}, // briše fajl s uređaja i stavku s liste
     // Za neuspjela preuzimanja:
     val retry: (HistoryItem) -> Unit = {}, val copyLink: (HistoryItem) -> Unit = {}, val copyReport: () -> Unit = {},
+    // Video je sačuvan, a titl nije: preuzima se samo titl (SubtitleRetry).
+    val subtitles: (HistoryItem) -> Unit = {},
 )
 
 

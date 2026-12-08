@@ -11,6 +11,11 @@
     <string name="status_done">Done: %1$s</string>
     <string name="subtitles_clip_note">Not with part of a video: subtitles follow the whole video</string>
     <string name="subtitles_not_saved">The video is saved, but the subtitles could not be saved</string>
+    <string name="subtitles_retry">Retry just the subtitles</string>
+    <string name="subtitles_retrying">Downloading subtitles…</string>
+    <string name="subtitles_retry_saved">Subtitles saved in Downloads.</string>
+    <string name="subtitles_retry_none">The source still does not provide these subtitles.</string>
+    <string name="subtitles_retry_failed">Subtitles not downloaded: %1$s</string>
     <string name="status_done_no_subtitles">Done, without subtitles: %1$s</string>
     <string name="status_time_limit">Android stopped the downloads after 6 hours in the background. Open the app and tap Retry.</string>
     <string name="phase_time_limit">Stopped by Android after 6 hours in the background</string>

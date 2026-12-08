@@ -337,6 +337,7 @@ def _run(url, kind, work_dir, options, part, log, height=0, adult_ok=False, subt
         weights = [size / sum(sizes) for size in sizes] if all(sizes) else [1 / len(specs)] * len(specs)
         paths = []
         subtitle_files = []
+        subtitles_failed = False
         # `subtitles` = jezik aplikacije ("" = bez titlova); titlovi se preuzimaju samo uz sliku (prvi dio).
         subtitle_keys = pick_subtitles(info, subtitle_languages(subtitles)) if subtitles and kind == "video" else []
         finished = 0  # stvarni bajtovi završenih dijelova
@@ -351,7 +352,16 @@ def _run(url, kind, work_dir, options, part, log, height=0, adult_ok=False, subt
             ydl.params.update(writesubtitles=with_subs, writeautomaticsub=with_subs,
                               subtitleslangs=subtitle_keys if with_subs else [], subtitlesformat="srt/vtt/best")
             # Link se čita ponovo pa odmah preuzima: kopija ranije pročitanih podataka daje YouTubeu HTTP 403.
-            result = ydl.extract_info(url, download=True)
+            try:
+                result = ydl.extract_info(url, download=True)
+            except Exception as exc:  # noqa: BLE001 - samo neuspio titl; ostalo ide dalje
+                if not with_subs or "Unable to download video subtitles" not in str(exc):
+                    raise
+                # Izvor oglašava titl, ali ga ne da (Codexov pregled 6.12.2026): video je važniji, kao na računaru.
+                subtitles_failed = True
+                with_subs = False
+                ydl.params.update(writesubtitles=False, writeautomaticsub=False, subtitleslangs=[])
+                result = ydl.extract_info(url, download=True)
             downloads = result.get("requested_downloads") or []
             if kind == "audio":
                 selected = {**result, **(downloads[-1] if downloads else {})}
@@ -367,7 +377,41 @@ def _run(url, kind, work_dir, options, part, log, height=0, adult_ok=False, subt
 
     title = info.get("title") or info.get("id") or "video"
     name = f"{sanitize_filename(title).strip()[:120].rstrip('. ') or 'video'} [{info.get('id', '')}]"
-    return [title, name, paths[0], paths[1] if len(paths) > 1 else "", "|".join(subtitle_files)]
+    return [title, name, paths[0], paths[1] if len(paths) > 1 else "", "|".join(subtitle_files),
+            "1" if subtitles_failed else ""]
+
+
+def subtitles_only(url: str, work_dir: str, language: str, cookie_file: str = "") -> list[str]:
+    """„Ponovi samo titl" (Codexov pregled 6.12.2026): video je već sačuvan, a titl koji izvor oglašava tada nije
+    stigao. Preuzima samo titlove (bez slike i zvuka) u `work_dir` i vraća njihove putanje; prazno = izvor ga ni
+    sada ne daje."""
+    log = _FileLog(os.path.join(os.path.dirname(work_dir), "zadnji-log.txt"))
+    log.info(f"samo titl: {url} | prijava: {'da' if cookie_file else 'ne'}")
+    options = {"quiet": True, "no_warnings": True, "noplaylist": True, "retries": 3, "logger": log, "verbose": False,
+               "skip_download": True, "subtitlesformat": "srt/vtt/best",
+               "outtmpl": {"default": os.path.join(work_dir, "titl.%(ext)s")}}
+    _with_cookies(options, cookie_file)
+    try:
+        with YoutubeDL(options) as ydl:
+            keys = pick_subtitles(ydl.extract_info(url, download=False), subtitle_languages(language))
+            if not keys:
+                return []
+            ydl.params.update(writesubtitles=True, writeautomaticsub=True, subtitleslangs=keys)
+            try:
+                # Link se čita ponovo pa odmah preuzima, kao kod videa (stari podaci daju YouTubeu HTTP 403).
+                result = ydl.extract_info(url, download=True)
+            except Exception as exc:  # noqa: BLE001 - samo titl koji ni sada ne stiže; ostalo ide Kotlinu
+                if "Unable to download video subtitles" not in str(exc):
+                    raise
+                log.info("titl ni sada nije stigao")
+                return []
+        return [sub["filepath"] for sub in (result.get("requested_subtitles") or {}).values()
+                if sub.get("filepath") and os.path.isfile(sub["filepath"])]
+    except Exception as error:
+        log.error(f"{type(error).__name__}: {error}")
+        raise
+    finally:
+        log.close()
 
 
 def clean_diagnostics(cache_dir: str) -> None:

@@ -10,6 +10,11 @@
     <string name="status_done">Terminé : %1$s</string>
     <string name="subtitles_clip_note">Pas avec une partie de la vidéo : les sous-titres suivent la vidéo entière</string>
     <string name="subtitles_not_saved">La vidéo est enregistrée, mais pas les sous-titres</string>
+    <string name="subtitles_retry">Réessayer seulement les sous-titres</string>
+    <string name="subtitles_retrying">Téléchargement des sous-titres…</string>
+    <string name="subtitles_retry_saved">Sous-titres enregistrés dans Téléchargements.</string>
+    <string name="subtitles_retry_none">La source ne fournit toujours pas ces sous-titres.</string>
+    <string name="subtitles_retry_failed">Sous-titres non téléchargés : %1$s</string>
     <string name="status_done_no_subtitles">Terminé, sans sous-titres : %1$s</string>
     <string name="status_time_limit">Android a arrêté les téléchargements après 6 heures en arrière-plan. Ouvre l’application et touche Réessayer.</string>
     <string name="phase_time_limit">Arrêté par Android après 6 heures en arrière-plan</string>

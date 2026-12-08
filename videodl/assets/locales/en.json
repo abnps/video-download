@@ -246,6 +246,7 @@
  "row.download_tip": "Download this video",
  "row.stop_tip": "Stop this video",
  "row.reveal_tip": "Show in folder",
+ "row.reveal_all_tip": "Show in folder, with the subtitles and chapters of this download",
  "row.retry_tip": "Try again",
  "row.convert": "MP3",
  "row.convert_tip": "Convert to MP3 (the MP4 stays)",

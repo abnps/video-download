@@ -49,6 +49,7 @@ import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.mutableStateListOf
@@ -254,6 +255,14 @@ internal fun DoneCard(item: HistoryItem, actions: ItemActions) {
                 // Video je sačuvan, ali nešto uz njega nije (npr. titl): piše se, ne prešućuje.
                 if (item.error.isNotEmpty()) Text(item.error, color = MaterialTheme.colorScheme.error,
                     style = MaterialTheme.typography.bodySmall)
+                // „Ponovi samo titl" (Codexov pregled 6.12.2026): video ostaje, preuzima se samo titl.
+                if (SubtitleRetry.canRetry(item)) {
+                    val busy = item.id in SubtitleRetry.running.collectAsState().value
+                    TextButton(onClick = { actions.subtitles(item) }, enabled = !busy,
+                        contentPadding = PaddingValues(horizontal = 0.dp)) {
+                        Text(stringResource(if (busy) R.string.subtitles_retrying else R.string.subtitles_retry))
+                    }
+                }
                 PillRow(item.format.split(" • ") + formatSize(item.size.toDouble()), Modifier.padding(top = 4.dp))
                 Row(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Hint(stringResource(R.string.hint_open)) {

@@ -1,8 +1,8 @@
 # Tačne verzije za izdanje i CI (iste kao tools/build-lock.json; test provjerava da se slažu).
 PySide6==6.11.3
 shiboken6==6.11.3
-yt-dlp==2026.11.23
-yt-dlp-ejs==0.8.0
+yt-dlp==2026.12.6
+yt-dlp-ejs==0.9.0
 curl_cffi==0.17.0
 certifi==2026.11.20
 brotli==1.2.1

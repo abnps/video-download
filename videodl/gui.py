@@ -51,7 +51,7 @@ from .widgets import (
     FILTERS, DropZone, FilterBar, QueueRow, display_message, filter_matches, format_size, search_matches, set_state,
 )
 from .now_panel import COMPACT_BELOW, BloomBackground, NowPanel, PageStack
-from .desktop import keep_awake, play_file, power_off, reveal
+from .desktop import keep_awake, play_file, power_off, reveal, reveal_all
 from .start_later import ask_start_time, describe, next_start, parse_time
 from .when_done import ShutdownCountdown
 from .dialogs import (  # noqa: F401 - i dalje dostupno kao videodl.gui.*
@@ -1307,6 +1307,7 @@ class MainWindow(PauseMixin, SupportMixin, ClipboardMixin, UpdatesMixin, QMainWi
             item.speech_pending = result.speech_pending or (was_pending and result.status != ItemStatus.DONE)
             item.status = result.status
             item.filepath = result.filepath
+            item.extra_files = result.extra_files
             # Video je postojao, ali je titl iz govora tek sada napravljen: poruka o titlu, ne „Već preuzeto".
             item.message = MESSAGE_EXISTS if result.already_existed and not was_pending else result.message
             if result.status == ItemStatus.FAILED:
@@ -1644,7 +1645,11 @@ class MainWindow(PauseMixin, SupportMixin, ClipboardMixin, UpdatesMixin, QMainWi
             return
         if item.status == ItemStatus.DONE:
             converted = item.convert_path if item.convert_path and os.path.isfile(item.convert_path) else None
-            reveal(converted or item.filepath or _item_folder(item))
+            if item.filepath and item.extra_files:
+                # Video (i MP3), titlovi i folder poglavlja označeni zajedno (Codexov pregled 6.12.2026).
+                reveal_all([converted or item.filepath, item.filepath, *item.extra_files])
+            else:
+                reveal(converted or item.filepath or _item_folder(item))
             return
         if not self._confirm_adult([item]):
             return

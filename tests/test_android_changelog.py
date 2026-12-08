@@ -16,6 +16,13 @@ class AndroidChangelogTest(unittest.TestCase):
         # Poslije izmjene videodl/changelog.py: python tools/android_changelog.py
         self.assertEqual(android_changelog.TARGET.read_text(encoding="utf-8"), android_changelog.build())
 
+    def test_only_android_changes(self):
+        data = json.loads(android_changelog.build())
+        text = json.dumps(data, ensure_ascii=False)
+        self.assertNotIn("Prenosiva verzija za Windows", text)  # Windows izmjena nije za Android
+        self.assertNotIn("Nova opcija u Postavkama: folder po kanalu", text)
+        self.assertTrue(all(entry["notes"]["bs"] for entry in data))
+
     def test_latest_versions_in_all_languages(self):
         data = json.loads(android_changelog.build())
         self.assertGreaterEqual(len(data), 3)

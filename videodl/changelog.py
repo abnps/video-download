@@ -2,12 +2,80 @@
 
 Svaka nova verzija mora imati unos na svih 5 jezika; test pada ako `__version__` nema bilješku.
 Isti tekst (bs) ide i u opis izdanja na GitHub-u.
+
+Platforme (Ahmed 6.12.2026: „svaka platforma za sebe"): PLATFORM_TAGS daje za svaku stavku verzije kojoj platformi
+pripada (isti redoslijed na svim jezicima). Program na računaru i Android prikazuju samo svoje stavke; GitHub i
+sajt pokazuju sve, uz natpis platforme. Od 1.0.12 svaka verzija mora imati oznake (test).
 """
 
+import re
+import sys
 from html import escape
 
 # (verzija, datum, {jezik: [stavke]})
 CHANGES = [
+    ("1.0.12", "8.12.2026", {
+        "bs": ["Pretvaranje fajlova s diska (Fajl → Pretvori fajlove s diska): u MP4 koji radi svuda, u MP3 ili u video i MP3 za auto. Original ostaje netaknut.",
+               "Novi formati „do 4K (2160p)“ i „do 1440p“.",
+               "Plejlista: prije dodavanja biraš koje videe želiš, a redni brojevi ostaju. Linkovi se uvoze i izvoze kao TXT fajl (Fajl → Uvezi linkove / Izvezi linkove).",
+               "Zaustavljeno ili prekinuto preuzimanje nastavlja od mjesta prekida, i poslije ponovnog pokretanja programa.",
+               "Preuzimanja → Pokreni preuzimanje u…: lista kreće u zadato vrijeme, a računar ne zaspi dok čeka. Kad se sve preuzme, program može otvoriti folder ili ugasiti računar.",
+               "Postavke su na 6 preglednijih stranica, s izborom proxyja (sistemski, bez proxyja ili ručno) i dugmetom „Provjeri vezu“. Za fajl koji već postoji biraš da li se preskače ili zamjenjuje.",
+               "Kad sajt odbije preuzimanje, program pokuša još jednom kao pravi browser. HLS i DASH snimci se preuzimaju po 4 dijela odjednom.",
+               "Dugme s folderom na gotovom preuzimanju u Exploreru odjednom označi video, titlove i folder poglavlja.",
+               "Ispravke: dva videa istog naslova više ne prepisuju jedan drugom poglavlja, titl preciznog isječka počinje s isječkom, isječak više ne javlja lažno „Već preuzeto“, izabrani MP4 je zaista MP4, ponovljen zadatak s titlom u slici ne upisuje titl dvaput, a kvačice u meniju Preuzimanja opet mijenjaju podešavanja.",
+               "Ažuriranje yt-dlp-a u programu donosi i njegov pomoćni dio (yt-dlp-ejs), pa se poslije ažuriranja opet vide svi formati. Uključen je yt-dlp 2026.12.6.",
+               "Dodatak za browser 1.0.6: klik u prozoru dodatka nalazi snimak i kad mu se link u međuvremenu osvježio.",
+               "Kad titl ne stigne, video se ipak sačuva („Završeno, bez titla“), a kartica nudi „Ponovi samo titl“. Nevažeći isječak se ne pokreće ni brzim ikonama, obavještenje novog posla ne mijenja naslov posla koji radi, a yt-dlp je 2026.12.6."],
+        "en": ["Convert files from disk (File → Convert files from disk): to an MP4 that plays everywhere, to MP3, or to video and MP3 for the car. The original stays untouched.",
+               "New formats “up to 4K (2160p)” and “up to 1440p”.",
+               "Playlists: before adding, you pick the videos you want, and the numbering stays. Links are imported and exported as a TXT file (File → Import links / Export links).",
+               "A stopped or interrupted download continues where it left off, even after the app is restarted.",
+               "Downloads → Start downloading at…: the list starts at the set time, and the computer doesn't sleep while it waits. When everything is downloaded, the app can open the folder or shut down the computer.",
+               "Settings are on 6 clearer pages, with a proxy choice (system, no proxy or manual) and a “Test connection” button. For a file that already exists you choose whether it is skipped or replaced.",
+               "When a site refuses the download, the app tries once more as a real browser. HLS and DASH streams download 4 parts at a time.",
+               "The folder button on a finished download selects the video, the subtitles and the chapters folder in Explorer at once.",
+               "Fixes: two videos with the same title no longer overwrite each other's chapters, subtitles of a precise clip start with the clip, a clip no longer falsely says “Already downloaded”, the chosen MP4 really is an MP4, a repeated task with burned-in subtitles no longer writes them twice, and the checkmarks in the Downloads menu change the settings again.",
+               "Updating yt-dlp inside the app also brings its helper part (yt-dlp-ejs), so all formats show up again after an update. yt-dlp 2026.12.6 is included.",
+               "Browser extension 1.0.6: a click in the extension window finds the stream even when its link was refreshed in the meantime.",
+               "When subtitles don't arrive, the video is still saved (“Done, without subtitles”), and the card offers “Retry just the subtitles”. An invalid clip can't be started from the quick icons either, a new job's notification no longer changes the title of the running job, and yt-dlp is 2026.12.6."],
+        "de": ["Dateien vom Datenträger umwandeln (Datei → Dateien vom Datenträger umwandeln): in ein MP4, das überall läuft, in MP3 oder in Video und MP3 fürs Auto. Das Original bleibt unverändert.",
+               "Neue Formate „bis 4K (2160p)“ und „bis 1440p“.",
+               "Playlists: Vor dem Hinzufügen wählst du die gewünschten Videos aus, die Nummerierung bleibt. Links werden als TXT-Datei importiert und exportiert (Datei → Links importieren / Links exportieren).",
+               "Ein angehaltener oder abgebrochener Download macht dort weiter, wo er aufgehört hat, auch nach einem Neustart des Programms.",
+               "Downloads → Download starten um…: Die Liste startet zur eingestellten Zeit, und der Computer schläft beim Warten nicht ein. Wenn alles heruntergeladen ist, kann das Programm den Ordner öffnen oder den Computer herunterfahren.",
+               "Die Einstellungen sind auf 6 übersichtlicheren Seiten, mit Proxy-Auswahl (System, kein Proxy oder manuell) und der Schaltfläche „Verbindung prüfen“. Für eine bereits vorhandene Datei wählst du, ob sie übersprungen oder ersetzt wird.",
+               "Wenn eine Website den Download verweigert, versucht es das Programm noch einmal wie ein echter Browser. HLS- und DASH-Streams laden 4 Teile gleichzeitig.",
+               "Die Ordner-Schaltfläche bei einem fertigen Download markiert im Explorer Video, Untertitel und Kapitelordner auf einmal.",
+               "Korrekturen: Zwei Videos mit demselben Titel überschreiben sich nicht mehr gegenseitig die Kapitel, Untertitel eines genauen Ausschnitts beginnen mit dem Ausschnitt, ein Ausschnitt meldet nicht mehr fälschlich „Bereits heruntergeladen“, das gewählte MP4 ist wirklich ein MP4, eine wiederholte Aufgabe mit eingebrannten Untertiteln schreibt sie nicht mehr doppelt, und die Häkchen im Menü Downloads ändern die Einstellungen wieder.",
+               "Das Aktualisieren von yt-dlp im Programm bringt auch dessen Hilfsteil (yt-dlp-ejs) mit, sodass nach einem Update wieder alle Formate erscheinen. yt-dlp 2026.12.6 ist enthalten.",
+               "Browser-Erweiterung 1.0.6: Ein Klick im Fenster der Erweiterung findet den Stream auch dann, wenn sein Link inzwischen erneuert wurde.",
+               "Wenn Untertitel nicht ankommen, wird das Video trotzdem gespeichert („Fertig, ohne Untertitel“), und die Karte bietet „Nur Untertitel wiederholen“. Ein ungültiger Ausschnitt lässt sich auch über die Schnellsymbole nicht starten, die Benachrichtigung eines neuen Auftrags ändert nicht mehr den Titel des laufenden, und yt-dlp ist 2026.12.6."],
+        "es": ["Convertir archivos del disco (Archivo → Convertir archivos del disco): a un MP4 que se reproduce en todas partes, a MP3 o a vídeo y MP3 para el coche. El original queda intacto.",
+               "Nuevos formatos «hasta 4K (2160p)» y «hasta 1440p».",
+               "Listas de reproducción: antes de añadir eliges los vídeos que quieres, y la numeración se mantiene. Los enlaces se importan y exportan como archivo TXT (Archivo → Importar enlaces / Exportar enlaces).",
+               "Una descarga detenida o interrumpida continúa donde se quedó, incluso después de reiniciar el programa.",
+               "Descargas → Empezar a descargar a las…: la lista empieza a la hora fijada y el equipo no se suspende mientras espera. Cuando todo está descargado, el programa puede abrir la carpeta o apagar el equipo.",
+               "Los ajustes están en 6 páginas más claras, con elección de proxy (del sistema, sin proxy o manual) y el botón «Probar conexión». Para un archivo que ya existe eliges si se omite o se reemplaza.",
+               "Cuando un sitio rechaza la descarga, el programa lo intenta otra vez como un navegador real. Las transmisiones HLS y DASH se descargan de 4 partes a la vez.",
+               "El botón de carpeta de una descarga terminada selecciona en el Explorador el vídeo, los subtítulos y la carpeta de capítulos a la vez.",
+               "Correcciones: dos vídeos con el mismo título ya no se sobrescriben los capítulos, los subtítulos de un fragmento preciso empiezan con el fragmento, un fragmento ya no dice por error «Ya descargado», el MP4 elegido es de verdad un MP4, una tarea repetida con subtítulos incrustados ya no los escribe dos veces, y las casillas del menú Descargas vuelven a cambiar los ajustes.",
+               "Al actualizar yt-dlp dentro del programa también llega su parte auxiliar (yt-dlp-ejs), así que después de una actualización vuelven a verse todos los formatos. Incluye yt-dlp 2026.12.6.",
+               "Extensión del navegador 1.0.6: un clic en la ventana de la extensión encuentra la transmisión aunque su enlace se haya renovado mientras tanto.",
+               "Cuando los subtítulos no llegan, el vídeo se guarda igualmente («Terminado, sin subtítulos») y la tarjeta ofrece «Reintentar solo los subtítulos». Un fragmento no válido tampoco se inicia desde los iconos rápidos, la notificación de un trabajo nuevo ya no cambia el título del que está en curso, y yt-dlp es 2026.12.6."],
+        "fr": ["Convertir des fichiers du disque (Fichier → Convertir des fichiers du disque) : en MP4 lisible partout, en MP3 ou en vidéo et MP3 pour la voiture. L’original reste intact.",
+               "Nouveaux formats « jusqu’à 4K (2160p) » et « jusqu’à 1440p ».",
+               "Playlists : avant l’ajout, vous choisissez les vidéos voulues, et la numérotation est conservée. Les liens s’importent et s’exportent en fichier TXT (Fichier → Importer des liens / Exporter les liens).",
+               "Un téléchargement arrêté ou interrompu reprend là où il s’était arrêté, même après le redémarrage du programme.",
+               "Téléchargements → Lancer le téléchargement à… : la liste démarre à l’heure choisie, et l’ordinateur ne se met pas en veille pendant l’attente. Quand tout est téléchargé, le programme peut ouvrir le dossier ou éteindre l’ordinateur.",
+               "Les paramètres sont sur 6 pages plus claires, avec le choix du proxy (système, sans proxy ou manuel) et un bouton « Tester la connexion ». Pour un fichier qui existe déjà, vous choisissez s’il est ignoré ou remplacé.",
+               "Quand un site refuse le téléchargement, le programme réessaie une fois comme un vrai navigateur. Les flux HLS et DASH se téléchargent 4 morceaux à la fois.",
+               "Le bouton dossier d’un téléchargement terminé sélectionne dans l’Explorateur la vidéo, les sous-titres et le dossier des chapitres en une fois.",
+               "Corrections : deux vidéos du même titre n’écrasent plus les chapitres l’une de l’autre, les sous-titres d’un extrait précis commencent avec l’extrait, un extrait n’affiche plus à tort « Déjà téléchargé », le MP4 choisi est vraiment un MP4, une tâche répétée avec sous-titres incrustés ne les écrit plus deux fois, et les coches du menu Téléchargements modifient de nouveau les paramètres.",
+               "La mise à jour de yt-dlp dans le programme apporte aussi sa partie auxiliaire (yt-dlp-ejs), donc tous les formats réapparaissent après une mise à jour. yt-dlp 2026.12.6 est inclus.",
+               "Extension du navigateur 1.0.6 : un clic dans la fenêtre de l’extension trouve le flux même si son lien a été renouvelé entre-temps.",
+               "Quand les sous-titres n’arrivent pas, la vidéo est quand même enregistrée (« Terminé, sans sous-titres ») et la carte propose « Réessayer seulement les sous-titres ». Un extrait non valide ne démarre pas non plus depuis les icônes rapides, la notification d’une nouvelle tâche ne change plus le titre de celle en cours, et yt-dlp est en 2026.12.6."],
+    }),
     ("1.0.11", "3.12.2026", {
         "bs": ["Prije preuzimanja vidiš približnu veličinu fajla za izabrani format, a nova pretraga u listi preuzimanja traži po naslovu, linku ili imenu fajla (velika slova i kvačice nisu bitni).",
                "Prenosiva verzija za Windows: .zip bez instalacije, npr. za školski ili poslovni računar ili USB. Podešavanja ostaju u folderu programa.",
@@ -721,14 +789,80 @@ CHANGES = [
 ]
 
 
-def entries(language: str) -> list[tuple[str, str, list[str]]]:
-    """(verzija, datum, stavke) na traženom jeziku; nepoznat jezik dobija engleski."""
-    return [(version, date, notes.get(language) or notes["en"]) for version, date, notes in CHANGES]
+# Oznake platforme po stavci (redoslijed kao u CHANGES): "windows", "mac", "linux", "android", "desktop" (sva tri
+# računara) ili više njih zarezom; None = sve platforme. Verzija koje nema ovdje važi za sve platforme.
+PLATFORM_TAGS = {
+    "1.0.12": ("desktop", "desktop", "desktop", "desktop", "desktop", "desktop", "desktop", "windows", "desktop", "desktop", "desktop", "android"),
+    "1.0.11": ("desktop", "windows", "desktop", "desktop", "desktop", "desktop", "desktop", "android"),
+    "1.0.10": (None, "desktop"),
+    "1.0.9": ("desktop", "desktop", "desktop", None, None, "android"),
+    "1.0.8": ("desktop", "desktop"),
+}
+PLATFORMS = ("windows", "mac", "linux", "android")
+GROUPS = {"desktop": ("windows", "mac", "linux")}
+FIRST_TAGGED = (1, 0, 12)  # od ove verzije oznake su obavezne
+# Natpis platforme na GitHubu i sajtu (stavka koja ne važi za sve)
+LABELS = {
+    "desktop": {"bs": "Računar", "en": "Computer", "de": "Computer", "es": "Ordenador", "fr": "Ordinateur"},
+    "windows": {lang: "Windows" for lang in ("bs", "en", "de", "es", "fr")},
+    "mac": {lang: "Mac" for lang in ("bs", "en", "de", "es", "fr")},
+    "linux": {lang: "Linux" for lang in ("bs", "en", "de", "es", "fr")},
+    "android": {lang: "Android" for lang in ("bs", "en", "de", "es", "fr")},
+}
+_LABEL_PREFIX = re.compile(r"^(Android|Windows|Mac|Linux)\s?:\s*")
 
 
-def to_html(language: str, current: str) -> str:
+def platforms_of(tag: str | None) -> frozenset[str]:
+    if not tag:
+        return frozenset(PLATFORMS)
+    found = set()
+    for part in tag.split(","):
+        found.update(GROUPS.get(part.strip(), (part.strip(),)))
+    return frozenset(found)
+
+
+def current_platform(platform: str = sys.platform) -> str:
+    return "windows" if platform == "win32" else "mac" if platform == "darwin" else "linux"
+
+
+def _plain(text: str) -> str:
+    """Stariji tekst „Android: …" bez natpisa (natpis dodaje prikaz, a na samom Androidu je suvišan)."""
+    stripped = _LABEL_PREFIX.sub("", text, count=1)
+    return stripped[:1].upper() + stripped[1:] if stripped != text else text
+
+
+def _label(tag: str | None, language: str) -> str:
+    if not tag or platforms_of(tag) == frozenset(PLATFORMS):
+        return ""
+    names = [LABELS.get(part.strip(), {}).get(language) or part.strip().capitalize() for part in tag.split(",")]
+    return " + ".join(names)
+
+
+def entries(language: str, platform: str | None = None) -> list[tuple[str, str, list[str]]]:
+    """(verzija, datum, stavke) na traženom jeziku; nepoznat jezik dobija engleski.
+    `platform` ("windows", "mac", "linux", "android"): samo stavke te platforme, bez natpisa; verzija bez njih se
+    preskače. Bez `platform` (GitHub, sajt): sve stavke, a one koje ne važe za sve dobiju natpis („Android: …")."""
+    result = []
+    for version, date, notes in CHANGES:
+        items = notes.get(language) or notes["en"]
+        tags = PLATFORM_TAGS.get(version) or (None,) * len(items)
+        if platform is None:
+            shown = []
+            for item, tag in zip(items, tags):
+                label = _label(tag, language)
+                shown.append(f"{label}: {_plain(item)}" if label else item)
+        else:
+            shown = [_plain(item) for item, tag in zip(items, tags) if platform in platforms_of(tag)]
+            if not shown:
+                continue
+        result.append((version, date, shown))
+    return result
+
+
+def to_html(language: str, current: str, platform: str | None = None) -> str:
+    """Pomoć → Šta je novo na računaru: samo stavke ovog sistema (Windows, Mac ili Linux)."""
     parts = []
-    for version, date, items in entries(language):
+    for version, date, items in entries(language, platform or current_platform()):
         marker = " ←" if version == current else ""
         parts.append(f"<h3 style='margin:12px 0 4px'>{escape(version)}"
                      f"<span style='color:#7a7a7a;font-weight:normal'> — {escape(date)}{marker}</span></h3>")

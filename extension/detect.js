@@ -115,8 +115,21 @@ export function addMedia(list, media, max = MAX_MEDIA_PER_TAB) {
 
 // Privremeni dijelovi linka (potpis, rok, keš): isti tok s novim potpisom ostaje jedna stavka. Ostali parametri
 // (npr. ?id=, jezik, kvalitet) biraju drugi snimak, pa ostaju u ključu (Codexov pregled 3.12.2026).
+// Isti spisak ima program (videodl/presets.py, VOLATILE_PARAM_NAMES); test provjerava da su jednaki.
 const VOLATILE_PARAMS =
-  /^(token|sig|signature|expires?|exp|e|st|ts|t|_|nonce|hash|hmac|md5|auth|auth_key|acl|ttl|policy|key-pair-id|hdnts|hdnea|hdntl|validfrom|validto|x-amz-.*|x-goog-.*)$/i;
+  /^(token|access_token|auth|auth_key|signature|sig|hash|hmac|md5|nonce|expires?|exp|e|st|t|ts|timestamp|ttl|hdnts|hdntl|hdnea|policy|key-pair-id|validfrom|validto|acl|_|cb|cachebuster|x-amz-.*|x-goog-.*)$/i;
+
+// Stavka za klik u prozoru dodatka: isti link, ili isti snimak čiji je privremeni potpis u međuvremenu osvježen
+// (Codexov pregled 6.12.2026: klik je slao stari link i javljao da je snimak nestao).
+export function findMedia(list, url) {
+  const exact = list.find((item) => item.url === url);
+  if (exact) return exact;
+  try {
+    return list.find((item) => mediaKey(item) === mediaKey({ kind: item.kind, url })) || null;
+  } catch {
+    return null;
+  }
+}
 
 function mediaKey(media) {
   const parsed = new URL(media.url);

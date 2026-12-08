@@ -10,6 +10,11 @@
     <string name="status_done">Fertig: %1$s</string>
     <string name="subtitles_clip_note">Nicht mit einem Teil des Videos: Untertitel passen zum ganzen Video</string>
     <string name="subtitles_not_saved">Das Video ist gespeichert, die Untertitel aber nicht</string>
+    <string name="subtitles_retry">Nur Untertitel wiederholen</string>
+    <string name="subtitles_retrying">Untertitel werden geladen…</string>
+    <string name="subtitles_retry_saved">Untertitel in „Downloads“ gespeichert.</string>
+    <string name="subtitles_retry_none">Die Quelle liefert diese Untertitel weiterhin nicht.</string>
+    <string name="subtitles_retry_failed">Untertitel nicht geladen: %1$s</string>
     <string name="status_done_no_subtitles">Fertig, ohne Untertitel: %1$s</string>
     <string name="status_time_limit">Android hat die Downloads nach 6 Stunden im Hintergrund gestoppt. Öffne die App und tippe auf „Erneut versuchen“.</string>
     <string name="phase_time_limit">Von Android nach 6 Stunden im Hintergrund gestoppt</string>

@@ -18,6 +18,17 @@ from videodl import ytdlp_update
 
 PYPI = "https://pypi.org/pypi/yt-dlp/json"
 WHEEL = "https://files.pythonhosted.org/packages/yt_dlp-2099.1.1-py3-none-any.whl"
+EJS_PAGE = "https://pypi.org/pypi/yt-dlp-ejs/0.99.0/json"
+EJS_WHEEL = "https://files.pythonhosted.org/packages/yt_dlp_ejs-0.99.0-py3-none-any.whl"
+
+
+def make_ejs_wheel(version: str = "0.99.0") -> bytes:
+    data = io.BytesIO()
+    with zipfile.ZipFile(data, "w") as archive:
+        archive.writestr("yt_dlp_ejs/__init__.py", f'version = "{version}"\n')
+        archive.writestr("yt_dlp_ejs/yt/solver/lib.min.js", "// js\n")
+        archive.writestr(f"yt_dlp_ejs-{version}.dist-info/METADATA", "Name: yt-dlp-ejs\n")
+    return data.getvalue()
 
 
 def make_wheel(version: str, extra: dict | None = None) -> bytes:
@@ -54,9 +65,9 @@ class YtdlpUpdateTest(unittest.TestCase):
         self.wheel = make_wheel("2099.1.1")
         self.digest = hashlib.sha256(self.wheel).hexdigest()
 
-    def pypi_json(self, version="2099.1.1", digest=None):
+    def pypi_json(self, version="2099.1.1", digest=None, requires=None):
         return json.dumps({
-            "info": {"version": version},
+            "info": {"version": version, "requires_dist": requires or []},
             "urls": [
                 {"filename": "yt_dlp-2099.1.1.tar.gz", "url": "https://x/tar.gz", "packagetype": "sdist"},
                 {"filename": f"yt_dlp-{version}-py3-none-any.whl", "url": WHEEL,
@@ -112,6 +123,60 @@ class YtdlpUpdateTest(unittest.TestCase):
         folder = ytdlp_update.store_dir() / "2099.1.1"
         self.assertEqual(sorted(path.name for path in folder.iterdir()), ["yt_dlp"])
         self.assertFalse((ytdlp_update.store_dir() / "pobjegao.txt").exists())
+
+    def ejs_json(self, wheel: bytes, digest=None):
+        return json.dumps({"info": {"version": "0.99.0"}, "urls": [
+            {"filename": "yt_dlp_ejs-0.99.0-py3-none-any.whl", "url": EJS_WHEEL,
+             "digests": {"sha256": digest or hashlib.sha256(wheel).hexdigest()}, "size": len(wheel)}]}).encode("utf-8")
+
+    def test_matching_ejs_is_installed_next_to_new_ytdlp(self):
+        """yt-dlp 2026.12.6 traži yt-dlp-ejs 0.9.0; uz stariji iz paketa YouTube zadaci ostaju neriješeni (6.12.2026)."""
+        requires = ["yt-dlp-ejs==0.99.0; extra == \"default\"", "certifi>=2026.10.19; extra == \"default\""]
+        ejs = make_ejs_wheel()
+        pages = {PYPI: self.pypi_json(requires=requires), WHEEL: self.wheel, EJS_PAGE: self.ejs_json(ejs), EJS_WHEEL: ejs}
+        with mock.patch.object(ytdlp_update, "active_version", return_value="2026.8.19"):
+            release = ytdlp_update.fetch_latest(opener=self.opener(pages))
+            self.assertEqual(release.ejs_version, "0.99.0")
+            ytdlp_update.install(release, opener=self.opener(pages))
+        folder = ytdlp_update.store_dir() / "2099.1.1"
+        self.assertEqual(sorted(path.name for path in folder.iterdir()), ["yt_dlp", "yt_dlp_ejs"])
+        self.assertIn('"0.99.0"', (folder / "yt_dlp_ejs" / "__init__.py").read_text(encoding="utf-8"))
+        self.assertFalse(list(ytdlp_update.store_dir().glob("*.whl")))
+
+    def test_bad_ejs_does_not_block_the_ytdlp_update(self):
+        requires = ["yt-dlp-ejs==0.99.0; extra == \"default\""]
+        ejs = make_ejs_wheel()
+        pages = {PYPI: self.pypi_json(requires=requires), WHEEL: self.wheel,
+                 EJS_PAGE: self.ejs_json(ejs, digest="0" * 64), EJS_WHEEL: ejs}
+        with mock.patch.object(ytdlp_update, "active_version", return_value="2026.8.19"):
+            ytdlp_update.install(ytdlp_update.fetch_latest(opener=self.opener(pages)), opener=self.opener(pages))
+        folder = ytdlp_update.store_dir() / "2099.1.1"
+        self.assertEqual(sorted(path.name for path in folder.iterdir()), ["yt_dlp"])  # yt-dlp ipak stiže
+
+    def test_missing_ejs_is_completed_at_the_next_check(self):
+        """Prvi put yt-dlp-ejs nije stigao; sljedeća provjera ga dopuni, a yt-dlp se ne preuzima ponovo."""
+        requires = ["yt-dlp-ejs==0.99.0; extra == \"default\""]
+        ejs = make_ejs_wheel()
+        broken = {PYPI: self.pypi_json(requires=requires), WHEEL: self.wheel,
+                  EJS_PAGE: self.ejs_json(ejs, digest="0" * 64), EJS_WHEEL: ejs}
+        with mock.patch.object(ytdlp_update, "active_version", return_value="2026.8.19"):
+            ytdlp_update.install(ytdlp_update.fetch_latest(opener=self.opener(broken)), opener=self.opener(broken))
+            folder = ytdlp_update.store_dir() / "2099.1.1"
+            self.assertFalse((folder / "yt_dlp_ejs").exists())
+            fixed = {PYPI: self.pypi_json(requires=requires), EJS_PAGE: self.ejs_json(ejs), EJS_WHEEL: ejs}
+            release = ytdlp_update.fetch_latest(opener=self.opener(fixed))  # bez WHEEL: yt-dlp se ne skida
+            self.assertIsNotNone(release)
+            ytdlp_update.install(release, opener=self.opener(fixed))
+        self.assertTrue((folder / "yt_dlp_ejs" / "__init__.py").is_file())
+        self.assertTrue((folder / "yt_dlp" / "version.py").is_file())
+        with mock.patch.object(ytdlp_update, "active_version", return_value="2026.8.19"):
+            self.assertIsNone(ytdlp_update.fetch_latest(opener=self.opener(fixed)))  # sada je sve tu
+
+    def test_ejs_pin_is_read_from_requires_dist(self):
+        self.assertEqual(ytdlp_update.ejs_pin({"requires_dist": ["mutagen; extra == \"default\"",
+                                                                "yt-dlp-ejs==0.9.0; extra == \"default\""]}), "0.9.0")
+        self.assertIsNone(ytdlp_update.ejs_pin({"requires_dist": None}))
+        self.assertIsNone(ytdlp_update.ejs_pin({}))
 
     def make_installed(self, *versions):
         for version in versions:
@@ -223,6 +288,26 @@ class ActivationTest(unittest.TestCase):
             self.assertFalse((store / "2099.1.1").exists())
             self.assertTrue((store / "2099.1.1.neispravna").is_file())  # ne preuzima se ponovo
             self.assertTrue((store / "2098.1.1").exists())
+
+    def test_ejs_next_to_downloaded_ytdlp_is_the_one_imported(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            store = Path(tmp) / "yt-dlp"
+            self.make_package(store, "2099.1.1")
+            ejs = store / "2099.1.1" / "yt_dlp_ejs"
+            ejs.mkdir()
+            (ejs / "__init__.py").write_text('version = "0.99.0"\n', encoding="utf-8")
+            code = textwrap.dedent(f"""
+                import os, sys
+                os.environ["VIDEODL_DATA_DIR"] = {str(tmp)!r}
+                sys.path.insert(0, {str(Path.cwd())!r})
+                from videodl.ytdlp_update import activate
+                activate()
+                import yt_dlp_ejs
+                print(yt_dlp_ejs.version)
+            """)
+            result = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, timeout=120)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(result.stdout.strip(), "0.99.0")
 
     def test_downloaded_version_wins_and_broken_one_is_dropped(self):
         with tempfile.TemporaryDirectory() as tmp:

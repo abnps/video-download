@@ -69,14 +69,14 @@ HOME = {
         "note": "The app is meant for your own videos, content you have the author's permission for, and content under a free "
                 "license. By downloading you accept the <a href=\"terms.html\">Terms of use</a>. DRM-protected content is not downloaded.",
         "try_it": "Try it: click <b>{paste}</b>.",
-        "stats": ("supported sites", "languages", "ads and trackers", "downloads at once"),
+        "stats": ("supported sites", "languages", "ads and trackers", "downloads at once on a computer"),
         "features": ("Features", "Everything you need,<br>nothing you don't.",
                      "A simple window, with everything you expect from a good downloader underneath."),
         "tiles": {
             "mp4": ("MP4 up to the best quality", "Best, 1080p, 720p or 480p, and on a computer also 4K and 1440p. Picture and sound are merged into an MP4 (H.264/AAC when the site offers it) that plays on most devices."),
             "audio": ("Audio only: MP3 or M4A", "For lectures, podcasts and music. A finished MP4 turns into an MP3 with one button. On a computer, files from your disk convert to MP3, MP4 or a format for the car."),
             "copy": ("Copy a link, done", "The app notices a copied link and adds it to the queue. On a computer, a long list of links comes in from a TXT file."),
-            "playlists": ("Playlists, several at once", "Whole playlists or just the videos you pick, up to 4 downloads at the same time, automatic retry when the connection drops."),
+            "playlists": ("Playlists, several at once", "Whole playlists or just the videos you pick, up to 4 downloads at the same time on a computer (one after another on Android), automatic retry when the connection drops."),
             "clips": ("Clips, subtitles, cover art", "Just a part of a video, subtitles in the app's language or English in the MP4, and the thumbnail as the file's cover. No subtitles? The app "
                       "can create them from speech on your computer, also in Bosnian, Croatian and Serbian."),
             "theme": ("Light and dark theme", "Or same as your system. Progress on the taskbar and a notification at the end."),
@@ -145,14 +145,14 @@ HOME = {
         "note": "Program je namijenjen tvojim vlastitim videima, sadržaju uz dozvolu autora i sadržaju pod slobodnom licencom. "
                 "Preuzimanjem prihvataš <a href=\"terms.html\">Uslove korištenja</a>. Sadržaj zaštićen DRM-om se ne preuzima.",
         "try_it": "Probaj: klikni <b>{paste}</b>.",
-        "stats": ("podržanih sajtova", "jezika", "reklama i praćenja", "preuzimanja odjednom"),
+        "stats": ("podržanih sajtova", "jezika", "reklama i praćenja", "preuzimanja odjednom na računaru"),
         "features": ("Funkcije", "Sve što treba,<br>ništa viška.",
                      "Jednostavan prozor, a ispod njega sve što očekuješ od dobrog programa za preuzimanje."),
         "tiles": {
             "mp4": ("MP4 do najboljeg kvaliteta", "Najbolji, 1080p, 720p ili 480p, a na računaru i 4K i 1440p. Slika i zvuk se sami spajaju u MP4 (H.264/AAC kad ga sajt nudi) koji se pušta na većini uređaja."),
             "audio": ("Samo zvuk: MP3 ili M4A", "Za predavanja, podcaste i muziku. Gotov MP4 se jednim dugmetom pretvara u MP3. Na računaru i fajlove s diska pretvaraš u MP3, MP4 ili format za auto."),
             "copy": ("Kopiraj link i gotovo", "Program sam primijeti kopiran link i doda ga u red. Na računaru dugu listu linkova uvezeš iz TXT fajla."),
-            "playlists": ("Plejliste, više odjednom", "Cijele plejliste ili samo videi koje izabereš, do 4 preuzimanja istovremeno, automatski novi pokušaj kad pukne veza."),
+            "playlists": ("Plejliste, više odjednom", "Cijele plejliste ili samo videi koje izabereš, do 4 preuzimanja istovremeno na računaru (na Androidu redom), automatski novi pokušaj kad pukne veza."),
             "clips": ("Isječak, titlovi, omot", "Samo dio videa, titlovi na jeziku programa ili engleskom u MP4 i sličica kao omot fajla. Nema titla? Program ga napravi iz govora, "
                       "na tvom računaru, i za bosanski, hrvatski i srpski."),
             "theme": ("Svijetla i tamna tema", "Ili kao sistem. Napredak na traci zadataka i obavještenje na kraju."),
@@ -223,14 +223,14 @@ HOME = {
                 "unter freier Lizenz. Mit dem Herunterladen akzeptierst du die <a href=\"terms.html\">Nutzungsbedingungen</a>. "
                 "DRM-geschützte Inhalte werden nicht heruntergeladen.",
         "try_it": "Probier's aus: klicke auf <b>{paste}</b>.",
-        "stats": ("unterstützte Seiten", "Sprachen", "Werbung und Tracker", "Downloads gleichzeitig"),
+        "stats": ("unterstützte Seiten", "Sprachen", "Werbung und Tracker", "Downloads gleichzeitig am Computer"),
         "features": ("Funktionen", "Alles, was du brauchst.<br>Nichts, was du nicht brauchst.",
                      "Ein einfaches Fenster – und darunter alles, was du von einem guten Downloader erwartest."),
         "tiles": {
             "mp4": ("MP4 bis zur besten Qualität", "Beste, 1080p, 720p oder 480p, am Computer auch 4K und 1440p. Bild und Ton werden zu einer MP4 zusammengeführt (H.264/AAC, wenn die Seite es anbietet), die auf den meisten Geräten läuft."),
             "audio": ("Nur Ton: MP3 oder M4A", "Für Vorträge, Podcasts und Musik. Eine fertige MP4 wird mit einem Knopf zur MP3. Am Computer wandelst du auch Dateien von der Festplatte in MP3, MP4 oder ein Format fürs Auto um."),
             "copy": ("Link kopieren, fertig", "Die App bemerkt einen kopierten Link und fügt ihn der Liste hinzu. Am Computer holst du eine lange Linkliste aus einer TXT-Datei."),
-            "playlists": ("Playlists, mehrere gleichzeitig", "Ganze Playlists oder nur die Videos, die du auswählst, bis zu 4 Downloads gleichzeitig, automatisch ein neuer Versuch, wenn die Verbindung abbricht."),
+            "playlists": ("Playlists, mehrere gleichzeitig", "Ganze Playlists oder nur die Videos, die du auswählst, bis zu 4 Downloads gleichzeitig am Computer (auf Android nacheinander), automatisch ein neuer Versuch, wenn die Verbindung abbricht."),
             "clips": ("Ausschnitte, Untertitel, Cover", "Nur ein Teil eines Videos, Untertitel in der Sprache der App oder auf Englisch in der MP4 und das Vorschaubild als Cover der Datei. Keine "
                       "Untertitel? Das Programm erstellt sie aus der Sprache, auf deinem Computer."),
             "theme": ("Helles und dunkles Design", "Oder wie das System. Fortschritt in der Taskleiste und eine Benachrichtigung am Ende."),
@@ -306,14 +306,14 @@ HOME = {
                 "licencia libre. Al descargar aceptas las <a href=\"terms.html\">Condiciones de uso</a>. El contenido protegido con "
                 "DRM no se descarga.",
         "try_it": "Pruébalo: pulsa <b>{paste}</b>.",
-        "stats": ("sitios compatibles", "idiomas", "anuncios y rastreadores", "descargas a la vez"),
+        "stats": ("sitios compatibles", "idiomas", "anuncios y rastreadores", "descargas a la vez en el ordenador"),
         "features": ("Funciones", "Todo lo que necesitas,<br>nada que sobre.",
                      "Una ventana sencilla y, por debajo, todo lo que esperas de un buen descargador."),
         "tiles": {
             "mp4": ("MP4 hasta la mejor calidad", "La mejor, 1080p, 720p o 480p, y en el ordenador también 4K y 1440p. Imagen y sonido se unen en un MP4 (H.264/AAC si el sitio lo ofrece) que se reproduce en la mayoría de los dispositivos."),
             "audio": ("Solo audio: MP3 o M4A", "Para clases, pódcasts y música. Un MP4 terminado se convierte en MP3 con un botón. En el ordenador también conviertes archivos del disco a MP3, MP4 o un formato para el coche."),
             "copy": ("Copia un enlace y listo", "La aplicación detecta un enlace copiado y lo añade a la cola. En el ordenador, una lista larga de enlaces entra desde un archivo TXT."),
-            "playlists": ("Listas, varias a la vez", "Listas de reproducción completas o solo los vídeos que elijas, hasta 4 descargas a la vez y reintento automático si se corta la conexión."),
+            "playlists": ("Listas, varias a la vez", "Listas de reproducción completas o solo los vídeos que elijas, hasta 4 descargas a la vez en el ordenador (en Android, una tras otra) y reintento automático si se corta la conexión."),
             "clips": ("Fragmentos, subtítulos, portada", "Solo una parte del vídeo, subtítulos en el idioma de la aplicación o en inglés dentro del MP4 y la miniatura como portada del archivo. ¿Sin "
                       "subtítulos? El programa los crea a partir del habla, en tu ordenador."),
             "theme": ("Tema claro y oscuro", "O igual que el sistema. Progreso en la barra de tareas y un aviso al final."),
@@ -388,14 +388,14 @@ HOME = {
                 "et aux contenus sous licence libre. En téléchargeant, vous acceptez les <a href=\"terms.html\">Conditions "
                 "d'utilisation</a>. Les contenus protégés par DRM ne sont pas téléchargés.",
         "try_it": "Essayez : cliquez sur <b>{paste}</b>.",
-        "stats": ("sites pris en charge", "langues", "publicités et traqueurs", "téléchargements simultanés"),
+        "stats": ("sites pris en charge", "langues", "publicités et traqueurs", "téléchargements simultanés sur ordinateur"),
         "features": ("Fonctions", "Tout ce qu'il faut,<br>rien de superflu.",
                      "Une fenêtre simple, et en dessous tout ce qu'on attend d'un bon téléchargeur."),
         "tiles": {
             "mp4": ("MP4 jusqu'à la meilleure qualité", "Meilleure, 1080p, 720p ou 480p, et sur ordinateur aussi 4K et 1440p. L'image et le son sont réunis dans un MP4 (H.264/AAC si le site le propose) lisible sur la plupart des appareils."),
             "audio": ("Son uniquement : MP3 ou M4A", "Pour les cours, les podcasts et la musique. Un MP4 terminé devient un MP3 d'un seul bouton. Sur ordinateur, vous convertissez aussi des fichiers du disque en MP3, MP4 ou dans un format pour la voiture."),
             "copy": ("Copiez un lien, c'est tout", "L'application repère un lien copié et l'ajoute à la file. Sur ordinateur, une longue liste de liens s'importe depuis un fichier TXT."),
-            "playlists": ("Playlists, plusieurs à la fois", "Des playlists entières ou seulement les vidéos choisies, jusqu'à 4 téléchargements simultanés, nouvelle tentative automatique si la connexion coupe."),
+            "playlists": ("Playlists, plusieurs à la fois", "Des playlists entières ou seulement les vidéos choisies, jusqu'à 4 téléchargements simultanés sur ordinateur (l’un après l’autre sur Android), nouvelle tentative automatique si la connexion coupe."),
             "clips": ("Extraits, sous-titres, pochette", "Seulement une partie d'une vidéo, les sous-titres dans la langue de l'application ou en anglais dans le MP4 et la miniature comme pochette du fichier. "
                       "Pas de sous-titres ? Le programme les crée à partir de la parole, sur votre ordinateur."),
             "theme": ("Thème clair et sombre", "Ou comme le système. La progression dans la barre des tâches et une notification à la fin."),
@@ -667,7 +667,7 @@ def hero_shots(lang: str, up: str) -> str:
 def ios_note(lang: str) -> str:
     text, button = IOS_TEXT[lang]
     return (f'<p class="ios-note" data-ios-note hidden>{text} '
-            f'<button type="button" data-send-link>{button}</button></p>')
+            f'<button type="button" class="btn" data-send-link>{button}</button></p>')
 
 
 def portable_line(lang: str, url: str, checksum_url: str = "") -> str:
@@ -941,7 +941,7 @@ def render(lang: str, *, up: str, switcher: str, alternates: str, footer: str, n
           <button type="button" data-platform="android" aria-pressed="false">Android</button>
           <button type="button" data-platform="linux" aria-pressed="false">Linux</button>
         </div>
-        <div class="cta">{store_hero}
+        <div class="cta" data-hero-cta>{store_hero}
           <a class="{exe_class}" href="{installer_url}" data-platform-download="win">
             {download_icon}
             {exe_label}

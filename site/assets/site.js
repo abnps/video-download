@@ -442,6 +442,13 @@
   const iosNote = $("[data-ios-note]");
   if (ios && iosNote) {
     iosNote.hidden = false;
+    // Glavna akcija je „Pošalji link"; paketi za računar se pokažu tek kad posjetilac sam izabere sistem
+    // (Codexov pregled 6.12.2026).
+    const cta = $("[data-hero-cta]");
+    if (cta) {
+      cta.hidden = true;
+      platforms.forEach((p) => p.addEventListener("click", () => { cta.hidden = false; }));
+    }
     const send = $("[data-send-link]", iosNote), url = location.href.split("#")[0];
     if (send) send.addEventListener("click", () => {
       if (navigator.share) { navigator.share({ title: document.title, url }).catch(() => {}); return; }

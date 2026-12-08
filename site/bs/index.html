@@ -49,7 +49,7 @@
 <link rel="apple-touch-icon" href="../assets/icon.png">
 <meta name="theme-color" content="#f7f9fc" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0b0e14" media="(prefers-color-scheme: dark)">
-<link rel="stylesheet" href="../assets/site.css?v=e9f25069c1">
+<link rel="stylesheet" href="../assets/site.css?v=370b0642f0">
 <script>document.documentElement.classList.add("js")</script>
 <link rel="alternate" hreflang="en" href="https://abnps.github.io/video-download/">
 <link rel="alternate" hreflang="bs" href="https://abnps.github.io/video-download/bs/">
@@ -102,7 +102,7 @@
           <button type="button" data-platform="android" aria-pressed="false">Android</button>
           <button type="button" data-platform="linux" aria-pressed="false">Linux</button>
         </div>
-        <div class="cta">
+        <div class="cta" data-hero-cta>
           <a class="btn" href="https://apps.microsoft.com/detail/9NT46S6L7KGN" rel="noopener" data-platform-download="win">Microsoft Store · Windows 11</a>
           <a class="btn ghost" href="https://github.com/abnps/video-download/releases/download/v1.0.11/VideoDownload-Setup-1.0.11.exe" data-platform-download="win">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19h14"/></svg>
@@ -112,7 +112,7 @@
           <a class="btn" href="https://github.com/abnps/video-download/releases/download/v1.0.11/VideoDownload-android-1.0.11.apk" data-platform-download="android" data-android><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19h14"/></svg>Preuzmi za Android</a>
           <a class="btn" href="https://github.com/abnps/video-download/releases/download/v1.0.11/VideoDownload-linux-x86_64-1.0.11.AppImage" data-platform-download="linux" data-linux><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19h14"/></svg>Preuzmi za Linux</a>
         </div>
-        <p class="ios-note" data-ios-note hidden>Video Download nema verziju za iPhone i iPad. Pošalji sebi ovu stranicu i preuzmi ga na računaru ili Android telefonu. <button type="button" data-send-link>Pošalji link</button></p>
+        <p class="ios-note" data-ios-note hidden>Video Download nema verziju za iPhone i iPad. Pošalji sebi ovu stranicu i preuzmi ga na računaru ili Android telefonu. <button type="button" class="btn" data-send-link>Pošalji link</button></p>
       </div>
 
       <div class="hero-shots" data-reveal style="--d:.15s">
@@ -134,7 +134,7 @@
       <div class="stat"><b data-count="1800" data-suffix="+">1800+</b><span>podržanih sajtova</span></div>
       <div class="stat"><b data-count="5">5</b><span>jezika</span></div>
       <div class="stat"><b data-count="0">0</b><span>reklama i praćenja</span></div>
-      <div class="stat"><b data-count="4">4</b><span>preuzimanja odjednom</span></div>
+      <div class="stat"><b data-count="4">4</b><span>preuzimanja odjednom na računaru</span></div>
     </div>
   </div>
 
@@ -167,7 +167,7 @@
         <div class="tile" data-reveal>
           <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg></div>
           <h3>Plejliste, više odjednom</h3>
-          <p>Cijele plejliste ili samo videi koje izabereš, do 4 preuzimanja istovremeno, automatski novi pokušaj kad pukne veza.</p>
+          <p>Cijele plejliste ili samo videi koje izabereš, do 4 preuzimanja istovremeno na računaru (na Androidu redom), automatski novi pokušaj kad pukne veza.</p>
           <p class="tile-link"><a href="playlist.html">Kako preuzeti listu →</a></p>
         </div>
         <div class="tile" data-reveal style="--d:.05s">
@@ -395,25 +395,31 @@
       <h2 data-reveal>Svake sedmice bolje.</h2>
       <p class="sub" data-reveal>Ista lista kao u programu (Pomoć → Šta je novo).</p>
       <div class="news">
-        <div class="card" data-reveal><h3>1.0.11 <span>3.12.2026</span></h3><ul>
-          <li>Prije preuzimanja vidiš približnu veličinu fajla za izabrani format, a nova pretraga u listi preuzimanja traži po naslovu, linku ili imenu fajla (velika slova i kvačice nisu bitni).</li>
-          <li>Prenosiva verzija za Windows: .zip bez instalacije, npr. za školski ili poslovni računar ili USB. Podešavanja ostaju u folderu programa.</li>
-          <li>Nova opcija u Postavkama: folder po kanalu. Svaki video ide u podfolder s imenom kanala ili autora.</li>
-          <li>Kad dio liste ne uspije, program kaže „Sačuvano 18 od 20“ i jednim klikom ponavlja samo neuspjele.</li>
-          <li>Ispravke: MP3 se više ne odbacuje kad pored njega stoji prazan fajl istog imena, „Pokušaj ponovo“ poslije zaustavljenog titla iz govora sada pravi titl, a isječak se u statistici računa svojim trajanjem.</li>
-          <li>Dodatak za browser 1.0.5: dva različita snimka s iste stranice ostaju odvojena, a stranica za prijavu se više ne nudi kao video.</li>
-          <li>Sigurnost: ažurirani yt-dlp, curl_cffi, certifi, Node.js i Qt (PySide6).</li>
-          <li>Android: pretraga u Preuzimanjima, gotov video pokazuje u koji je folder sačuvan, izbor foldera važi i dok posao čeka, neuspio titl se javlja, a kad Android 15 poslije 6 sati u pozadini zaustavi preuzimanja, ona čekaju na listi s „Pokušaj ponovo“.</li></ul></div>
-        <div class="card" data-reveal style="--d:0.05s"><h3>1.0.10 <span>22.11.2026</span></h3><ul>
+        <div class="card" data-reveal><h3>1.0.12 <span>8.12.2026</span></h3><ul>
+          <li>Računar: Pretvaranje fajlova s diska (Fajl → Pretvori fajlove s diska): u MP4 koji radi svuda, u MP3 ili u video i MP3 za auto. Original ostaje netaknut.</li>
+          <li>Računar: Novi formati „do 4K (2160p)“ i „do 1440p“.</li>
+          <li>Računar: Plejlista: prije dodavanja biraš koje videe želiš, a redni brojevi ostaju. Linkovi se uvoze i izvoze kao TXT fajl (Fajl → Uvezi linkove / Izvezi linkove).</li>
+          <li>Računar: Zaustavljeno ili prekinuto preuzimanje nastavlja od mjesta prekida, i poslije ponovnog pokretanja programa.</li>
+          <li>Računar: Preuzimanja → Pokreni preuzimanje u…: lista kreće u zadato vrijeme, a računar ne zaspi dok čeka. Kad se sve preuzme, program može otvoriti folder ili ugasiti računar.</li>
+          <li>Računar: Postavke su na 6 preglednijih stranica, s izborom proxyja (sistemski, bez proxyja ili ručno) i dugmetom „Provjeri vezu“. Za fajl koji već postoji biraš da li se preskače ili zamjenjuje.</li>
+          <li>Računar: Kad sajt odbije preuzimanje, program pokuša još jednom kao pravi browser. HLS i DASH snimci se preuzimaju po 4 dijela odjednom.</li>
+          <li>Windows: Dugme s folderom na gotovom preuzimanju u Exploreru odjednom označi video, titlove i folder poglavlja.</li>
+          <li>Računar: Ispravke: dva videa istog naslova više ne prepisuju jedan drugom poglavlja, titl preciznog isječka počinje s isječkom, isječak više ne javlja lažno „Već preuzeto“, izabrani MP4 je zaista MP4, ponovljen zadatak s titlom u slici ne upisuje titl dvaput, a kvačice u meniju Preuzimanja opet mijenjaju podešavanja.</li>
+          <li>Računar: Ažuriranje yt-dlp-a u programu donosi i njegov pomoćni dio (yt-dlp-ejs), pa se poslije ažuriranja opet vide svi formati. Uključen je yt-dlp 2026.12.6.</li>
+          <li>Računar: Dodatak za browser 1.0.6: klik u prozoru dodatka nalazi snimak i kad mu se link u međuvremenu osvježio.</li>
+          <li>Android: Kad titl ne stigne, video se ipak sačuva („Završeno, bez titla“), a kartica nudi „Ponovi samo titl“. Nevažeći isječak se ne pokreće ni brzim ikonama, obavještenje novog posla ne mijenja naslov posla koji radi, a yt-dlp je 2026.12.6.</li></ul></div>
+        <div class="card" data-reveal style="--d:0.05s"><h3>1.0.11 <span>3.12.2026</span></h3><ul>
+          <li>Računar: Prije preuzimanja vidiš približnu veličinu fajla za izabrani format, a nova pretraga u listi preuzimanja traži po naslovu, linku ili imenu fajla (velika slova i kvačice nisu bitni).</li>
+          <li>Windows: Prenosiva verzija za Windows: .zip bez instalacije, npr. za školski ili poslovni računar ili USB. Podešavanja ostaju u folderu programa.</li>
+          <li>Računar: Nova opcija u Postavkama: folder po kanalu. Svaki video ide u podfolder s imenom kanala ili autora.</li>
+          <li>Računar: Kad dio liste ne uspije, program kaže „Sačuvano 18 od 20“ i jednim klikom ponavlja samo neuspjele.</li>
+          <li>Računar: Ispravke: MP3 se više ne odbacuje kad pored njega stoji prazan fajl istog imena, „Pokušaj ponovo“ poslije zaustavljenog titla iz govora sada pravi titl, a isječak se u statistici računa svojim trajanjem.</li>
+          <li>Računar: Dodatak za browser 1.0.5: dva različita snimka s iste stranice ostaju odvojena, a stranica za prijavu se više ne nudi kao video.</li>
+          <li>Računar: Sigurnost: ažurirani yt-dlp, curl_cffi, certifi, Node.js i Qt (PySide6).</li>
+          <li>Android: Pretraga u Preuzimanjima, gotov video pokazuje u koji je folder sačuvan, izbor foldera važi i dok posao čeka, neuspio titl se javlja, a kad Android 15 poslije 6 sati u pozadini zaustavi preuzimanja, ona čekaju na listi s „Pokušaj ponovo“.</li></ul></div>
+        <div class="card" data-reveal style="--d:0.10s"><h3>1.0.10 <span>22.11.2026</span></h3><ul>
           <li>Sigurnost: ažurirane biblioteke za sigurne veze i raspakivanje podataka (certifi, urllib3, brotli), s ispravkama ozbiljnih propusta. Zato ovo ažuriranje preporučujemo svima.</li>
-          <li>Politika privatnosti u programu i instaleru sada navodi i preuzimanje modela za titl iz govora (Hugging Face, samo kad ga uključiš) i gdje se model čuva.</li></ul></div>
-        <div class="card" data-reveal style="--d:0.10s"><h3>1.0.9 <span>15.11.2026</span></h3><ul>
-          <li>Novi izgled glavnog prozora u bojama sajta: kartica „Sada preuzima“ pokazuje video koji se upravo preuzima, s velikom trakom, brzinom, preostalim vremenom i grafikonom brzine; ispod je red onoga što slijedi.</li>
-          <li>Titl iz govora: kad video nema titl, program ga može napraviti sam iz govora, na tvom računaru. Model se preuzima jednom (1,5 GB), a titl prije upisa u sliku možeš pregledati i ispraviti, jer može imati grešaka.</li>
-          <li>Titlovi: novi izbor „Titl upiši u sliku“ (titl postaje dio slike i vidi se u svakom plejeru), a kad nema titla na jeziku programa ni na engleskom, uzima se titl na jeziku videa.</li>
-          <li>Zaštita od blokade: link dodat usred pauze odmah pokaže koliko se još čeka, isključivanje zaštite pauzu prekida odmah, a kad sajt pri čitanju linka traži potvrdu da nisi robot, link sačeka i sam se preuzme.</li>
-          <li>Video Download je sada slobodan softver otvorenog koda (GNU GPL-3.0).</li>
-          <li>Android: nova postavka „Titlovi uz video“ — titlovi na jeziku aplikacije i na engleskom uz svaki video, kao na računaru, i titl upisan u sliku.</li></ul></div>
+          <li>Računar: Politika privatnosti u programu i instaleru sada navodi i preuzimanje modela za titl iz govora (Hugging Face, samo kad ga uključiš) i gdje se model čuva.</li></ul></div>
       </div>
       <p class="more" data-reveal><a href="changelog.html">Sve verzije →</a></p>
     </div>
@@ -489,6 +495,6 @@
 </footer>
 
 <script>window.VD_TEXT = {"progress": "Preuzimanje · {p}% · {v} MB/s · još {s} s", "done": "Završeno · {m} MB", "decimal": ",", "finished": [{"title": "Predavanje: osnove fotografije", "len": "45:10", "mb": 28.4, "speed": 8.1, "c1": "#3d5c7a", "c2": "#5b3fd1", "fmt": "MP4 720p", "audio": false}, {"title": "Podcast #12 – razgovor o putovanjima", "len": "1:13:08", "mb": 7.1, "speed": 2.8, "c1": "#7a6a3d", "c2": "#7a3d5c", "fmt": "MP3", "audio": true}], "demos": [{"title": "Planinarska tura – Prokoško jezero (4K)", "len": "12:34", "mb": 46.0, "speed": 9.6, "c1": "#3d7a5a", "c2": "#2b5a82", "fmt": "MP4 najbolji", "audio": false}, {"title": "Moj koncert uživo – snimak iz publike", "len": "52:01", "mb": 38.2, "speed": 11.2, "c1": "#7a3d5c", "c2": "#a0306d", "fmt": "MP4 1080p", "audio": false}, {"title": "Predavanje: osnove fotografije", "len": "45:10", "mb": 28.4, "speed": 8.1, "c1": "#3d5c7a", "c2": "#5b3fd1", "fmt": "MP4 720p", "audio": false}, {"title": "Podcast #12 – razgovor o putovanjima", "len": "1:13:08", "mb": 7.1, "speed": 2.8, "c1": "#7a6a3d", "c2": "#7a3d5c", "fmt": "MP3", "audio": true}], "added": "Dodano: {t}", "ended": "Završeno: {t}", "filters": {"all": "Sve ({count})", "active": "U toku ({count})", "waiting": "Na čekanju ({count})", "done": "Završeno ({count})", "failed": "Neuspjelo ({count})"}, "summary_done": "završeno: {count}"};</script>
-<script src="../assets/site.js?v=1965feb201" defer></script>
+<script src="../assets/site.js?v=aead814324" defer></script>
 </body>
 </html>

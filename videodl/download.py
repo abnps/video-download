@@ -80,6 +80,9 @@ class DownloadResult:
     # Prekinuto (ručno, zatvaranjem ili pucanjem veze): već preuzeti dijelovi ostaju, pa sljedeći pokušaj nastavlja
     # od mjesta prekida (spisak iz istraživanja 7.12.2026, D10). Prozor ih briše kad se stavka ukloni.
     partials: tuple[str, ...] = ()
+    # Ostali fajlovi istog preuzimanja (titlovi pored videa, folder s poglavljima): „Prikaži u folderu" ih označi
+    # zajedno s videom (Codexov pregled 6.12.2026).
+    extra_files: tuple[str, ...] = ()
 
 
 class RateBudget:
@@ -248,6 +251,45 @@ def _first_post_process(ydl, pp) -> None:
         ydl.add_post_processor(pp, when="post_process")
 
 
+def clip_subtitle_file(path: str, section: tuple[float, float]) -> None:
+    """SRT cijelog videa → SRT isječka: samo rečenice u rasponu, vrijeme pomjereno na početak isječka.
+    (Codexov pregled 6.12.2026: titl isječka je zadržao vrijeme izvornog videa i rečenice van raspona.)"""
+    from .speech import Line, read_srt, write_srt
+
+    start, end = section
+    kept = [Line(max(0.0, line.start - start), min(line.end, end) - start, line.text)
+            for line in read_srt(path) if line.end > start and line.start < end]
+    write_srt([line for line in kept if line.end > line.start], path)
+
+
+_clip_subtitles_class = None
+
+
+def _clip_subtitles():
+    """Korak prije preuzimanja (poslije pretvaranja titla u SRT) koji titl reže na isječak; pravi se kasno."""
+    global _clip_subtitles_class
+    if _clip_subtitles_class is None:
+        _load()
+
+        class _ClipSubtitlesPP(PostProcessor):
+            def __init__(self, section: tuple[float, float]):
+                super().__init__()
+                self._section = section
+
+            def run(self, information):
+                for sub in (information.get("requested_subtitles") or {}).values():
+                    path = (sub or {}).get("filepath")
+                    if path and path.lower().endswith(".srt") and os.path.isfile(path):
+                        try:
+                            clip_subtitle_file(path, self._section)
+                        except (OSError, ValueError):
+                            pass  # titl ostaje kakav jeste; video je važniji
+                return [], information
+
+        _clip_subtitles_class = _ClipSubtitlesPP
+    return _clip_subtitles_class
+
+
 def __getattr__(name: str):
     # `from videodl.download import _PartsRecorderPP` (testovi) dobija istu, kasno napravljenu klasu.
     if name == "_PartsRecorderPP":
@@ -316,8 +358,12 @@ class _Attempt:
             return
         if d.get("status") != "downloading":
             return
-        self.real_download = True
         self.touched.update(p for p in (d.get("tmpfilename"), d.get("filename")) if p)
+        if str(d.get("filename") or "").lower().endswith(_SUBTITLE_EXTS):
+            # Ponovljen zadatak skida titl iznova i kad video već postoji; to nije novo preuzimanje videa
+            # (pregled 6.12.2026: titl se drugi put upisivao u već gotov MP4 i stajalo je „preuzeto").
+            return
+        self.real_download = True
         info = d.get("info_dict") or {}
         total = d.get("total_bytes") or d.get("total_bytes_estimate")
         fraction = self.parts.update(info.get("format_id"), d.get("downloaded_bytes") or 0, total)
@@ -447,6 +493,9 @@ def download(url: str, preset: Preset, output_dir: str, subfolder: str | None = 
                 ydl.add_post_processor(_parts_recorder()(attempt.record_parts), when="before_dl")
                 if preset.merge_output_format == "mp4" and not preset.is_audio and not preset.is_converted:
                     _first_post_process(ydl, _compatible_mp4()(lambda: attempt.real_download))
+                if section and subtitles and not preset.is_audio:
+                    # Poslije pretvaranja u SRT (isti korak „before_dl", dodat ranije), prije ugradnje u MP4.
+                    ydl.add_post_processor(_clip_subtitles()(section), when="before_dl")
                 if subtitles and not preset.is_audio:
                     # Prvo se pročita koje titlove video ima, pa se uzme najviše jedan po jeziku
                     # (inače bi automatski prevodi dali po titl za svaki traženi jezik).
@@ -478,7 +527,7 @@ def download(url: str, preset: Preset, output_dir: str, subfolder: str | None = 
                               **{**more, "speech_subtitles": False})
             if result.status == ItemStatus.DONE:
                 return DownloadResult(ItemStatus.DONE, result.filepath, MESSAGE_NO_SUBS, result.already_existed,
-                                      result.height, result.cookie_warning)
+                                      result.height, result.cookie_warning, extra_files=result.extra_files)
             return result
         message = error_message(exc)
         if not cookies and (cookie_browser or cookie_txt) and is_cookie_read_error(message):
@@ -530,7 +579,33 @@ def download(url: str, preset: Preset, output_dir: str, subfolder: str | None = 
                           already_existed=not attempt.real_download,
                           height=height if isinstance(height, int) and height > 0 else None,
                           speech_subtitle=speech_file or None,
-                          subtitles=bool(speech_file) or (subtitles and not no_subtitles and not preset.is_audio))
+                          subtitles=bool(speech_file) or (subtitles and not no_subtitles and not preset.is_audio),
+                          extra_files=companion_files(filepath, info))
+
+
+_SUBTITLE_FILE_EXTS = (".srt", ".vtt", ".ass", ".ssa", ".lrc")
+
+
+def companion_files(filepath: str | None, info: dict | None = None) -> tuple[str, ...]:
+    """Ostali fajlovi istog preuzimanja: titlovi pored videa („Naslov [id].srt", „Naslov [id].en.srt", i titl iz
+    govora) i folder s izdvojenim poglavljima (yt-dlp upiše putanju svakog dijela u `chapters`)."""
+    if not filepath:
+        return ()
+    folder, name = os.path.split(filepath)
+    stem = os.path.splitext(name)[0] + "."
+    try:
+        names = sorted(os.listdir(folder or "."))
+    except OSError:
+        names = []
+    found = [os.path.join(folder, other) for other in names
+             if other != name and other.startswith(stem) and other.lower().endswith(_SUBTITLE_FILE_EXTS)]
+    for chapter in (info or {}).get("chapters") or []:
+        part = chapter.get("filepath") if isinstance(chapter, dict) else None
+        if isinstance(part, str) and os.path.isfile(part):
+            chapter_dir = os.path.dirname(part)
+            if chapter_dir not in found and os.path.normcase(chapter_dir) != os.path.normcase(folder):
+                found.append(chapter_dir)
+    return tuple(found)
 
 
 def _speech_subtitle(video: str, site_language, on_progress, cancel_event) -> str | None:
@@ -582,18 +657,20 @@ def _download_audio(url: str, preset: Preset, output_dir: str, subfolder: str | 
             result = replace(result, partials=(str(work),))  # prekid: folder ostaje za nastavak
         if result.status != ItemStatus.DONE or not result.filepath:
             return result
+        # Poglavlja su već u pravom folderu; ništa iz privremenog foldera (on se briše).
+        extra = tuple(path for path in result.extra_files if not Path(path).resolve().is_relative_to(work.resolve()))
         final = target / Path(result.filepath).name
         if final.exists() and not overwrite:
             if output_is_usable(str(final)):
                 # Isti zvučni fajl već postoji pored videa: ostaje taj, novi se odbacuje.
                 return DownloadResult(ItemStatus.DONE, str(final), result.message, already_existed=True,
-                                      cookie_warning=result.cookie_warning)
+                                      cookie_warning=result.cookie_warning, extra_files=extra)
             # Postojeći fajl istog imena je prazan ili oštećen (Codexov pregled 3.12.2026): ne dira se, a novi
             # ispravan fajl dobija slobodno ime umjesto lažnog „Već preuzeto".
             final = free_path(final)
         os.replace(result.filepath, final)
         return DownloadResult(ItemStatus.DONE, str(final), result.message, result.already_existed,
-                              cookie_warning=result.cookie_warning)
+                              cookie_warning=result.cookie_warning, extra_files=extra)
     finally:
         if result is None or result.status == ItemStatus.DONE or not result.partials:
             shutil.rmtree(work, ignore_errors=True)

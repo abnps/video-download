@@ -20,7 +20,7 @@
 <link rel="apple-touch-icon" href="../assets/icon.png">
 <meta name="theme-color" content="#f7f9fc" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0b0e14" media="(prefers-color-scheme: dark)">
-<link rel="stylesheet" href="../assets/site.css?v=e9f25069c1">
+<link rel="stylesheet" href="../assets/site.css?v=370b0642f0">
 <script>document.documentElement.classList.add("js")</script>
 <link rel="alternate" hreflang="en" href="https://abnps.github.io/video-download/changelog.html">
 <link rel="alternate" hreflang="bs" href="https://abnps.github.io/video-download/bs/changelog.html">
@@ -61,35 +61,50 @@
 <h1>Novedades</h1>
 <p class="lead">Todas las versiones, de la más reciente a la más antigua. La misma lista que en la aplicación (Ayuda → Novedades).</p>
 <p class="box"><a href="version-1.html"><b>Ya está aquí Video Download 1.0: mira las novedades</b></a></p>
+<h2 id="v1-0-12">1.0.12 <small>8.12.2026</small></h2>
+<ul>
+<li>Ordenador: Convertir archivos del disco (Archivo → Convertir archivos del disco): a un MP4 que se reproduce en todas partes, a MP3 o a vídeo y MP3 para el coche. El original queda intacto.</li>
+<li>Ordenador: Nuevos formatos «hasta 4K (2160p)» y «hasta 1440p».</li>
+<li>Ordenador: Listas de reproducción: antes de añadir eliges los vídeos que quieres, y la numeración se mantiene. Los enlaces se importan y exportan como archivo TXT (Archivo → Importar enlaces / Exportar enlaces).</li>
+<li>Ordenador: Una descarga detenida o interrumpida continúa donde se quedó, incluso después de reiniciar el programa.</li>
+<li>Ordenador: Descargas → Empezar a descargar a las…: la lista empieza a la hora fijada y el equipo no se suspende mientras espera. Cuando todo está descargado, el programa puede abrir la carpeta o apagar el equipo.</li>
+<li>Ordenador: Los ajustes están en 6 páginas más claras, con elección de proxy (del sistema, sin proxy o manual) y el botón «Probar conexión». Para un archivo que ya existe eliges si se omite o se reemplaza.</li>
+<li>Ordenador: Cuando un sitio rechaza la descarga, el programa lo intenta otra vez como un navegador real. Las transmisiones HLS y DASH se descargan de 4 partes a la vez.</li>
+<li>Windows: El botón de carpeta de una descarga terminada selecciona en el Explorador el vídeo, los subtítulos y la carpeta de capítulos a la vez.</li>
+<li>Ordenador: Correcciones: dos vídeos con el mismo título ya no se sobrescriben los capítulos, los subtítulos de un fragmento preciso empiezan con el fragmento, un fragmento ya no dice por error «Ya descargado», el MP4 elegido es de verdad un MP4, una tarea repetida con subtítulos incrustados ya no los escribe dos veces, y las casillas del menú Descargas vuelven a cambiar los ajustes.</li>
+<li>Ordenador: Al actualizar yt-dlp dentro del programa también llega su parte auxiliar (yt-dlp-ejs), así que después de una actualización vuelven a verse todos los formatos. Incluye yt-dlp 2026.12.6.</li>
+<li>Ordenador: Extensión del navegador 1.0.6: un clic en la ventana de la extensión encuentra la transmisión aunque su enlace se haya renovado mientras tanto.</li>
+<li>Android: Cuando los subtítulos no llegan, el vídeo se guarda igualmente («Terminado, sin subtítulos») y la tarjeta ofrece «Reintentar solo los subtítulos». Un fragmento no válido tampoco se inicia desde los iconos rápidos, la notificación de un trabajo nuevo ya no cambia el título del que está en curso, y yt-dlp es 2026.12.6.</li>
+</ul>
 <h2 id="v1-0-11">1.0.11 <small>3.12.2026</small></h2>
 <ul>
-<li>Antes de descargar ves el tamaño aproximado del archivo para el formato elegido, y la nueva búsqueda en la lista de descargas encuentra elementos por título, enlace o nombre de archivo (no importan las mayúsculas ni los acentos).</li>
-<li>Versión portátil para Windows: un .zip sin instalación, por ejemplo para un ordenador del colegio o del trabajo o una memoria USB. Los ajustes quedan en la carpeta del programa.</li>
-<li>Nueva opción en Ajustes: carpeta por canal. Cada vídeo va a una subcarpeta con el nombre del canal o del autor.</li>
-<li>Cuando falla parte de una lista, el programa dice «Guardados 18 de 20» y reintenta solo los fallidos con un clic.</li>
-<li>Correcciones: un MP3 ya no se descarta cuando hay al lado un archivo vacío con el mismo nombre, «Reintentar» tras detener los subtítulos a partir del habla ahora crea los subtítulos, y un recorte cuenta en las estadísticas con su propia duración.</li>
-<li>Extensión del navegador 1.0.5: dos transmisiones distintas de la misma página quedan separadas, y una página de inicio de sesión ya no se ofrece como vídeo.</li>
-<li>Seguridad: yt-dlp, curl_cffi, certifi, Node.js y Qt (PySide6) actualizados.</li>
-<li>Android: búsqueda en Descargas, un vídeo terminado muestra en qué carpeta se guardó, la carpeta elegida se mantiene mientras una tarea espera, se avisa si fallan los subtítulos, y cuando Android 15 detiene las descargas tras 6 horas en segundo plano, esperan en la lista con «Reintentar».</li>
+<li>Ordenador: Antes de descargar ves el tamaño aproximado del archivo para el formato elegido, y la nueva búsqueda en la lista de descargas encuentra elementos por título, enlace o nombre de archivo (no importan las mayúsculas ni los acentos).</li>
+<li>Windows: Versión portátil para Windows: un .zip sin instalación, por ejemplo para un ordenador del colegio o del trabajo o una memoria USB. Los ajustes quedan en la carpeta del programa.</li>
+<li>Ordenador: Nueva opción en Ajustes: carpeta por canal. Cada vídeo va a una subcarpeta con el nombre del canal o del autor.</li>
+<li>Ordenador: Cuando falla parte de una lista, el programa dice «Guardados 18 de 20» y reintenta solo los fallidos con un clic.</li>
+<li>Ordenador: Correcciones: un MP3 ya no se descarta cuando hay al lado un archivo vacío con el mismo nombre, «Reintentar» tras detener los subtítulos a partir del habla ahora crea los subtítulos, y un recorte cuenta en las estadísticas con su propia duración.</li>
+<li>Ordenador: Extensión del navegador 1.0.5: dos transmisiones distintas de la misma página quedan separadas, y una página de inicio de sesión ya no se ofrece como vídeo.</li>
+<li>Ordenador: Seguridad: yt-dlp, curl_cffi, certifi, Node.js y Qt (PySide6) actualizados.</li>
+<li>Android: Búsqueda en Descargas, un vídeo terminado muestra en qué carpeta se guardó, la carpeta elegida se mantiene mientras una tarea espera, se avisa si fallan los subtítulos, y cuando Android 15 detiene las descargas tras 6 horas en segundo plano, esperan en la lista con «Reintentar».</li>
 </ul>
 <h2 id="v1-0-10">1.0.10 <small>22.11.2026</small></h2>
 <ul>
 <li>Seguridad: bibliotecas actualizadas para conexiones seguras y descompresión de datos (certifi, urllib3, brotli), con correcciones de vulnerabilidades graves. Recomendamos esta actualización a todos.</li>
-<li>La política de privacidad del programa y del instalador ahora también cubre la descarga del modelo para los subtítulos a partir del habla (Hugging Face, solo si los activas) y dónde se guarda el modelo.</li>
+<li>Ordenador: La política de privacidad del programa y del instalador ahora también cubre la descarga del modelo para los subtítulos a partir del habla (Hugging Face, solo si los activas) y dónde se guarda el modelo.</li>
 </ul>
 <h2 id="v1-0-9">1.0.9 <small>15.11.2026</small></h2>
 <ul>
-<li>Nuevo aspecto de la ventana principal con los colores del sitio: la tarjeta «Descargando ahora» muestra el vídeo que se está descargando, con una barra grande, velocidad, tiempo restante y un gráfico de velocidad; debajo está la cola de lo que sigue.</li>
-<li>Subtítulos a partir del habla: si un vídeo no tiene subtítulos, el programa puede crearlos a partir del habla, en tu ordenador. El modelo se descarga una vez (1,5 GB) y puedes revisar y corregir los subtítulos antes de añadirlos a la imagen, porque pueden tener errores.</li>
-<li>Subtítulos: nueva opción «Grabar los subtítulos en la imagen» (pasan a formar parte de la imagen y se ven en cualquier reproductor), y si no los hay en el idioma del programa ni en inglés, se usan los del idioma del vídeo.</li>
+<li>Ordenador: Nuevo aspecto de la ventana principal con los colores del sitio: la tarjeta «Descargando ahora» muestra el vídeo que se está descargando, con una barra grande, velocidad, tiempo restante y un gráfico de velocidad; debajo está la cola de lo que sigue.</li>
+<li>Ordenador: Subtítulos a partir del habla: si un vídeo no tiene subtítulos, el programa puede crearlos a partir del habla, en tu ordenador. El modelo se descarga una vez (1,5 GB) y puedes revisar y corregir los subtítulos antes de añadirlos a la imagen, porque pueden tener errores.</li>
+<li>Ordenador: Subtítulos: nueva opción «Grabar los subtítulos en la imagen» (pasan a formar parte de la imagen y se ven en cualquier reproductor), y si no los hay en el idioma del programa ni en inglés, se usan los del idioma del vídeo.</li>
 <li>Protección contra bloqueos: un enlace añadido durante una pausa muestra enseguida cuánto falta, desactivar la protección termina la pausa al instante y, si un sitio pide confirmar que no eres un robot al leer un enlace, el enlace espera y se descarga solo.</li>
 <li>Video Download es ahora software libre de código abierto (GNU GPL-3.0).</li>
-<li>Android: nuevo ajuste «Subtítulos con el vídeo»: subtítulos en el idioma de la app y en inglés con cada vídeo, como en el ordenador, y subtítulos grabados en la imagen.</li>
+<li>Android: Nuevo ajuste «Subtítulos con el vídeo»: subtítulos en el idioma de la app y en inglés con cada vídeo, como en el ordenador, y subtítulos grabados en la imagen.</li>
 </ul>
 <h2 id="v1-0-8">1.0.8 <small>8.11.2026</small></h2>
 <ul>
-<li>Los Ajustes del ordenador tienen un nuevo aspecto: páginas a la izquierda, y cada opción tiene una breve explicación y un interruptor.</li>
-<li>La extensión del navegador se conecta al programa al instante, incluso después de que el programa o el ordenador se cerraran de golpe.</li>
+<li>Ordenador: Los Ajustes del ordenador tienen un nuevo aspecto: páginas a la izquierda, y cada opción tiene una breve explicación y un interruptor.</li>
+<li>Ordenador: La extensión del navegador se conecta al programa al instante, incluso después de que el programa o el ordenador se cerraran de golpe.</li>
 </ul>
 <h2 id="v1-0-7">1.0.7 <small>2.11.2026</small></h2>
 <ul>
@@ -332,6 +347,6 @@
   </div>
 </footer>
 
-<script src="../assets/site.js?v=1965feb201" defer></script>
+<script src="../assets/site.js?v=aead814324" defer></script>
 </body>
 </html>

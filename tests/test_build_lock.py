@@ -79,6 +79,12 @@ class BuildLockTest(unittest.TestCase):
         self.assertTrue(any(p.startswith("node: SHA-256") for p in problems))
         self.assertTrue(any(p.startswith("yt-dlp ") for p in problems))
 
+    def test_version_with_leading_zero_is_the_same_version(self):
+        # yt-dlp 2026.12.6 sa PyPI-ja u METADATA piše „2026.12.06"; build zbog toga ne smije stati
+        self.assertTrue(build_release.same_version("2026.12.06", "2026.12.6"))
+        self.assertFalse(build_release.same_version("2026.12.05", "2026.12.6"))
+        self.assertFalse(build_release.same_version(None, "2026.12.6"))
+
     def test_cleanup_removes_readonly_output_without_leaving_old_files(self):
         build_release.BUILD.mkdir(parents=True, exist_ok=True)
         with tempfile.TemporaryDirectory(dir=build_release.BUILD) as temp:

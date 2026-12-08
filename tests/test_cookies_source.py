@@ -138,7 +138,7 @@ class SplitChaptersTest(unittest.TestCase):
         opts = build_ydl_options(get_preset("mp3"), os.path.join("C:", "P"), "Lista", split_chapters=True)
         self.assertEqual(opts["postprocessors"][-1], {"key": "FFmpegSplitChapters", "force_keyframes": False})
         self.assertTrue(opts["outtmpl"]["default"].endswith(".%(ext)s"))
-        self.assertIn(os.sep.join(("Lista", "%(title).100B", "%(section_number)02d - ")), opts["outtmpl"]["chapter"])
+        self.assertIn(os.sep.join(("Lista", "%(title).100B [%(id)s]", "%(section_number)02d - ")), opts["outtmpl"]["chapter"])
         # Audio radi u privremenom folderu: dijelovi idu u pravi.
         audio = build_ydl_options(get_preset("mp3"), "tmp-posao", split_chapters=True, split_dir="pravi")
         self.assertTrue(audio["outtmpl"]["chapter"].startswith("pravi" + os.sep))

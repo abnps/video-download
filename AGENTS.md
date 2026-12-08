@@ -434,6 +434,57 @@ dozvoljen samo link na naš sajt. Poreska pitanja: samo pisano (detalji van repo
 ## Sakuplja se za sljedeće izdanje (Ahmed 15.10.2026: izdanje tek kad se skupi puno izmjena)
 
 Ne praviti izdanje za svaku sitnicu; izmjene idu na main, a izdanje se objavljuje tek na Ahmedovo „objavi".
+1.0.12 spojeno (Ahmed 8.12.2026: „oboje kao 1.0.12", lokalno pa stani): grana `izdanje-1.0.12-spojeno` u
+`C:\Video Downloader\Build\wt-proba-1012` = `sljedeca-verzija` (833e9aa, c5df0b3, 85bd948, od maina 84a9e61) +
+necommitovana priprema iz `wt-velicina` (ispod). Na sajtu ostaje animacija s maina, a iPhone dio iz pripreme ide uz nju;
+`.phone-stage`/`.phone-actions` izbačeni. Verzija 1.0.12 (Android versionCode 24, dodatak 1.0.6) i „Šta je novo"
+nisu commitovani do „objavi". `build_release.same_version`: yt-dlp sa PyPI-ja u METADATA piše „2026.12.06", a
+spisak „2026.12.6"; bez toga build staje. Store tekst: `00_plan/store_opis_1.0.12.md`.
+Za 1.0.12 (grana `izdanje-1.0.12` u `C:\Video Downloader\wt-velicina`, od maina 898b0dc; nije commitano):
+- „Šta je novo" po platformi (Ahmed 6.12.2026: „od sad svaka platforma za sebe"): `changelog.PLATFORM_TAGS` daje za
+  svaku stavku platformu (windows, mac, linux, android, desktop = sva tri računara; None = sve). Program na računaru
+  prikazuje samo svoj sistem (`current_platform`), Android dobija samo svoje (`tools/android_changelog.py`), GitHub i
+  sajt sve s natpisom („Android: …"). Od 1.0.12 oznake su obavezne (test). Store tekst piši samo s Windows stavkama.
+- yt-dlp 2026.12.6 traži yt-dlp-ejs==0.9.0, a 1.0.11 nosi 0.8.0. Updater u programu skida samo yt-dlp, pa kod
+  korisnika 1.0.11 novi yt-dlp odbija stari ejs („lib script version 0.8.0 is not supported … n challenge solving
+  failed"); proba 6.12.2026 na probnom videu: 28 formata umjesto 38, preuzimanje radi. Ispravka u
+  `videodl/ytdlp_update.py`: `ejs_pin` čita pin iz `requires_dist` (noćna: s `…/yt-dlp/<v>/json`), `_install_ejs`
+  preuzme taj wheel (SHA-256 sa PyPI-ja) u isti folder, `_Finder` uvozi i `yt_dlp_ejs` iz tog foldera (inače iz
+  paketa); neuspio ejs ne zaustavlja ažuriranje. Prava proba sa PyPI-ja: „Using challenge solver … v0.9.0", 38
+  formata. Zaključano: yt-dlp 2026.12.6, yt-dlp-ejs 0.9.0 (i Android/Chaquopy yt-dlp).
+- Sajt (Ahmed 6.12.2026): SHA-256 linkovi više nisu ispod dugmadi; tamo je samo zelena oznaka „✓ Zvanični fajl"
+  (`site_verify.badge`) koja vodi na vodič `verify.html` (5 jezika: objašnjenje, tabela .sha256 tačne verzije za
+  sve fajlove, naredbe Get-FileHash / shasum / sha256sum). Prenosiva verzija je samo link na .zip.
+- Codexov pregled 1.0.11 (6.12.2026), ispravke s testovima:
+  računar: folder poglavlja „%(title).100B [%(id)s]" (dva videa istog naslova više ne prepisuju poglavlja);
+  titl isječka se reže na raspon i pomjera na početak (`download.clip_subtitle_file`, PP poslije pretvaranja u SRT);
+  updater dopunjava yt-dlp-ejs koji prvi put nije stigao (bez ponovnog skidanja yt-dlp-a).
+  Android: titl koji izvor oglasi a ne da ne ruši video (`vd_core._run` ponovi bez titla, 6. polje "1" →
+  „Završeno, bez titla"); brze ikone poštuju nevažeći isječak (`canStart`); obavještenje novog posla ne mijenja
+  naslov posla koji radi; veličina se mjeri poslije upisa titla u sliku.
+  Dodatak: klik nalazi isti snimak i kad mu je potpis osvježen (`detect.findMedia`).
+  Sajt: „preuzimanja odjednom na računaru" (Android redom); na iPhoneu/iPadu dugmad za računar skrivena dok se
+  sistem ne izabere, „Pošalji link" je dugme. Vodič verify.html: zamijenjeno paketom za sajt (ABNP 6.12.2026,
+  isto kao na mainu): dugmad i vodič iz `tools/release_files.json`, kartica po fajlu, uputa za tačno izabrani fajl.
+  Android „Ponovi samo titl": kad titl izostane (`subtitles_not_saved`), istorija pamti link videa
+  (`HistoryItem.url`), a kartica nudi dugme (`SubtitleRetry.canRetry`). `SubtitleRetry.run` zove
+  `vd_core.subtitles_only` (skip_download, isti izbor jezika; titl koji ni sada ne stiže → prazna lista), titl
+  ide u Preuzimanja pod imenom videa iz MediaStore-a, a uspjeh briše poruku (`History.replace`). Video se ne
+  dira (ni titl u slici). Testovi: `test_android_core.AndroidSubtitlesOnlyTest`, `SubtitleRetryTest.kt`.
+  Nije probano na telefonu.
+- Nastavak pregleda 6.12.2026 (Ahmed: „nastavi"):
+  otisak direktnog toka ponovo kodira %, & i = u parametrima (`presets._query_part`): „?x=a%26y%3Db" i
+  „?x=a&y=b" više ne daju isto ime; obični linkovi zadržavaju stari otisak. Program i dodatak imaju isti spisak
+  privremenih parametara (`presets.VOLATILE_PARAM_NAMES` = `VOLATILE_PARAMS` u detect.js, test).
+  Ponovljen zadatak s titlom u slici: titl preuzet iznova više se ne računa kao novo preuzimanje videa
+  (`download._SUBTITLE_EXTS` u `_Attempt.progress_hook`), pa se titl ne upisuje dvaput i stoji „Već preuzeto".
+  Stranica dodatka: uz dugme Firefox/Edge „Verzija u ovoj prodavnici: …" iz `tools/store_versions.json`;
+  osvježava ga `python tools/store_versions.py` (AMO API, Edge getproductdetailsbycrxid) kad prodavnica odobri.
+  „Prikaži sve fajlove ovog preuzimanja": `DownloadResult.extra_files` (`download.companion_files`: titlovi
+  „stem.*.srt/vtt/ass/ssa/lrc" pored videa i folder poglavlja iz `info["chapters"][i]["filepath"]`) → `QueueItem.extra_files`;
+  dugme s folderom na gotovom redu zove `desktop.reveal_all`: na Windowsu SHOpenFolderAndSelectItems označi
+  video (i MP3), titlove i folder poglavlja odjednom (proba 6.12.2026 u pravom Exploreru); Mac/Linux i greška →
+  kao ranije samo glavni fajl. Tooltip `row.reveal_all_tip` samo na Windowsu. Test: `test_all_files.py`.
 Za 1.0.11 (Ahmed 22.11.2026: „odloži dok se sakupi još izmjena"; lokalna grana `velicina-pretraga`, ideje iz
 analize konkurencije Video Downloader XT i VidBee):
 - Procjena veličine prije preuzimanja (`videodl/sizes.py`): pri čitanju jednog videa za svaki format isti izbor
