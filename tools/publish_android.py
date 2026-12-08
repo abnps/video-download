@@ -19,12 +19,15 @@ import subprocess
 import sys
 from pathlib import Path
 
-from publish_release import ReleaseError, check_android_apk, check_android_upgrade, check_checkout, draft, record_own, run
+from publish_release import (ReleaseError, check_android_apk, check_android_upgrade, check_checkout, draft, record_own,
+                             run, tools_folder)
 
 PROJECT = Path(__file__).resolve().parent.parent
 ANDROID = PROJECT / "android"
-TOOLS = PROJECT.parent / "Alati"  # JDK i Android SDK (vidi 00_plan/android_plan.md)
-OUT = PROJECT.parent / "Build" / "android"
+# JDK i Android SDK (vidi 00_plan/android_plan.md). Traže se i iznad projekta: worktree u folderu Build (8.12.2026)
+# bi inače tražio Build/Alati i pisao u Build/Build/android.
+TOOLS = tools_folder(PROJECT)
+OUT = TOOLS.parent / "Build" / "android"
 REPO = "abnps/video-download"
 KEY = Path.home() / ".videodl" / "android-release.properties"
 

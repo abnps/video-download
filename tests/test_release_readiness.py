@@ -290,6 +290,13 @@ class OwnDownloadsTest(unittest.TestCase):
             found = publish_release.tools_folder(project)
             self.assertTrue(found == project.parent / "Alati" or found.is_dir())
 
+    def test_android_publish_uses_the_same_tools_and_build_folder(self):
+        # 8.12.2026: publish_android iz worktreeja u Build\ tražio je Build\Alati (pogrešan JAVA_HOME).
+        import publish_android
+
+        self.assertEqual(publish_android.TOOLS, publish_release.tools_folder(publish_android.PROJECT))
+        self.assertEqual(publish_android.OUT, publish_android.TOOLS.parent / "Build" / "android")
+
 
 class RetirePreviousTest(unittest.TestCase):
     """ABNP 6.12.2026, Ahmed „kreni": prethodno izdanje ide u nacrt tek kad javni sajt nudi fajlove novog."""
